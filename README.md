@@ -11,7 +11,7 @@ New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT
 ```
 mise run install            # builds bin/docket, copies it to ~/.local/bin, adds the dk alias
 docket init ~/docket        # creates a space; it may live in iCloud Drive
-cd ~/docket && docket start # opens the space's main Claude thread, docket-main
+cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 ```
 
 Claude plugin, from Claude Code:
@@ -25,7 +25,7 @@ Claude plugin, from Claude Code:
 
 ```
 ~/docket/
-  .docket/config.toml        marks the space; review settings
+  .docket/config.toml        marks the space; its name (for Claude sessions) and review settings
   .gitignore                 git keeps text; PDFs and images stay out
   CLAUDE.md                  Claude's operating manual for this space (yours to edit)
   inbox/                     anything may drop files here; Claude files them
@@ -55,14 +55,14 @@ Commands find the space by walking up to `.docket/`, as git finds `.git`, or fro
 | `done <id\|path>...` | Archives; a repeating action gets its next occurrence |
 | `cancel <id\|path>...` | Archives |
 | `defer <id\|path> <date>` | Moves a start or revisit date and counts it |
-| `start` | Resumes the space's main Claude thread (`<space>-main`), or creates it, in this terminal |
-| `handoff <id\|path>` | Makes an action's brief a Waiting for on session `<space>-<id>`, appends the handoff rules, commits, prints the name and prompt |
+| `start` | Starts a new main Claude thread (`<name>-main`) in this terminal; `--resume` returns to it |
+| `handoff <id\|path>` | Makes an action's brief a Waiting for on session `<name>-<id>`, appends the handoff rules, commits, prints the name and prompt |
 
 Pass `--actor claude` when Claude runs them. History is `git log`; undo is `git revert`.
 
 ## The main thread and handoffs
 
-`docket start` runs Claude as the space's main thread. To hand off research, a decision or code work, the main thread writes an action whose body is the brief and runs `docket handoff <id>`; you open the printed session name and prompt with your cmux split or workspace skill. The session appends a `## Report` to the brief and messages the main thread, which brings it to you and closes the item with `docket done`. Only the main thread commits. See [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md).
+`docket start` runs Claude as the space's main thread, named after `name` in `.docket/config.toml`; after a crash or restart, `docket start --resume` returns to it. To hand off research, a decision or code work, the main thread writes an action whose body is the brief and runs `docket handoff <id>`; you open the printed session name and prompt with your cmux split or workspace skill. The session appends a `## Report` to the brief and messages the main thread, which brings it to you and closes the item with `docket done`. Only the main thread commits. See [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md).
 
 ## Claude skills
 

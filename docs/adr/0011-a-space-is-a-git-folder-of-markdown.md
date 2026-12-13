@@ -47,7 +47,7 @@ Any other field is an error, so a typo (`deadine:`) cannot silently drop a date.
 
 Links are `[k3f9]` outside code. `commit` refuses a link that matches no ID; write a bracketed word that is not a link in backticks.
 
-Settings for the review (deadline window, stale project days, waiting days, chronic defer count) live in `.docket/config.toml`, which `init` writes with the defaults.
+Settings for the review (deadline window, stale project days, waiting days, chronic defer count) live in `.docket/config.toml`, which `init` writes with the defaults; since ADR 0012 it also holds the space's `name`, for Claude session names.
 
 ## History is git
 

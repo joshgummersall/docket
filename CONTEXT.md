@@ -121,7 +121,7 @@ _Avoid_: Retro
 ## Sessions
 
 **Main thread**:
-The one persistent Claude session that works in a Space for the user, named `<space>-main` and opened by `docket start`. The only session that commits in the Space.
+The one persistent Claude session that works in a Space for the user, named `<name>-main` after the Space's `name` in `.docket/config.toml`, started by `docket start` and reopened by `docket start --resume`. The only session that commits in the Space.
 
 **Handoff**:
 A Waiting for on a named Claude session (`waiting_on: docket-x8w5`), made by `docket handoff`. The Action's body is the Brief.

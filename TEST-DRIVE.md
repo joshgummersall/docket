@@ -36,7 +36,7 @@ docket today
 
 ## 3. The Claude loop (8 min)
 
-Install the plugin once (`/plugin marketplace add <this repo>`, `/plugin install docket@docket`), then run `docket start` **in `/tmp/docket-try`**: it opens the main thread, `docket-try-main`. The space's `CLAUDE.md` tells Claude its role.
+Install the plugin once (`/plugin marketplace add <this repo>`, `/plugin install docket@docket`), then run `docket start` **in `/tmp/docket-try`**: it opens the main thread, `docket-try-main` (the `name` in `.docket/config.toml`). `docket start --resume` returns to it. The space's `CLAUDE.md` tells Claude its role.
 
 1. Tell Claude a few things on your mind. It files each one where it belongs and commits.
 2. Drop a file in `inbox/` (a PDF, a note), then `/docket:clarify`.
