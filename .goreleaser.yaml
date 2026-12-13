@@ -1,0 +1,43 @@
+version: 2
+
+builds:
+  - main: ./cmd/docket
+    binary: docket
+    env:
+      - CGO_ENABLED=0
+    # No windows: docket start replaces itself with claude through
+    # syscall.Exec, which Windows lacks.
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X github.com/joshgummersall/docket/internal/cli.version={{.Version}}
+
+archives:
+  - formats: [binary]
+    name_template: "{{ .ProjectName }}-{{ .Os }}-{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+homebrew_casks:
+  - repository:
+      owner: joshgummersall
+      name: homebrew-docket
+      git:
+        url: "ssh://git@github.com/joshgummersall/homebrew-docket.git"
+        private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY_PATH }}"
+    directory: Casks
+    homepage: https://github.com/joshgummersall/docket
+    description: A GTD + PARA space of markdown files in git that Claude runs as your chief of staff
+    binaries:
+      - docket
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}"]
+          end

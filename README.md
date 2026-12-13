@@ -9,10 +9,24 @@ New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT
 ## Install
 
 ```
+brew install --cask joshgummersall/docket/docket
+alias dk=docket             # optional short name; add it to your shell profile
+```
+
+Or from source, with [mise](https://mise.jdx.dev/):
+
+```
 mise run install            # builds bin/docket, copies it to ~/.local/bin, adds the dk alias
+```
+
+Then:
+
+```
 docket init ~/docket        # creates a space; it may live in iCloud Drive
 cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 ```
+
+Releases: push a `v*` tag; the Release workflow runs GoReleaser, which publishes the binaries and updates the cask in [homebrew-docket](https://github.com/joshgummersall/homebrew-docket).
 
 `init` writes the Claude skills into the space's `.claude/skills/`. After installing a new docket, run `docket init . --force` in each space to refresh its skills and `AGENTS.md` (the old versions stay in git). Put your own rules for a space in `local.md`, which it keeps.
 
