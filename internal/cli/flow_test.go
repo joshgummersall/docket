@@ -64,7 +64,7 @@ func TestGTDLoop(t *testing.T) {
 	]}`
 	ta.stdin = strings.NewReader(batch)
 	out := ta.run(t, "apply", "-", "--actor", "claude")
-	contains(t, "apply", out, "Applied", "Kitchen repair", "Call Ace Plumbing")
+	contains(t, "apply", out, "Created [", "Kitchen repair", "Updated [", "Call Ace Plumbing")
 	applyBatch := batchRE.FindStringSubmatch(out)[1]
 
 	contains(t, "inbox", ta.run(t, "inbox"), "Inbox zero.")
@@ -101,7 +101,7 @@ func TestRepeatAndDefer(t *testing.T) {
 	ta := newTestApp(t)
 	water := id(t, ta.run(t, "new", "action", "Water plants", "--repeat", "every 5 days from completion", "--start", "today"))
 	out := ta.run(t, "done", water)
-	contains(t, "done", out, "Done ["+water+"] Water plants", "Created [", "next repeat starts 2026-12-17")
+	contains(t, "done", out, "Done ["+water+"] Water plants", "Next repeat [", "starts 2026-12-17")
 	contains(t, "upcoming", ta.run(t, "upcoming"), "2026-12-17", "Water plants")
 
 	x := id(t, ta.run(t, "capture", "write report"))

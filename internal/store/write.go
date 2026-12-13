@@ -504,10 +504,13 @@ func (s *Store) CreateItem(c Create, m Meta) (Item, string, error) {
 	return it, batch, err
 }
 
-// Result reports one item a write touched.
+// Result reports one item a write touched. Verb, when set, says what
+// happened to it ("Created", "Linked", "Next repeat"); empty means the
+// caller's own verb applies.
 type Result struct {
 	Item    Item
 	Changed bool
+	Verb    string
 }
 
 // Update applies the same patch to each referenced item, in one batch.
@@ -524,7 +527,7 @@ func (s *Store) Update(refs []string, p Patch, m Meta) ([]Result, string, error)
 			out = append(out, Result{Item: it, Changed: changed})
 		}
 		for _, it := range w.created {
-			out = append(out, Result{Item: it, Changed: true})
+			out = append(out, Result{Item: it, Changed: true, Verb: "Next repeat"})
 		}
 		return nil
 	})
@@ -601,8 +604,12 @@ func (w *writer) applyChange(c Change, out *[]Result) error {
 			}
 			w.refs[c.Ref] = it.ID
 		}
-		for _, it := range w.created[n:] {
-			*out = append(*out, Result{Item: it, Changed: true})
+		for i, it := range w.created[n:] {
+			verb := "Created"
+			if i > 0 {
+				verb = "Next repeat"
+			}
+			*out = append(*out, Result{Item: it, Changed: true, Verb: verb})
 		}
 	case "update":
 		if c.Item == "" {
@@ -616,9 +623,9 @@ func (w *writer) applyChange(c Change, out *[]Result) error {
 		if err != nil {
 			return err
 		}
-		*out = append(*out, Result{Item: it, Changed: changed})
+		*out = append(*out, Result{Item: it, Changed: changed, Verb: "Updated"})
 		for _, it := range w.created[n:] {
-			*out = append(*out, Result{Item: it, Changed: true})
+			*out = append(*out, Result{Item: it, Changed: true, Verb: "Next repeat"})
 		}
 	case "link", "unlink":
 		changed, err := w.link(c.From, c.Relation, c.To, c.Op == "link")
@@ -629,7 +636,16 @@ func (w *writer) applyChange(c Change, out *[]Result) error {
 		if err != nil {
 			return err
 		}
-		*out = append(*out, Result{Item: from, Changed: changed})
+		to, err := w.resolve(c.To)
+		if err != nil {
+			return err
+		}
+		verb := "Linked"
+		if c.Op == "unlink" {
+			verb = "Unlinked"
+		}
+		from.Title += " " + c.Relation + " [" + to.ShortID + "] " + to.Title
+		*out = append(*out, Result{Item: from, Changed: changed, Verb: verb})
 	default:
 		return invalid(fmt.Sprintf("unknown op %q (want create, update, link or unlink)", c.Op))
 	}

@@ -280,10 +280,13 @@ func (a *App) printResults(verb string, res []store.Result, batch string) {
 			continue
 		}
 		any = true
-		fmt.Fprintf(a.stdout, "%s %s\n", verb, line(r.Item))
-		verb = "Created" // later results are items a repeat created
-		if r.Item.StartDate != "" && r.Item.RepeatRule != "" && r.Item.State == store.StateOpen {
-			fmt.Fprintf(a.stdout, "  next repeat starts %s\n", r.Item.StartDate)
+		v := verb
+		if r.Verb != "" {
+			v = r.Verb
+		}
+		fmt.Fprintf(a.stdout, "%s %s\n", v, line(r.Item))
+		if v == "Next repeat" && r.Item.StartDate != "" {
+			fmt.Fprintf(a.stdout, "  starts %s\n", r.Item.StartDate)
 		}
 	}
 	if any {
