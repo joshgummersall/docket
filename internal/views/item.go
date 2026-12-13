@@ -106,18 +106,30 @@ func (sn *Snapshot) writeContents(b *strings.Builder, c *store.Item) {
 	}
 }
 
+// linkLines lists the item's links. A link to a done, canceled or archived item
+// stays listed, since it still explains history (a resolved blocker, an
+// older note in a supersedes chain), but carries that state.
 func (sn *Snapshot) linkLines(it *store.Item) []string {
 	var out []string
 	for _, l := range sn.Links {
 		switch it.ID {
 		case l.FromID:
-			out = append(out, fmt.Sprintf("- %s %s", strings.ReplaceAll(l.Relation, "_", " "), sn.Ref(l.ToID)))
+			out = append(out, fmt.Sprintf("- %s %s", strings.ReplaceAll(l.Relation, "_", " "), sn.linkRef(l.ToID)))
 		case l.ToID:
 			rel := map[string]string{"supersedes": "superseded by", "blocked_by": "blocks", "relates_to": "related to"}[l.Relation]
-			out = append(out, fmt.Sprintf("- %s %s", rel, sn.Ref(l.FromID)))
+			out = append(out, fmt.Sprintf("- %s %s", rel, sn.linkRef(l.FromID)))
 		}
 	}
 	return out
+}
+
+// linkRef is Ref with the state of a closed item appended.
+func (sn *Snapshot) linkRef(id string) string {
+	ref := sn.Ref(id)
+	if it := sn.ByID[id]; it != nil && !open(it) {
+		ref += " _(" + it.State + ")_"
+	}
+	return ref
 }
 
 // DescribeEvent renders an event in GTD terms: completed, deferred, filed

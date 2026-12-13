@@ -293,3 +293,46 @@ func TestLogActorFilterAndConfigZero(t *testing.T) {
 	ta.run(t, "new", "action", "due tomorrow", "--deadline", "tomorrow")
 	excludes(t, "today with window 0", ta.run(t, "today"), "due tomorrow")
 }
+
+// create in apply matches docket new: clarified items skip the inbox unless
+// the bucket says otherwise.
+func TestApplyCreateSkipsInbox(t *testing.T) {
+	ta := newTestApp(t)
+	area := id(t, ta.run(t, "new", "area", "Home"))
+	ta.stdin = strings.NewReader(`{"reason": "t", "changes": [
+	  {"op": "create", "kind": "note", "title": "Filed note", "set": {"parent_id": "` + area + `"}},
+	  {"op": "create", "kind": "decision", "title": "Loose decision"},
+	  {"op": "create", "kind": "action", "title": "Loose action"},
+	  {"op": "create", "kind": "action", "title": "Explicit inbox", "bucket": "inbox"}
+	]}`)
+	ta.run(t, "apply", "-", "--actor", "claude")
+	inbox := ta.run(t, "inbox")
+	contains(t, "inbox", inbox, "Explicit inbox")
+	excludes(t, "inbox", inbox, "Filed note", "Loose decision", "Loose action")
+	contains(t, "anytime", ta.run(t, "anytime"), "Loose action")
+}
+
+// Links to closed items stay listed in show and context, marked with
+// their state.
+func TestLinksMarkClosedItems(t *testing.T) {
+	ta := newTestApp(t)
+	a := id(t, ta.run(t, "new", "area", "Garden"))
+	b := id(t, ta.run(t, "new", "area", "Home"))
+	act := id(t, ta.run(t, "new", "action", "Buy soil", "--parent", b))
+	ta.run(t, "link", a, "relates_to", b)
+	ta.run(t, "link", act, "relates_to", b)
+
+	out := ta.run(t, "show", b)
+	contains(t, "show before", out, "related to ["+a+"] Garden\n")
+	excludes(t, "show before", out, "(archived)")
+
+	ta.run(t, "archive", a)
+	ta.run(t, "done", act)
+	for _, cmd := range []string{"show", "context"} {
+		out := ta.run(t, cmd, b)
+		contains(t, cmd, out, "related to ["+a+"] Garden _(archived)_", "related to ["+act+"] Buy soil _(done)_")
+	}
+	// The closed item's own view marks nothing: Home is open.
+	out = ta.run(t, "show", a)
+	contains(t, "show archived", out, "relates to ["+b+"] Home\n")
+}

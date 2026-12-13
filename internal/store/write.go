@@ -100,11 +100,10 @@ func (w *writer) create(c Create) (Item, error) {
 	if !kinds[c.Kind] {
 		return Item{}, invalid(fmt.Sprintf("unknown kind %q", c.Kind))
 	}
+	// A created item is already clarified, like docket new; only capture
+	// (or an explicit bucket) puts one in the inbox.
 	if c.Bucket == "" {
-		c.Bucket = BucketInbox
-		if IsContainer(c.Kind) {
-			c.Bucket = BucketActive
-		}
+		c.Bucket = BucketActive
 	}
 	now := w.meta.Now.UTC().Truncate(time.Second)
 	it := Item{ID: newULID(w.meta.Now), Kind: c.Kind, State: StateOpen, CreatedAt: now, UpdatedAt: now}

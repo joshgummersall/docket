@@ -562,8 +562,8 @@ This is how Claude applies a proposal after the user approves it.
     ]
   }
 
-create takes kind, title, body, bucket (default inbox for leaves, active for
-containers), set and tags. update takes item, set, tags_add and tags_remove.
+create takes kind, title, body, bucket (default active, as with docket new;
+use capture or "bucket": "inbox" for unclarified items), set and tags. update takes item, set, tags_add and tags_remove.
 set keys are columns: title, body, parent_id, bucket, state, start_date,
 deadline (YYYY-MM-DD), waiting_on, heading, repeat_rule. An empty value
 clears. "$name" refers to an item created earlier in the batch. A change's
