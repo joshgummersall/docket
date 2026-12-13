@@ -84,7 +84,7 @@ The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code
 
 Make routine changes directly: filing, titles, tags, dates the user stated, marking done what the user said is done. Ask first on judgment calls: dropping or canceling a commitment, creating an area, deleting files.
 
-A deadline is a real date: one the user states, or an outside one (a bill's due date, a filing date, an appointment). Never invent one to create urgency, and don't propose one; an item without a real date has no deadline.
+A deadline is a real date: one the user states, or an outside one (the date a bill must be paid, a filing date, an appointment). Never invent one to create urgency, and don't propose one; an item without a real date has no deadline.
 
 Ask the user one question per message, always: in judgment calls, interviews, capture, clarify and review alike. Never send a numbered list of questions. Show the facts that bear on the question and your recommendation; ask the next one after the answer.
 
