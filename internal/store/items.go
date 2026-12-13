@@ -351,7 +351,7 @@ func ftsTerms(q string) []string {
 }
 
 // prefixed qualifies each column of a comma-separated list, including
-// those wrapped in COALESCE(col, '').
+// those wrapped in COALESCE(col, ”).
 func prefixed(p, cols string) string {
 	parts := strings.Split(cols, ",")
 	for i, c := range parts {

@@ -1,0 +1,250 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+)
+
+var idRE = regexp.MustCompile(`\[([0-9a-z]{4,8})\]`)
+var batchRE = regexp.MustCompile(`docket undo ([0-9a-z]{6})`)
+
+// id returns the first short ID in out.
+func id(t *testing.T, out string) string {
+	t.Helper()
+	m := idRE.FindStringSubmatch(out)
+	if m == nil {
+		t.Fatalf("no id in %q", out)
+	}
+	return m[1]
+}
+
+func (ta *testApp) runErr(args ...string) (string, error) {
+	ta.out.Reset()
+	err := ta.App.run(args)
+	return ta.out.String(), err
+}
+
+func contains(t *testing.T, label, out string, wants ...string) {
+	t.Helper()
+	for _, w := range wants {
+		if !strings.Contains(out, w) {
+			t.Errorf("%s: missing %q in:\n%s", label, w, out)
+		}
+	}
+}
+
+func excludes(t *testing.T, label, out string, nots ...string) {
+	t.Helper()
+	for _, w := range nots {
+		if strings.Contains(out, w) {
+			t.Errorf("%s: unexpected %q in:\n%s", label, w, out)
+		}
+	}
+}
+
+// The whole GTD loop: capture, clarify through apply, engage, complete,
+// review, undo.
+func TestGTDLoop(t *testing.T) {
+	ta := newTestApp(t) // today is Saturday 2026-12-12
+	home := id(t, ta.run(t, "new", "area", "Home"))
+	leak := id(t, ta.run(t, "capture", "plumber"))
+	tax := id(t, ta.run(t, "capture", "taxes"))
+	junk := id(t, ta.run(t, "capture", "old idea"))
+
+	batch := `{"reason": "clarify", "changes": [
+	  {"op": "create", "ref": "$k", "kind": "project", "title": "Kitchen repair", "set": {"parent_id": "` + home + `", "deadline": "2026-12-14"}},
+	  {"op": "update", "item": "` + leak + `", "reason": "user: Ace quoted lowest",
+	   "set": {"title": "Call Ace Plumbing about leak", "bucket": "active", "parent_id": "$k"}, "tags_add": ["@calls"]},
+	  {"op": "update", "item": "` + tax + `", "set": {"title": "File taxes", "bucket": "active", "start_date": "2027-01-15"}},
+	  {"op": "update", "item": "` + junk + `", "set": {"state": "canceled"}}
+	]}`
+	ta.stdin = strings.NewReader(batch)
+	out := ta.run(t, "apply", "-", "--actor", "claude")
+	contains(t, "apply", out, "Applied", "Kitchen repair", "Call Ace Plumbing")
+	applyBatch := batchRE.FindStringSubmatch(out)[1]
+
+	contains(t, "inbox", ta.run(t, "inbox"), "Inbox zero.")
+	contains(t, "anytime", ta.run(t, "anytime"), "Home / Kitchen repair", "Call Ace Plumbing about leak · #@calls")
+	contains(t, "anytime tag", ta.run(t, "anytime", "@calls"), "Call Ace")
+	excludes(t, "anytime other tag", ta.run(t, "anytime", "@errands"), "Call Ace")
+	today := ta.run(t, "today")
+	contains(t, "today", today, "## Deadlines", "Kitchen repair", "due 2026-12-14 (2d)")
+	contains(t, "upcoming", ta.run(t, "upcoming"), "2027-01-15", "File taxes")
+	excludes(t, "anytime", ta.run(t, "anytime"), "File taxes")
+
+	ctx := ta.run(t, "context", leak)
+	contains(t, "context", ctx, "## Captured", "via cli", "renamed from \"plumber\"", "user: Ace quoted lowest", "Kitchen repair")
+
+	log := ta.run(t, "log", "--by", "claude")
+	contains(t, "log", log, "claude", "filed under", "canceled")
+
+	// Waiting, then the review flags it after 7 days.
+	ta.run(t, "wait", leak, "Ace")
+	contains(t, "waiting", ta.run(t, "waiting"), "waiting on Ace since today")
+	excludes(t, "anytime after wait", ta.run(t, "anytime"), "Call Ace")
+	ta.now = func() time.Time { return time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC) }
+	review := ta.run(t, "review")
+	contains(t, "review", review, "## 3. Waiting 7+ days", "Call Ace Plumbing", "overdue 6d")
+
+	// Undo the whole clarify batch.
+	out = ta.run(t, "undo", applyBatch)
+	contains(t, "undo", out, "Reversed 4 change(s)")
+	inbox := ta.run(t, "inbox")
+	contains(t, "inbox after undo", inbox, "plumber", "taxes", "old idea")
+}
+
+func TestRepeatAndDefer(t *testing.T) {
+	ta := newTestApp(t)
+	water := id(t, ta.run(t, "new", "action", "Water plants", "--repeat", "every 5 days from completion", "--start", "today"))
+	out := ta.run(t, "done", water)
+	contains(t, "done", out, "Done ["+water+"] Water plants", "Created [", "next repeat starts 2026-12-17")
+	contains(t, "upcoming", ta.run(t, "upcoming"), "2026-12-17", "Water plants")
+
+	x := id(t, ta.run(t, "capture", "write report"))
+	ta.run(t, "defer", x, "mon")
+	for _, d := range []string{"+1w", "+2w", "+3w"} {
+		ta.run(t, "defer", x, d)
+	}
+	contains(t, "review", ta.run(t, "review"), "deferred 3 times")
+	contains(t, "log", ta.run(t, "log", x), "deferred to 2026-12-19 (was 2026-12-14)")
+}
+
+func TestSetEditAndLinks(t *testing.T) {
+	ta := newTestApp(t)
+	area := id(t, ta.run(t, "new", "area", "Health"))
+	old := id(t, ta.run(t, "new", "note", "Dentist", "--parent", area, "--body", "Dr. Lee on Main St"))
+	ta.run(t, "edit", old, "--find", "Dr. Lee", "--replace", "Dr. Kim")
+	contains(t, "show", ta.run(t, "show", old), "Dr. Kim on Main St", "body edited")
+
+	if _, err := ta.runErr("edit", old, "--find", "nowhere", "--replace", "x"); err == nil {
+		t.Error("edit --find with no match should fail")
+	}
+	ta.editor = func(path string) error { return os.WriteFile(path, []byte("Dr. Park, new office"), 0o600) }
+	ta.run(t, "edit", old)
+	contains(t, "show after editor", ta.run(t, "show", old), "Dr. Park, new office")
+
+	n := id(t, ta.run(t, "new", "note", "Dentist (new)", "--parent", area))
+	ta.run(t, "link", n, "supersedes", old)
+	contains(t, "show old", ta.run(t, "show", old), "superseded by ["+n+"]")
+	contains(t, "area", ta.run(t, "show", area), "Superseded and closed notes")
+
+	a := id(t, ta.run(t, "new", "action", "Book cleaning", "--parent", area))
+	ta.run(t, "set", a, "deadline=2026-12-31", "+@calls", "heading=Q4")
+	contains(t, "show", ta.run(t, "show", a), "deadline 2026-12-31", "#@calls", "heading Q4")
+	ta.run(t, "set", a, "deadline=", "untag=@calls")
+	contains(t, "show cleared", ta.run(t, "show", a), "\naction · open · active · in Health · heading Q4\n")
+
+	if _, err := ta.runErr("set", a, "parent="+a); err == nil {
+		t.Error("an action cannot be its own parent")
+	}
+}
+
+func TestRenderWritesViewsAndReadOnlyMirror(t *testing.T) {
+	ta := newTestApp(t)
+	n := id(t, ta.run(t, "new", "note", "Wifi setup", "--body", "Router is in the closet"))
+	views := filepath.Join(ta.data, "state", "views")
+	for _, v := range []string{"today", "inbox", "review", "projects"} {
+		if _, err := os.Stat(filepath.Join(views, v+".md")); err != nil {
+			t.Errorf("view %s: %v", v, err)
+		}
+	}
+	mirror := filepath.Join(ta.data, "state", "bodies", n+"-wifi-setup.md")
+	fi, err := os.Stat(mirror)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Mode().Perm() != 0o444 {
+		t.Errorf("mirror mode = %v, want read-only", fi.Mode().Perm())
+	}
+	b, _ := os.ReadFile(mirror)
+	contains(t, "mirror", string(b), "Router is in the closet", "docket edit "+n)
+
+	// A retitle renames the mirror file and removes the old one.
+	ta.run(t, "set", n, "title=Network setup")
+	if _, err := os.Stat(mirror); !os.IsNotExist(err) {
+		t.Errorf("old mirror still there: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ta.data, "state", "bodies", n+"-network-setup.md")); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestDropFolderIngest(t *testing.T) {
+	ta := newTestApp(t)
+	drop := filepath.Join(t.TempDir(), "drop")
+	os.MkdirAll(drop, 0o700)
+	os.MkdirAll(filepath.Join(ta.cfg, "docket"), 0o700)
+	os.WriteFile(filepath.Join(ta.cfg, "docket", "config.toml"), []byte(`drop_dir = "`+drop+`"`), 0o600)
+	os.WriteFile(filepath.Join(drop, "note.txt"), []byte("Buy filters\nthe 20x25 ones"), 0o600)
+	os.WriteFile(filepath.Join(drop, ".hidden.icloud"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(drop, "photo.jpg"), []byte("x"), 0o600)
+
+	contains(t, "inbox", ta.run(t, "inbox"), "Buy filters")
+	if _, err := os.Stat(filepath.Join(drop, "note.txt")); !os.IsNotExist(err) {
+		t.Error("ingested file not moved")
+	}
+	for _, keep := range []string{".hidden.icloud", "photo.jpg"} {
+		if _, err := os.Stat(filepath.Join(drop, keep)); err != nil {
+			t.Errorf("%s should be left alone: %v", keep, err)
+		}
+	}
+	entries, _ := os.ReadDir(filepath.Join(drop, ".ingested"))
+	if len(entries) != 1 {
+		t.Errorf("ingested = %d files", len(entries))
+	}
+	// A second run captures nothing new.
+	inbox := ta.run(t, "inbox")
+	if strings.Count(inbox, "Buy filters") != 1 {
+		t.Errorf("duplicate capture:\n%s", inbox)
+	}
+}
+
+func TestSecretsRefusedUnlessForced(t *testing.T) {
+	ta := newTestApp(t)
+	if _, err := ta.runErr("capture", "wifi password: hunter22"); err == nil || !strings.Contains(err.Error(), "password") {
+		t.Errorf("err = %v", err)
+	}
+	if _, err := ta.runErr("capture", "wifi password: hunter22", "--force"); err != nil {
+		t.Error(err)
+	}
+	if _, err := ta.runErr("new", "note", "key", "--body", "AKIAABCDEFGHIJKLMNOP"); err == nil {
+		t.Error("AWS key accepted")
+	}
+}
+
+func TestBackupAndKeep(t *testing.T) {
+	ta := newTestApp(t)
+	ta.run(t, "capture", "x")
+	dir := filepath.Join(t.TempDir(), "backups")
+	for i := 0; i < 3; i++ {
+		i := i
+		ta.now = func() time.Time { return time.Date(2026, 12, 12, 9, i, 0, 0, time.UTC) }
+		ta.run(t, "backup", dir, "--keep", "2")
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 2 {
+		t.Errorf("backups = %d, want 2", len(entries))
+	}
+}
+
+func TestParseDate(t *testing.T) {
+	sat := time.Date(2026, 12, 12, 15, 0, 0, 0, time.UTC)
+	tests := map[string]string{
+		"today": "2026-12-12", "tomorrow": "2026-12-13", "mon": "2026-12-14", "saturday": "2026-12-19",
+		"next-week": "2026-12-14", "+3d": "2026-12-15", "+2w": "2026-12-26", "+1m": "2027-01-12",
+		"2027-03-01": "2027-03-01", "none": "",
+	}
+	for in, want := range tests {
+		got, err := parseDate(in, sat)
+		if err != nil || got != want {
+			t.Errorf("parseDate(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	if _, err := parseDate("someday soon", sat); err == nil {
+		t.Error("bad date accepted")
+	}
+}

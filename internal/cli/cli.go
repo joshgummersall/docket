@@ -29,12 +29,20 @@ type App struct {
 	getwd  func() (string, error)
 	// git runs git in dir and returns trimmed stdout; replaced in tests.
 	git func(dir string, args ...string) (string, error)
+	// editor edits a file in place; replaced in tests.
+	editor func(path string) error
+
+	actor  string
+	reason string
 
 	store *store.Store
+	cfg   *Config
+	// wrote is set by write commands so views are rendered after them.
+	wrote bool
 }
 
 func NewApp(stdin io.Reader, stdout, stderr io.Writer) *App {
-	return &App{
+	a := &App{
 		stdin:  stdin,
 		stdout: stdout,
 		stderr: stderr,
@@ -44,6 +52,8 @@ func NewApp(stdin io.Reader, stdout, stderr io.Writer) *App {
 		getwd:  os.Getwd,
 		git:    runGit,
 	}
+	a.editor = a.runEditor
+	return a
 }
 
 func Run(args []string, stdout io.Writer) error {
@@ -57,7 +67,13 @@ func (a *App) run(args []string) error {
 	root.SetIn(a.stdin)
 	root.SetOut(a.stdout)
 	root.SetErr(a.stderr)
-	return root.Execute()
+	if err := root.Execute(); err != nil {
+		return err
+	}
+	if a.wrote {
+		return a.render()
+	}
+	return nil
 }
 
 func (a *App) newRootCommand() *cobra.Command {
@@ -67,22 +83,71 @@ func (a *App) newRootCommand() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Long: `docket is a GTD + PARA system kept in a local SQLite database. Every change
-is recorded as an event with who made it and why.
+is recorded as an event with who made it, why, and a batch ID for undo.
+
+Items have short IDs ([k3f9]) that never change; pass them to other
+commands. Kinds: area, project, resource (containers); action, note,
+decision (leaves).
 
   docket capture 'Call plumber about leak'   add to the inbox
-  docket inbox                               list what needs clarifying
+  docket inbox                               what needs clarifying
+  docket today                               what to do now
+  docket review                              the weekly review checks
 
-Items have short IDs ([k3f9]) that never change; pass them to other commands.
+After every change docket rewrites markdown views (today.md, inbox.md, ...)
+in $XDG_STATE_HOME/docket/views; open them in a markdown viewer that reloads.
 
 The database is $XDG_DATA_HOME/docket/docket.db (~/.local/share/docket/docket.db
 when $XDG_DATA_HOME is unset) unless $` + dataDirEnvVar + ` names another folder.
-The config is $XDG_CONFIG_HOME/docket/config.toml.`,
+The config is $XDG_CONFIG_HOME/docket/config.toml; docket init writes one.`,
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
-	root.AddCommand(
-		a.newInitCommand(),
+	pf := root.PersistentFlags()
+	pf.StringVar(&a.actor, "actor", store.ActorUser, "who is making the change: user or claude")
+	pf.StringVar(&a.reason, "reason", "", "why, recorded on every event of the change")
+
+	root.AddGroup(
+		&cobra.Group{ID: "capture", Title: "Capture and change:"},
+		&cobra.Group{ID: "view", Title: "Views:"},
+		&cobra.Group{ID: "inspect", Title: "Inspect and search:"},
+		&cobra.Group{ID: "admin", Title: "History and admin:"},
+	)
+	add := func(group string, cmds ...*cobra.Command) {
+		for _, c := range cmds {
+			c.GroupID = group
+			root.AddCommand(c)
+		}
+	}
+	add("capture",
 		a.newCaptureCommand(),
-		a.newInboxCommand(),
+		a.newNewCommand(),
+		a.newStateCommand("done", "Mark items done", store.StateDone, ""),
+		a.newStateCommand("cancel", "Mark items canceled (dropped)", store.StateCanceled, ""),
+		a.newStateCommand("archive", "Archive areas, projects or resources", store.StateArchived, ""),
+		a.newStateCommand("reopen", "Set items back to open", store.StateOpen, ""),
+		a.newStateCommand("someday", "Move items to Someday", "", store.BucketSomeday),
+		a.newStateCommand("activate", "Move items to active (out of the inbox or Someday)", "", store.BucketActive),
+		a.newDeferCommand(),
+		a.newWaitCommand(),
+		a.newSetCommand(),
+		a.newEditCommand(),
+		a.newLinkCommand("link", true),
+		a.newLinkCommand("unlink", false),
+		a.newApplyCommand(),
+	)
+	add("view", a.viewCommands()...)
+	add("inspect",
+		a.newShowCommand(),
+		a.newContextCommand(),
+		a.newSearchCommand(),
+		a.newReviewCommand(),
+	)
+	add("admin",
+		a.newLogCommand(),
+		a.newUndoCommand(),
+		a.newRenderCommand(),
+		a.newBackupCommand(),
+		a.newInitCommand(),
 		a.newVersionCommand(),
 	)
 	return root
@@ -99,6 +164,14 @@ func (a *App) newVersionCommand() *cobra.Command {
 		},
 	}
 }
+
+// meta is the Meta for a write by this invocation.
+func (a *App) meta() store.Meta {
+	a.wrote = true
+	return store.Meta{Actor: a.actor, Reason: a.reason, Now: a.now()}
+}
+
+func (a *App) today() time.Time { return a.now().Local() }
 
 // xdgDir returns $<env>/docket, or ~/<fallback>/docket when the variable
 // is unset or relative (the XDG spec says to ignore a relative path).
@@ -125,6 +198,16 @@ func (a *App) configDir() (string, error) {
 	return a.xdgDir("XDG_CONFIG_HOME", ".config")
 }
 
+// stateDir holds generated files: views and the body mirror. With
+// $DOCKET_DATA_DIR set, it is a subfolder of that, so a second instance
+// never overwrites the first one's views.
+func (a *App) stateDir() (string, error) {
+	if d := a.getenv(dataDirEnvVar); d != "" {
+		return filepath.Join(d, "state"), nil
+	}
+	return a.xdgDir("XDG_STATE_HOME", ".local", "state")
+}
+
 func (a *App) dbPath() (string, error) {
 	dir, err := a.dataDir()
 	if err != nil {
@@ -134,7 +217,7 @@ func (a *App) dbPath() (string, error) {
 }
 
 // openStore opens the database on first use, so help and version never
-// create it.
+// create it, then ingests the drop folder.
 func (a *App) openStore() (*store.Store, error) {
 	if a.store != nil {
 		return a.store, nil
@@ -148,6 +231,9 @@ func (a *App) openStore() (*store.Store, error) {
 		return nil, err
 	}
 	a.store = s
+	if err := a.ingestDrop(); err != nil {
+		fmt.Fprintf(a.stderr, "warning: drop folder: %v\n", err)
+	}
 	return s, nil
 }
 
@@ -162,4 +248,45 @@ func runGit(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	out, err := cmd.Output()
 	return strings.TrimSpace(string(out)), err
+}
+
+func (a *App) runEditor(path string) error {
+	ed := a.getenv("VISUAL")
+	if ed == "" {
+		ed = a.getenv("EDITOR")
+	}
+	if ed == "" {
+		ed = "vi"
+	}
+	// Like git, run $EDITOR through the shell: it often holds arguments
+	// ("code --wait"). The path is passed as $1, never spliced into the
+	// command text.
+	cmd := exec.Command("sh", "-c", ed+` "$1"`, "sh", path)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return cmd.Run()
+}
+
+// line formats an item for lists: [k3f9] Title.
+func line(it store.Item) string {
+	return fmt.Sprintf("[%s] %s", it.ShortID, it.Title)
+}
+
+// printResults reports a write: one line per item, then the batch for undo.
+func (a *App) printResults(verb string, res []store.Result, batch string) {
+	any := false
+	for _, r := range res {
+		if !r.Changed {
+			fmt.Fprintf(a.stdout, "Unchanged %s\n", line(r.Item))
+			continue
+		}
+		any = true
+		fmt.Fprintf(a.stdout, "%s %s\n", verb, line(r.Item))
+		verb = "Created" // later results are items a repeat created
+		if r.Item.StartDate != "" && r.Item.RepeatRule != "" && r.Item.State == store.StateOpen {
+			fmt.Fprintf(a.stdout, "  next repeat starts %s\n", r.Item.StartDate)
+		}
+	}
+	if any {
+		fmt.Fprintf(a.stdout, "(batch %s: docket undo %s)\n", batch, batch)
+	}
 }

@@ -90,8 +90,8 @@ func TestCaptureThenInbox(t *testing.T) {
 	ta.run(t, "capture", "-", "--url", "https://example.com/a")
 
 	inbox := ta.run(t, "inbox")
-	want := "[" + m[1] + "] Call plumber  #@calls\n"
-	if !strings.HasPrefix(inbox, want) || !strings.Contains(inbox, "] Read article\n") {
+	want := "- [" + m[1] + "] Call plumber · #@calls\n"
+	if !strings.Contains(inbox, want) || !strings.Contains(inbox, "] Read article\n") {
 		t.Errorf("inbox = %q", inbox)
 	}
 
@@ -100,6 +100,7 @@ func TestCaptureThenInbox(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ta.store = s
 	evs, _ := s.Events(it.ID)
 	p := string(evs[0].Payload)
 	for _, w := range []string{`"cwd":"/src/proj/sub"`, `"repo":"/src/proj"`, `"branch":"feature"`, `"via":"cli"`} {
@@ -119,7 +120,7 @@ func TestCaptureWithoutGitStillWorks(t *testing.T) {
 
 func TestInboxEmpty(t *testing.T) {
 	ta := newTestApp(t)
-	if out := ta.run(t, "inbox"); out != "Inbox empty\n" {
+	if out := ta.run(t, "inbox"); !strings.Contains(out, "Inbox zero.") {
 		t.Errorf("inbox = %q", out)
 	}
 }
