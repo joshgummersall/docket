@@ -94,9 +94,12 @@ func (a *App) source() store.Source {
 	return src
 }
 
-// ingestDrop turns each text file in the drop folder into an inbox item,
-// then moves the file into .ingested/ there. Hidden files (including
-// iCloud's not-yet-downloaded placeholders) are skipped.
+// ingestDrop turns each file in the drop folder into an inbox item, then
+// moves the file into .ingested/ there. A text file becomes an item from
+// its text; any other file (PDF, image) becomes an item titled with its
+// name whose body and source record its path under .ingested/ (ADR 0009).
+// Hidden files (including iCloud's not-yet-downloaded placeholders) are
+// skipped.
 func (a *App) ingestDrop() error {
 	cfg, err := a.config()
 	if err != nil || cfg.DropDir == "" {
@@ -109,19 +112,22 @@ func (a *App) ingestDrop() error {
 	if err != nil {
 		return err
 	}
-	done := filepath.Join(cfg.DropDir, ".ingested")
+	dropDir, err := filepath.Abs(cfg.DropDir)
+	if err != nil {
+		return err
+	}
+	done := filepath.Join(dropDir, ".ingested")
 	n := 0
 	for _, e := range entries {
 		name := e.Name()
-		ext := strings.ToLower(filepath.Ext(name))
-		if !e.Type().IsRegular() || strings.HasPrefix(name, ".") || (ext != ".txt" && ext != ".md" && ext != "") {
+		if !e.Type().IsRegular() || strings.HasPrefix(name, ".") {
 			continue
 		}
 		// Claim the file by moving it out of the drop folder before
 		// capturing it. The rename is atomic, so when two docket processes
 		// race, one wins and the other sees it gone. If capturing fails,
 		// the file goes back for the next run.
-		path := filepath.Join(cfg.DropDir, name)
+		path := filepath.Join(dropDir, name)
 		if err := os.MkdirAll(done, 0o700); err != nil {
 			return err
 		}
@@ -131,18 +137,13 @@ func (a *App) ingestDrop() error {
 		} else if err != nil {
 			return err
 		}
-		b, err := os.ReadFile(claimed)
+		c, err := dropCapture(name, claimed)
 		if err != nil {
 			os.Rename(claimed, path)
 			return err
 		}
-		title, body := splitTitle(string(b))
-		if title == "" {
-			title = strings.TrimSuffix(name, filepath.Ext(name))
-		}
 		m := store.Meta{Actor: store.ActorUser, Reason: "drop folder", Now: a.now()}
-		if _, err := a.store.CaptureItem(store.Capture{Title: title, Body: body,
-			Source: store.Source{Via: "drop", File: name}}, m); err != nil {
+		if _, err := a.store.CaptureItem(c, m); err != nil {
 			os.Rename(claimed, path)
 			return fmt.Errorf("%s: %w", name, err)
 		}
@@ -153,6 +154,28 @@ func (a *App) ingestDrop() error {
 		fmt.Fprintf(a.stderr, "Captured %d item(s) from the drop folder\n", n)
 	}
 	return nil
+}
+
+// dropCapture builds the capture for a drop file named name, now at
+// claimed. Only .txt, .md and extensionless files are read as text.
+func dropCapture(name, claimed string) (store.Capture, error) {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".txt", ".md", "":
+		b, err := os.ReadFile(claimed)
+		if err != nil {
+			return store.Capture{}, err
+		}
+		title, body := splitTitle(string(b))
+		if title == "" {
+			title = strings.TrimSuffix(name, filepath.Ext(name))
+		}
+		return store.Capture{Title: title, Body: body, Source: store.Source{Via: "drop", File: name}}, nil
+	}
+	return store.Capture{
+		Title:  name,
+		Body:   "File: `" + claimed + "`",
+		Source: store.Source{Via: "drop", File: claimed},
+	}, nil
 }
 
 func (a *App) newNewCommand() *cobra.Command {

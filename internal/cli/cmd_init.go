@@ -12,7 +12,7 @@ import (
 
 const defaultConfig = `# docket config. Paths may start with ~.
 
-# A folder whose text files become inbox items on the next run, such as one
+# A folder whose files become inbox items on the next run, such as one
 # an iOS Shortcut writes to in iCloud Drive. Leave empty to turn off.
 drop_dir = ""
 

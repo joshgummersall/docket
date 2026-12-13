@@ -70,7 +70,7 @@ chronic_defer_count  = 3
 
 To keep views current and backups fresh, schedule two daily jobs with your job runner: `docket render` just after midnight (Today depends on the date) and `docket backup --keep 60`.
 
-Text files dropped into `drop_dir` (by an iOS Shortcut, say) become inbox items the next time any docket command runs, and move to `drop_dir/.ingested/`.
+Files dropped into `drop_dir` (by an iOS Shortcut, say) become inbox items the next time any docket command runs, and move to `drop_dir/.ingested/`. A text file (`.txt`, `.md`, no extension) becomes an item from its text; any other file (PDF, image) becomes an item titled with its file name whose body holds its path under `.ingested/`, for `/docket:clarify` to describe.
 
 ## Develop
 

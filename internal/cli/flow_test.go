@@ -183,24 +183,44 @@ func TestDropFolderIngest(t *testing.T) {
 	os.WriteFile(filepath.Join(ta.cfg, "docket", "config.toml"), []byte(`drop_dir = "`+drop+`"`), 0o600)
 	os.WriteFile(filepath.Join(drop, "note.txt"), []byte("Buy filters\nthe 20x25 ones"), 0o600)
 	os.WriteFile(filepath.Join(drop, ".hidden.icloud"), []byte("x"), 0o600)
-	os.WriteFile(filepath.Join(drop, "photo.jpg"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(drop, "2025 W-2.pdf"), []byte("%PDF"), 0o600)
+	os.MkdirAll(filepath.Join(drop, "subdir"), 0o700)
 
-	contains(t, "inbox", ta.run(t, "inbox"), "Buy filters")
-	if _, err := os.Stat(filepath.Join(drop, "note.txt")); !os.IsNotExist(err) {
-		t.Error("ingested file not moved")
+	inbox := ta.run(t, "inbox")
+	contains(t, "inbox", inbox, "Buy filters", "2025 W-2.pdf")
+	for _, gone := range []string{"note.txt", "2025 W-2.pdf"} {
+		if _, err := os.Stat(filepath.Join(drop, gone)); !os.IsNotExist(err) {
+			t.Errorf("%s not moved", gone)
+		}
 	}
-	for _, keep := range []string{".hidden.icloud", "photo.jpg"} {
+	for _, keep := range []string{".hidden.icloud", "subdir"} {
 		if _, err := os.Stat(filepath.Join(drop, keep)); err != nil {
 			t.Errorf("%s should be left alone: %v", keep, err)
 		}
 	}
 	entries, _ := os.ReadDir(filepath.Join(drop, ".ingested"))
-	if len(entries) != 1 {
+	if len(entries) != 2 {
 		t.Errorf("ingested = %d files", len(entries))
 	}
+	var pdf string
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), "2025 W-2.pdf") {
+			pdf = filepath.Join(drop, ".ingested", e.Name())
+		}
+	}
+	if pdf == "" {
+		t.Fatal("pdf not in .ingested")
+	}
+	id := regexp.MustCompile(`\[([0-9a-z]{4})\] 2025 W-2\.pdf`).FindStringSubmatch(inbox)
+	if id == nil {
+		t.Fatalf("no pdf item:\n%s", inbox)
+	}
+	show := ta.run(t, "show", id[1])
+	contains(t, "show", show, "File: `"+pdf+"`", "via drop", pdf)
+
 	// A second run captures nothing new.
-	inbox := ta.run(t, "inbox")
-	if strings.Count(inbox, "Buy filters") != 1 {
+	inbox = ta.run(t, "inbox")
+	if strings.Count(inbox, "Buy filters") != 1 || strings.Count(inbox, "W-2") != 1 {
 		t.Errorf("duplicate capture:\n%s", inbox)
 	}
 }
