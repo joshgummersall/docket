@@ -189,3 +189,60 @@ func TestClaudeSessionExistsReadsTranscripts(t *testing.T) {
 		t.Error("found a session that does not exist")
 	}
 }
+
+func TestInitForceUpdatesTheScaffold(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	writeFile(t, root, "CLAUDE.md", "old manual\n")
+	writeFile(t, root, ".gitignore", "*.pdf\nmy-secret-dir/\n")
+	cfg := strings.Replace(readFile(t, root, ".docket/config.toml"), "waiting_days         = 7", "waiting_days         = 10", 1)
+	if !strings.Contains(cfg, "= 10") {
+		t.Fatal("config edit missed")
+	}
+	writeFile(t, root, ".docket/config.toml", cfg)
+	os.Remove(filepath.Join(root, "inbox/.gitkeep"))
+	if _, err := run(t, root, "commit", "my changes"); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, "Pending.md", "---\nkind: action\n---\n")
+
+	// Without --force, nothing changes.
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	if _, err := run(t, root, "init", "."); err == nil || !strings.Contains(err.Error(), "--force") {
+		t.Errorf("init without --force: %v", err)
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "CLAUDE.md") != "old manual\n" {
+		t.Error("init without --force changed the space")
+	}
+
+	out, err := run(t, root, "init", ".", "--force", "--actor", "claude")
+	if err != nil || !strings.Contains(out, "Committed") {
+		t.Fatalf("init --force: %v\n%s", err, out)
+	}
+	if !strings.Contains(readFile(t, root, "CLAUDE.md"), "docket handoff") {
+		t.Error("CLAUDE.md not rewritten")
+	}
+	gi := readFile(t, root, ".gitignore")
+	if !strings.HasPrefix(gi, "*.pdf\nmy-secret-dir/\n") || !strings.Contains(gi, "*.heic") || strings.Count(gi, "*.pdf\n") != 1 {
+		t.Errorf(".gitignore:\n%s", gi)
+	}
+	if readFile(t, root, ".docket/config.toml") != cfg {
+		t.Error("config.toml was reset")
+	}
+	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
+		t.Error("inbox/.gitkeep not restored")
+	}
+	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Update space scaffold to the current template|claude" {
+		t.Errorf("commit: %q", got)
+	}
+	if st := gitOut(t, root, "status", "--porcelain"); st != "?? Pending.md" {
+		t.Errorf("pending changes swept into the commit: %q", st)
+	}
+	if gitOut(t, root, "show", "HEAD~1:CLAUDE.md") != "old manual" {
+		t.Error("old CLAUDE.md not in history")
+	}
+
+	// A second run has nothing to do.
+	if out, err := run(t, root, "init", ".", "--force"); err != nil || !strings.Contains(out, "already current") {
+		t.Errorf("second run: %v\n%s", err, out)
+	}
+}

@@ -136,10 +136,17 @@ func (a *App) load() (*space.Space, string, error) {
 }
 
 func (a *App) newInitCommand() *cobra.Command {
-	return &cobra.Command{
+	c := &cobra.Command{
 		Use:   "init <dir>",
 		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, .gitignore and CLAUDE.md",
-		Args:  cobra.ExactArgs(1),
+		Long: `init creates a space and commits it. A file that already exists in the
+folder is kept.
+
+On an existing space, init changes nothing unless --force: then it rewrites
+CLAUDE.md to the current template, adds the template's .gitignore lines the
+space lacks, writes missing scaffold files, keeps .docket/config.toml, and
+commits only those files. The old CLAUDE.md stays in git history.`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := a.cwd()
 			if err != nil {
@@ -149,6 +156,18 @@ func (a *App) newInitCommand() *cobra.Command {
 			if !filepath.IsAbs(dir) {
 				dir = filepath.Join(cwd, dir)
 			}
+			if fi, err := os.Stat(filepath.Join(dir, space.MarkerDir)); err == nil && fi.IsDir() && a.force {
+				hash, err := space.Update(dir, a.actor)
+				if err != nil {
+					return err
+				}
+				if hash == "" {
+					fmt.Fprintln(a.stdout, "The scaffold is already current.")
+					return nil
+				}
+				fmt.Fprintf(a.stdout, "Committed %s: Update space scaffold to the current template\n", hash)
+				return nil
+			}
 			root, err := space.Init(dir, a.actor)
 			if err != nil {
 				return err
@@ -157,6 +176,8 @@ func (a *App) newInitCommand() *cobra.Command {
 			return nil
 		},
 	}
+	c.Flags().BoolVar(&a.force, "force", false, "on an existing space, update CLAUDE.md and the scaffold to the current template")
+	return c
 }
 
 func (a *App) commit(sp *space.Space, reason string) error {
