@@ -16,6 +16,8 @@ func run(t *testing.T, wd string, args ...string) (string, error) {
 	a := NewApp(&out)
 	a.now = func() time.Time { return time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local) }
 	a.getwd = func() (string, error) { return wd, nil }
+	a.claude = func(string, []string) error { t.Fatal("a test tried to launch claude"); return nil }
+	a.sessionExists = func(string, string) bool { return false }
 	err := a.run(args)
 	return out.String(), err
 }
@@ -30,13 +32,13 @@ func isolateGit(t *testing.T) {
 	}
 }
 
-func TestExactlyNineCommands(t *testing.T) {
+func TestExactlyElevenCommands(t *testing.T) {
 	var names []string
 	for _, c := range NewApp(nil).newRootCommand().Commands() {
 		names = append(names, c.Name())
 	}
 	sort.Strings(names)
-	if got := strings.Join(names, " "); got != "cancel commit defer done init review today upcoming waiting" {
+	if got := strings.Join(names, " "); got != "cancel commit defer done handoff init review start today upcoming waiting" {
 		t.Errorf("commands: %s", got)
 	}
 }

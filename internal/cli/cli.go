@@ -1,4 +1,5 @@
-// Package cli wires the nine docket commands (ADR 0011).
+// Package cli wires the eleven docket commands (ADR 0011, revised by ADR
+// 0012).
 package cli
 
 import (
@@ -19,6 +20,11 @@ type App struct {
 	stdout io.Writer
 	now    func() time.Time
 	getwd  func() (string, error)
+	// claude replaces docket with claude in dir; sessionExists says whether
+	// a Claude session for dir has this name. Tests swap both so they never
+	// launch claude.
+	claude        func(dir string, args []string) error
+	sessionExists func(dir, name string) bool
 
 	dir   string // -C
 	actor string
@@ -26,7 +32,7 @@ type App struct {
 }
 
 func NewApp(stdout io.Writer) *App {
-	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd}
+	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd, claude: execClaude, sessionExists: claudeSessionExists}
 }
 
 func Run(args []string, stdout io.Writer) error { return NewApp(stdout).run(args) }
@@ -64,6 +70,9 @@ Edit files, then run docket commit "<reason>". Use done, cancel and defer
 for state changes: they archive files into _archive/, start the next
 repeat and count deferrals. History is git log; undo is git revert.
 
+docket start opens the space's main Claude thread; docket handoff <id>
+hands an action's brief to a named Claude session.
+
 docket finds the space by walking up from the working directory to
 .docket/, or from -C <path>.`
 
@@ -93,6 +102,8 @@ func (a *App) newRootCommand() *cobra.Command {
 		a.newCloseCommand("done", space.StateDone),
 		a.newCloseCommand("cancel", space.StateCanceled),
 		a.newDeferCommand(),
+		a.newStartCommand(),
+		a.newHandoffCommand(),
 	)
 	return root
 }
