@@ -1,138 +1,131 @@
 # docket
 
-A personal commitment tracker that combines GTD's workflow with PARA's structure, with Claude doing the clarifying and reviewing and the CLI keeping a full history.
+A personal commitment tracker that combines GTD's workflow with PARA's structure. Claude works in a space of markdown files as the user's chief of staff; the CLI keeps the rules, the dates and the checks, and git keeps the history.
+
+## Space
+
+**Space**:
+A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
+
+**Tracked file**:
+A markdown file whose frontmatter has `kind:`. Every other file is plain content docket ignores, except for link checks.
+
+**Inbox**:
+The `inbox/` folder. Anything may drop a file there (a phone shortcut, Mail, Finder); Claude files its contents.
+
+**Archive**:
+An `_archive/` folder. Closed actions and decisions move to the one in their own folder; a closed project's folder moves to the top-level one. Nothing under `_archive/` shows in lists.
+_Avoid_: Archived state
 
 ## Structure (PARA)
 
 **Container**:
-An item that holds other items: an Area, Project or Resource.
+An Area or Project: a folder holding a marker file.
 
 **Area**:
-An ongoing responsibility with a standard to keep and no end date (Home, Health, Work).
-_Avoid_: Category, folder
+An ongoing responsibility with a standard to keep and no end date (Home, Health, Work). A folder with `area.md`.
+_Avoid_: Category
 
 **Project**:
-An outcome that takes more than one action and has an end. May have a deadline. May sit under an Area.
+An outcome that takes more than one action and has an end. May have a deadline. A folder with `project.md`, usually inside an Area.
 
 **Resource**:
-A topic of interest that holds Notes (Cooking, Tax).
+A topic of interest (Cooking, Tax): a plain folder of notes and files.
 _Avoid_: Reference folder
-
-**Archived**:
-The state of a Container that is finished or dormant. It stays where it is; nothing moves.
-_Avoid_: Archive folder
 
 ## Items
 
 **Item**:
-Any record in docket: a Container or a Leaf. Has a stable ID.
+A tracked file: an Area, Project, Action or Decision. Its title is its file name, or its folder name for `area.md` and `project.md`.
 
-**Leaf**:
-An Action, Note or Decision. Has at most one parent Container.
+**ID**:
+A short random code (`k3f9`) that `docket commit` writes into an Item's frontmatter. It never changes, so links survive moves and renames.
+_Avoid_: Short ID
+
+**Link**:
+An ID in brackets, `[k3f9]`, anywhere in markdown. `docket commit` refuses one that matches no Item.
 
 **Action**:
-A single physical, visible next step.
+A single physical, visible next step. One file each.
 _Avoid_: Task, todo
 
-**Note**:
-Free-form markdown filed under a Container. A Note that replaces an earlier one supersedes it.
-_Avoid_: Fact, reference
-
 **Decision**:
-A recorded choice with Context, Options, Why and Revisit when.
+A recorded choice with Context, Options, Why and Revisit when. A newer decision on the same question links to the one it replaces, which is canceled.
 
-**Short ID**:
-A random 4-character code (longer only if 4 gets crowded) assigned at creation and stored, so it never changes. Shown in every view.
+**Note**:
+A plain markdown file in a Project, Area or Resource. A changing claim about the world is a Note, edited in place; git keeps its history.
+_Avoid_: Fact
 
-**Body**:
-An Item's markdown text. Stored in SQLite; mirrored to a read-only file.
-
-**File reference**:
-An absolute path in a Body, in backticks, to a file docket does not store (a scan, PDF or screenshot).
+**Reference file**:
+A PDF, scan or screenshot kept beside the Items it concerns. git ignores it; iCloud backs it up.
 _Avoid_: Attachment
 
 **Description**:
-The part of a Body that says what a referenced file is: its date, who it involves and the facts someone would search for. Never the file's identifiers.
+A Note's text that says what a Reference file is: its date, who it involves and the facts someone would search for. Never the file's identifiers.
 _Avoid_: Summary, transcript
 
-**Unfiled file**:
-A file in `file_search_dirs` that matches a `docket search` but that no Item's Body names.
+**Context file**:
+A plain file Claude reads when it bears on a task: `people/<name>.md` about a person, `about-me.md` about how the user works.
 
 ## Workflow (GTD)
 
-**Inbox**:
-The bucket for captured Items not yet clarified.
-
 **Capture**:
-Putting anything into the Inbox without deciding what it is.
-
-**Source**:
-Where a capture came from: cwd, repo, branch, Claude session, URL or drop file (for a non-text drop file, its path under `drop_dir/.ingested/`).
+Writing a new Item where it belongs, or a file into `inbox/` when there is no time to decide.
 
 **Clarify**:
-Deciding what an Inbox Item is: trash, do now, Action, Waiting for, Project, Someday, Note or Decision.
+Deciding what an inbox file is: trash, do now, Action, Waiting for, Project, Someday, Note or Decision.
 _Avoid_: Process, triage
 
-**Bucket**:
-Where an Action sits in the workflow: inbox, active or someday.
-
 **State**:
-Whether an Item is open, done or canceled (or archived, for Containers).
-
-**Start date**:
-The date an Action becomes available. Before it, the Action is in Upcoming.
-_Avoid_: When date, defer date, scheduled
-
-**Deadline**:
-The date an Action or Project must be finished.
-_Avoid_: Due date
-
-**Waiting for**:
-An Action blocked on a named person (`waiting_on`).
-_Avoid_: Delegated, blocked
+`active` (the default), `someday`, `done` or `canceled`. Areas have none.
 
 **Someday**:
-The Bucket for Items parked without commitment.
+The State for Items parked without commitment.
 _Avoid_: Maybe, backlog
 
+**Start date**:
+The date an Action becomes available (`start:`). Before it, the Action is in Upcoming.
+_Avoid_: When date, defer date
+
+**Deadline**:
+The date an Action or Project must be finished (`deadline:`).
+_Avoid_: Due date
+
+**Revisit date**:
+The date a Decision comes back up (`revisit:`). It surfaces the Decision like a Start date.
+
+**Waiting for**:
+An Action blocked on a named person (`waiting_on:`).
+_Avoid_: Delegated, blocked
+
+**Defer**:
+Moving a Start or Revisit date later with `docket defer`, which counts it. The review flags Items deferred too often.
+
 **Today**:
-The derived view of open Actions whose Start date has arrived or whose Deadline is near.
+Deadlines near, Actions whose Start date has arrived, and Decisions due for revisit.
 
 **Anytime**:
-The derived view of open, active Actions whose Start date has arrived.
+Active Actions with no Start date that wait on no one. The last section of `docket today`.
 _Avoid_: Next actions list
 
 **Context tag**:
 A tag starting with `@` (`@calls`, `@errands`) that says where an Action can be done.
 
 **Repeat rule**:
-`every N day|week|month|year`, anchored on schedule or on completion. Completing the Action creates the next instance.
+`every N day|week|month|year`, anchored on schedule or on completion. `docket done` writes the next occurrence.
 
 **Review**:
-The weekly pass over the ten review checks.
+The weekly pass over the nine review checks.
 _Avoid_: Retro
 
 ## History
 
-**Event**:
-An append-only record of one change: `item.create`, `item.update`, `link.add` or `link.remove`, with actor, reason and batch.
-_Avoid_: Audit entry, revision
+**Commit**:
+One git commit of a change to the Space, made by `docket commit` or a state command, with a reason and an Actor.
+_Avoid_: Event, batch
 
 **Actor**:
-Who wrote an Event: `user`, `claude` or `system`.
+Who made a Commit: `user` or `claude`, in the message's `Actor:` trailer.
 
-**Batch**:
-A group of Events applied together, such as one approved Claude proposal. The unit of undo.
-
-**Proposal**:
-A set of changes Claude shows for approval before applying them as a Batch.
-
-**Supersedes**:
-A Link from a newer Note or Decision to the one it replaces. The newest in a chain is current.
-
-**Link**:
-A typed edge between two Items: `supersedes`, `blocked_by` or `relates_to`.
-
-**Context bundle**:
-The output of `docket context <id>`: everything docket knows that bears on a decision about one Item.
-_Avoid_: Summary
+**Reason**:
+Why a change was made: the Commit message. In the user's words when they gave one.
