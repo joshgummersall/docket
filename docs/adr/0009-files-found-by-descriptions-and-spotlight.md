@@ -1,5 +1,7 @@
 # Files are found by descriptions Claude writes, with Spotlight as fallback
 
+**Status: superseded by [ADR 0011](0011-a-space-is-a-git-folder-of-markdown.md).**
+
 Scans, PDFs and screenshots matter to docket as much as typed notes, but docket does not store or parse them. A file stays where it lives; an Item refers to it by absolute path in its body, written in backticks (`` `~/Documents/Tax/2025 W-2.pdf` ``) so a path with spaces stays whole. What makes the file findable is a Description in that body: what the file is, its date, who it involves and the facts someone would search for. When Claude clarifies an Item that refers to a file, it reads the file (Claude reads PDFs and images directly) and proposes that Description. FTS indexes it like any body.
 
 Four changes follow:

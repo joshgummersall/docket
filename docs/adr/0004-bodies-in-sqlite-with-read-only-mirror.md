@@ -1,5 +1,7 @@
 # Bodies live in SQLite, mirrored to read-only files
 
+**Status: superseded by [ADR 0011](0011-a-space-is-a-git-folder-of-markdown.md).**
+
 Item bodies are markdown stored in SQLite. After every write docket regenerates `$XDG_STATE_HOME/docket/bodies/<id>-<slug>.md` with mode 444, so Claude, grep and cmux can read, reference and upload them. Edits go only through `docket edit` (`$EDITOR`, `--body -` or `--replace OLD NEW`), and each edit stores the full body in an event.
 
 ## Considered options
