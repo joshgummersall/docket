@@ -19,7 +19,7 @@ For each file whose outcome you can tell, decide: the outcome, the title (a conc
 
 Filing is routine (ADR 0011): make these changes directly and `docket commit "clarify inbox" --actor agent`. Then report them as one list grouped by outcome, do-now items first, one line each: `inbox/<file> → <outcome> · <path> · tags · dates`, and the commit hash, so the user can name anything to change (`git revert` undoes the lot).
 
-Leave for step 3, not step 2: trashing anything that is not plainly junk, a deadline the file does not state, a new area, and anything you are unsure of.
+Leave for step 3, not step 2: trashing anything that is not plainly junk, a new area, and anything you are unsure of.
 
 ## 3. Ask about the rest, one at a time
 

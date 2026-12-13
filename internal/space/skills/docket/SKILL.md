@@ -63,7 +63,11 @@ Do directly, without asking: filing, titles, tags, dates the user stated, notes,
 
 Close a project when no real actions remain, even if its outcome is still ahead (a trip that is booked); never add a placeholder action to keep it open. If new actions come up, reopen it: move its folder back out of `_archive/`, remove `state` and `completed` from `project.md`, and add the actions.
 
-Ask first: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. Ask the user one question per message, always, in every workflow and in conversation; never a numbered list of questions. Before asking, gather what bears on it (the item's file, its project folder, linked items, `git log` on the file, the person's file) and show the few facts that matter, with your recommendation.
+Ask first: dropping or canceling a commitment, creating an area, deleting files.
+
+A deadline is a real date: one the user states, or an outside one (a bill's due date, a filing date, an appointment). Never invent one to create urgency, and don't propose one; an item without a real date has no deadline.
+
+Ask the user one question per message, always, in every workflow and in conversation; never a numbered list of questions. Before asking, gather what bears on it (the item's file, its project folder, linked items, `git log` on the file, the person's file) and show the few facts that matter, with your recommendation.
 
 docket refuses likely mistakes: a secret in added text, closing a project that holds open items. Show the user the message; pass `--force` only when the user chooses it.
 

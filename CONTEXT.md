@@ -100,7 +100,7 @@ The date an Action becomes available (`start:`). Before it, the Action is in Upc
 _Avoid_: When date, defer date
 
 **Deadline**:
-The date an Action or Project must be finished (`deadline:`).
+The date an Action or Project must be finished (`deadline:`): one the user states or an outside one (a due date, an appointment), never one the agent invents.
 _Avoid_: Due date
 
 **Revisit date**:
