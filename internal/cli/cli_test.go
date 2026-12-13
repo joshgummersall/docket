@@ -64,7 +64,7 @@ func TestCommandsFindTheSpace(t *testing.T) {
 	if _, err := run(t, tmp, "today"); err == nil {
 		t.Error("today outside a space succeeded")
 	}
-	out, err = run(t, sub, "done", "Water plants.md", "--actor", "claude")
+	out, err = run(t, sub, "done", "Water plants.md", "--actor", "agent")
 	if err != nil || !strings.Contains(out, "Home/_archive/Water plants.md") {
 		t.Fatalf("done by relative path: %v\n%s", err, out)
 	}

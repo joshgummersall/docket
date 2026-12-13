@@ -4,7 +4,7 @@
 
 GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
 
-New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) and [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people).
+New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) and [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands).
 
 ## Install
 
@@ -20,12 +20,12 @@ cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 
 ```
 ~/docket/
-  .docket/config.toml        marks the space; its name (for Claude sessions) and review settings
+  .docket/config.toml        marks the space; its name (for agent sessions) and review settings
   .gitignore                 git keeps text; PDFs and images stay out
   AGENTS.md                  the agent's operating manual; init --force rewrites it
   local.md                   this space's own rules, imported by AGENTS.md; init never rewrites it
   .claude/skills/docket*/    the docket skills; init --force refreshes them
-  inbox/                     anything may drop files here; Claude files them
+  inbox/                     anything may drop files here; the agent files them
   _archive/                  closed projects
   Home/
     area.md                  kind: area
@@ -55,7 +55,7 @@ Commands find the space by walking up to `.docket/`, as git finds `.git`, or fro
 | `start` | Starts a new main Claude thread (`<name>-main`) in this terminal; `--resume` returns to it |
 | `handoff <id\|path>` | Makes an action's brief a Waiting for on session `<name>-<id>`, appends the handoff rules, commits, prints the name and prompt |
 
-Pass `--actor claude` when Claude runs them. History is `git log`; undo is `git revert`.
+Pass `--actor agent` when the agent runs them (`claude` is read as `agent`). History is `git log`; undo is `git revert`.
 
 ## The main thread and handoffs
 

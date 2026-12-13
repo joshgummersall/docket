@@ -12,7 +12,7 @@ import (
 
 // Config is .docket/config.toml. A key left out keeps its default.
 type Config struct {
-	// Name names the space's Claude sessions: <name>-main and <name>-<id>
+	// Name names the space's agent sessions: <name>-main and <name>-<id>
 	// (ADR 0012). Missing, it is derived from the folder name.
 	Name               string `toml:"name"`
 	DeadlineWindowDays int    `toml:"deadline_window_days"`
@@ -36,7 +36,7 @@ chronic_defer_count  = 3   # docket review: actions deferred this often
 
 // nameLine is config.toml's name setting.
 func nameLine(name string) string {
-	return "name = \"" + name + "\"   # names this space's Claude sessions: " + name + "-main, " + name + "-<id>\n"
+	return "name = \"" + name + "\"   # names this space's agent sessions: " + name + "-main, " + name + "-<id>\n"
 }
 
 var nonName = regexp.MustCompile(`[^a-z0-9]+`)

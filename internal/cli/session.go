@@ -27,10 +27,10 @@ func (a *App) newStartCommand() *cobra.Command {
 	var resume bool
 	c := &cobra.Command{
 		Use:   "start",
-		Short: "Start the space's main Claude thread (<name>-main) in this terminal; --resume returns to it",
+		Short: "Start the space's main thread (<name>-main), a Claude Code session, in this terminal; --resume returns to it",
 		Long: `start replaces docket with claude in the space folder, as a new session
 named <name>-main, where name is the name in .docket/config.toml (the
-folder name when it has none). Its first prompt has Claude read AGENTS.md and local.md,
+folder name when it has none). Its first prompt has the agent read AGENTS.md and local.md,
 empty inbox/ and check docket waiting for handoff reports. After a crash
 or restart, start --resume returns to the same thread, with the same
 prompt. docket does not check whether the thread exists.`,
@@ -63,13 +63,13 @@ func (a *App) newHandoffCommand() *cobra.Command {
 	var reason string
 	c := &cobra.Command{
 		Use:   "handoff <id|path>",
-		Short: "Hand an action's brief to a named Claude session: set waiting_on, append the rules, commit, print the name and prompt",
+		Short: "Hand an action's brief to a named agent session: set waiting_on, append the rules, commit, print the name and prompt",
 		Long: `The action's body is the brief: the goal, the context, what is settled,
 and what done looks like. handoff names the session <name>-<id>, sets
 waiting_on to that name, appends the handoff rules to the body and commits.
 It prints the session name and a one-line prompt for a cmux split or
-workspace skill to start claude --name <session> with. It never starts
-claude itself. Run it again to print them again.`,
+workspace skill to start the session with (claude --name <session>). It
+never starts an agent itself. Run it again to print them again.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sp, cwd, err := a.load()

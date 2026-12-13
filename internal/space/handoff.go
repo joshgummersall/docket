@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// A space's Claude sessions are named after the space's name, from
+// A space's agent sessions are named after the space's name, from
 // config.toml (ADR 0012): the main thread is <name>-main and a handoff is
 // <name>-<id>.
 
@@ -29,10 +29,10 @@ const HandoffRulesHeading = "## Handoff rules"
 func HandoffRules(id, main string) string {
 	return HandoffRulesHeading + `
 
-- Change only this file: append a ` + "`## Report`" + ` section with what you did, where the work lives, what is open, and the decisions the user must make. Change anything else in the space only when the user tells you to directly, and then list every such change in the report.
-- Never commit, merge or push in the space; the main thread commits.
-- When the report is written, send the main thread, ` + "`" + main + "`" + `, one line by name: ` + "`Report ready in [" + id + "]`" + `.
-- Stay open. Answer follow-ups from the main thread by appending to the report. Stop when the main thread says the item is closed.
+- Change only this file: append a ` + "`## Report`" + ` section with what you did, where the work lives, what is open, the next steps you suggest, and the decisions the user must make. Change anything else in the space only when the user tells you to directly, and then list every such change in the report.
+- Never commit, merge or push in the space, and never ask the main thread to file or commit anything: it decides what to file from your report.
+- The report is the signal: the main thread finds it with ` + "`docket waiting`" + `. If you can message the main thread, ` + "`" + main + "`" + `, by name, also send it one line: ` + "`Report ready in [" + id + "]`" + `.
+- Stay open. Answer follow-ups, by message or from the user, by appending to the report. When the main thread says the item is closed, stop without replying.
 `
 }
 

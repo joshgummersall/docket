@@ -42,7 +42,7 @@ func (a *App) run(args []string) error {
 	return root.Execute()
 }
 
-const longHelp = `docket keeps a space: a git folder of markdown files. Claude edits the
+const longHelp = `docket keeps a space: a git folder of markdown files. An agent edits the
 files directly; docket keeps the rules, the dates and the checks.
 
 A tracked file has YAML frontmatter with kind: area, project, action or
@@ -68,8 +68,8 @@ Edit files, then run docket commit "<reason>". Use done, cancel and defer
 for state changes: they archive files into _archive/, start the next
 repeat and count deferrals. History is git log; undo is git revert.
 
-docket start opens the space's main Claude thread; docket handoff <id>
-hands an action's brief to a named Claude session.
+docket start opens the space's main thread, a Claude Code session; docket
+handoff <id> hands an action's brief to a named agent session.
 
 docket finds the space by walking up from the working directory to
 .docket/, or from -C <path>.`
@@ -86,7 +86,11 @@ func (a *App) newRootCommand() *cobra.Command {
 	root.CompletionOptions.DisableDefaultCmd = true
 	pf := root.PersistentFlags()
 	pf.StringVarP(&a.dir, "dir", "C", "", "run as if docket was started in this folder")
-	pf.StringVar(&a.actor, "actor", space.ActorUser, "who is making the change: user or claude")
+	pf.StringVar(&a.actor, "actor", space.ActorUser, "who is making the change: user or agent (claude is read as agent)")
+	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) (err error) {
+		a.actor, err = space.ParseActor(a.actor)
+		return err
+	}
 	root.AddCommand(
 		a.newInitCommand(),
 		a.newCommitCommand(),
@@ -137,8 +141,8 @@ func (a *App) newInitCommand() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "init <dir>",
 		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, .gitignore, AGENTS.md, local.md and skills",
-		Long: `init creates a space and commits it, with the docket skills for Claude
-Code in .claude/skills/. A file that already exists in the folder is kept.
+		Long: `init creates a space and commits it, with the docket skills in
+.claude/skills/. A file that already exists in the folder is kept.
 
 On an existing space, init changes nothing unless --force: then it rewrites
 AGENTS.md and the docket skills (the folders named docket and docket-*) to

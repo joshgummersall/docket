@@ -8,14 +8,14 @@ A personal commitment tracker that combines GTD's workflow with PARA's structure
 A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
 
 **Docket skill**:
-A Claude Code skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the `docket-*` workflows (`/docket-clarify`, `/docket-review`). `docket init --force` refreshes them.
+An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the `docket-*` workflows (`/docket-clarify`, `/docket-review`). `docket init --force` refreshes them.
 _Avoid_: Plugin
 
 **Tracked file**:
 A markdown file whose frontmatter has `kind:`. Every other file is plain content docket ignores, except for link checks.
 
 **Inbox**:
-The `inbox/` folder. Anything may drop a file there (a phone shortcut, Mail, Finder); Claude files its contents.
+The `inbox/` folder. Anything may drop a file there (a phone shortcut, Mail, Finder); the agent files its contents.
 
 **Archive**:
 An `_archive/` folder. Closed actions and decisions move to the one in their own folder; a closed project's folder moves to the top-level one. Nothing under `_archive/` shows in lists.
@@ -69,7 +69,7 @@ A Note's text that says what a Reference file is: its date, who it involves and 
 _Avoid_: Summary, transcript
 
 **Context file**:
-A plain file Claude reads when it bears on a task: a Person file, or `about-me.md` about how the user works.
+A plain file the agent reads when it bears on a task: a Person file, or `about-me.md` about how the user works.
 
 **Person file**:
 A plain file `people/<name>.md`: who someone is to the user, how to reach them, what they decide, what they prefer, and dated notes. Its name is how every item names that person, `waiting_on` included. Not a tracked file.
@@ -133,17 +133,17 @@ _Avoid_: Retro
 ## Sessions
 
 **Main thread**:
-The one persistent Claude session that works in a Space for the user, named `<name>-main` after the Space's `name` in `.docket/config.toml`, started by `docket start` and reopened by `docket start --resume`. The only session that commits in the Space.
+The one persistent agent session (today, Claude Code) that works in a Space for the user, named `<name>-main` after the Space's `name` in `.docket/config.toml`, started by `docket start` and reopened by `docket start --resume`. The only session that commits in the Space.
 
 **Handoff**:
-A Waiting for on a named Claude session (`waiting_on: docket-x8w5`), made by `docket handoff`. The Action's body is the Brief.
+A Waiting for on a named agent session (`waiting_on: docket-x8w5`), made by `docket handoff`. The Action's body is the Brief.
 _Avoid_: Delegation, subtask
 
 **Brief**:
 A Handoff's body: the goal, context, what is settled and what done looks like, followed by the handoff rules docket appends.
 
 **Report**:
-The `## Report` section a handoff session appends to its Brief: what it did, where the work lives, what is open, and the decisions the user must make.
+The `## Report` section a handoff session appends to its Brief: what it did, where the work lives, what is open, the next steps it suggests, and the decisions the user must make. It is the signal that the work is back: `docket waiting` shows it, and a message to the Main thread, where the agent can send one, only points to it.
 
 ## History
 
@@ -152,7 +152,7 @@ One git commit of a change to the Space, made by `docket commit` or a state comm
 _Avoid_: Event, batch
 
 **Actor**:
-Who made a Commit: `user` or `claude`, in the message's `Actor:` trailer.
+Who made a Commit: `user` or `agent`, in the message's `Actor:` trailer. Commits before ADR 0016 say `claude`; `--actor claude` is still accepted and recorded as `agent`.
 
 **Reason**:
 Why a change was made: the Commit message. In the user's words when they gave one.

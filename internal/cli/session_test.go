@@ -68,13 +68,16 @@ func TestHandoffWritesTheRulesCommitsAndPrints(t *testing.T) {
 	}
 	text := readFile(t, root, "Home/Research plumbers.md")
 	for _, s := range []string{"waiting_on: docket-x8w5", "waiting_since: 2026-12-13", "Goal: compare three plumbers.",
-		"## Handoff rules", "`docket-main`", "`Report ready in [x8w5]`", "Never commit, merge or push"} {
+		"## Handoff rules", "`docket-main`", "`Report ready in [x8w5]`", "Never commit, merge or push", "docket waiting", "stop without replying"} {
 		if !strings.Contains(text, s) {
 			t.Errorf("file lacks %q:\n%s", s, text)
 		}
 	}
-	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "handoff: Research plumbers to docket-x8w5|claude" {
+	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "handoff: Research plumbers to docket-x8w5|agent" {
 		t.Errorf("commit: %q", got)
+	}
+	if _, err := run(t, root, "today", "--actor", "robot"); err == nil {
+		t.Error("an unknown actor was accepted")
 	}
 	if out, _ := run(t, root, "waiting"); !strings.Contains(out, "Research plumbers") {
 		t.Errorf("waiting lacks the handoff:\n%s", out)
@@ -273,7 +276,7 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
 		t.Error("inbox/.gitkeep not restored")
 	}
-	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Update space scaffold to the current template|claude" {
+	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Update space scaffold to the current template|agent" {
 		t.Errorf("commit: %q", got)
 	}
 	if !strings.Contains(readFile(t, root, ".claude/skills/docket-clarify/SKILL.md"), "name: docket-clarify") {

@@ -59,7 +59,7 @@ func load(t *testing.T, root string) *Space {
 
 func commit(t *testing.T, root, reason string) CommitResult {
 	t.Helper()
-	res, err := load(t, root).Commit(Commit{Reason: reason, Actor: ActorClaude, Today: today})
+	res, err := load(t, root).Commit(Commit{Reason: reason, Actor: ActorAgent, Today: today})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ func TestCommitAssignsIDsAndRecordsActor(t *testing.T) {
 		t.Errorf("waiting_since = %q", washer.WaitingSince)
 	}
 	msg, _ := Git(root, "", "log", "-1", "--format=%B")
-	if msg != "set up\n\nActor: claude" {
+	if msg != "set up\n\nActor: agent" {
 		t.Errorf("commit message %q", msg)
 	}
 	if res := commit(t, root, "again"); res.Hash != "" {
@@ -191,13 +191,13 @@ func TestCommitRefusesInvalidSpace(t *testing.T) {
 	}
 	for f, text := range cases {
 		write(t, root, f, text)
-		_, err := load(t, root).Commit(Commit{Reason: "bad", Actor: ActorClaude, Today: today})
+		_, err := load(t, root).Commit(Commit{Reason: "bad", Actor: ActorAgent, Today: today})
 		if err == nil || !strings.Contains(err.Error(), f+":") {
 			t.Errorf("%s: want an error naming it, got %v", f, err)
 		}
 		os.Remove(filepath.Join(root, f))
 	}
-	if _, err := load(t, root).Commit(Commit{Reason: "", Actor: ActorClaude}); err == nil {
+	if _, err := load(t, root).Commit(Commit{Reason: "", Actor: ActorAgent}); err == nil {
 		t.Error("commit without a reason succeeded")
 	}
 	if _, err := load(t, root).Commit(Commit{Reason: "x", Actor: "bot"}); err == nil {
@@ -357,5 +357,16 @@ func TestParseDate(t *testing.T) {
 		if got, err := ParseDate(in, today); err != nil || got != want {
 			t.Errorf("ParseDate(%q) = %q, %v; want %s", in, got, err, want)
 		}
+	}
+}
+
+func TestParseActor(t *testing.T) {
+	for in, want := range map[string]string{"user": "user", "agent": "agent", "claude": "agent"} {
+		if got, err := ParseActor(in); err != nil || got != want {
+			t.Errorf("ParseActor(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	if _, err := ParseActor("codex"); err == nil {
+		t.Error("ParseActor took codex")
 	}
 }

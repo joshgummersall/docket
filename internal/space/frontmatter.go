@@ -9,7 +9,7 @@ import (
 
 // Doc is a markdown file split into its frontmatter lines and body. docket
 // edits frontmatter line by line, so the rest of the file keeps the
-// formatting Claude or the user gave it.
+// formatting the agent or the user gave it.
 type Doc struct {
 	Front []string // lines between the --- fences, without newlines
 	Body  string   // everything after the closing fence

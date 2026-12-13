@@ -93,8 +93,8 @@ Make routine changes directly: filing, titles, tags, dates the user stated, mark
 
 ## Changing things
 
-- Edit, create, rename and move files yourself, then run ` + "`docket commit \"<reason>\" --actor claude`" + `. The reason is the history: say why, in the user's words when they gave one.
-- Use ` + "`docket done`, `docket cancel`" + ` and ` + "`docket defer`" + ` for state changes: they archive files, start the next repeat and count deferrals. Pass ` + "`--actor claude`" + `.
+- Edit, create, rename and move files yourself, then run ` + "`docket commit \"<reason>\" --actor agent`" + `. The reason is the history: say why, in the user's words when they gave one.
+- Use ` + "`docket done`, `docket cancel`" + ` and ` + "`docket defer`" + ` for state changes: they archive files, start the next repeat and count deferrals. Pass ` + "`--actor agent`" + `.
 - Never write a secret; write where it lives ("in 1Password: Home Wi-Fi").
 - Undo is ` + "`git revert`" + `; history is ` + "`git log`" + `.
 
@@ -103,9 +103,9 @@ Make routine changes directly: filing, titles, tags, dates the user stated, mark
 The main thread hands specific work (research, a decision to prepare, sometimes code) to another agent session, and stays the only session that commits here.
 
 1. Write an action whose body is the brief: the goal, the context, what is settled, and what done looks like. For code work, create a git worktree first and put its path in the brief. Commit it.
-2. Run ` + "`docket handoff <id> --actor claude`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-<id>`" + `), appends the handoff rules to the brief, commits, and prints the name and a one-line prompt.
+2. Run ` + "`docket handoff <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-<id>`" + `), appends the handoff rules to the brief, commits, and prints the name and a one-line prompt.
 3. Open the session with the user's cmux split or workspace skill, passing that name and that prompt, in this folder.
-4. The session appends a ` + "`## Report`" + ` and sends you ` + "`Report ready in [<id>]`" + `. Summarize the report for the user, file routine suggestions directly, ask about judgment calls one at a time, and answer follow-ups by message to the session. When the user accepts the outcome, tell the session the item is closed and run ` + "`docket done <id> --actor claude`" + `.
+4. The session appends a ` + "`## Report`" + `, which is the signal: ` + "`docket waiting`" + ` shows it, and a session that can message you by name also sends ` + "`Report ready in [<id>]`" + `. Summarize the report for the user. You file its suggested next steps: routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When the user accepts the outcome, run ` + "`docket done <id> --actor agent`" + ` and tell the session the item is closed; it stops without replying.
 5. Commit any change the session made at the user's direct request; the session lists them in its report.
 
 ## Local rules
@@ -131,8 +131,8 @@ What is particular to this space: rules the user set, the tools and skills to us
 // changes stay pending; the old versions stay in git. It returns the
 // commit hash, or "" when the scaffold was already current.
 func Update(root, actor string) (string, error) {
-	if actor != ActorUser && actor != ActorClaude {
-		return "", fmt.Errorf("actor %q: want user or claude", actor)
+	if actor != ActorUser && actor != ActorAgent {
+		return "", fmt.Errorf("actor %q: want user or agent", actor)
 	}
 	paths := []string{"AGENTS.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", SkillsDir + "/docket", SkillsDir + "/docket-*"}
 	// local.md is the user's: commit it only when init creates it, so their pending edits stay pending.

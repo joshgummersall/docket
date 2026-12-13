@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 Load the `docket` skill first.
 
-1. **Find what it touches.** Search the space (Grep, two or three phrasings of the subject) for the project or area it belongs in and any earlier decision on the same question. Read the `people/` file of each person who takes part; their `Decides:` line may say who must approve.
+1. **Find what it touches.** Search the space's files (two or three phrasings of the subject) for the project or area it belongs in and any earlier decision on the same question. Read the `people/` file of each person who takes part; their `Decides:` line may say who must approve.
 2. **Draft it** from the conversation, in the user's words where possible. The file name is the choice itself ("Use Ace Plumbing, not Smith.md"):
 
    ```markdown
@@ -29,6 +29,6 @@ Load the `docket` skill first.
 
    Set `revisit:` only for a date; a condition stays in the body. Link the actions it drives and, if it replaces one, the earlier decision: "Replaces [k3f9]".
 3. **Show** the draft, where it goes, and the earlier decision it replaces (its title and date). Ask one question: approve or change.
-4. **Write** it on approval and `docket commit "record decision: <title>" --actor claude`. If it replaces an earlier decision, then `docket cancel <old id> --actor claude --reason "replaced by <new title>"`.
+4. **Write** it on approval and `docket commit "record decision: <title>" --actor agent`. If it replaces an earlier decision, then `docket cancel <old id> --actor agent --reason "replaced by <new title>"`.
 
 Done when the decision is committed and the user has its ID.

@@ -15,6 +15,6 @@ Capture each distinct thing in the argument (or, with no argument, what the conv
 
 Decide the title, place, tags and dates on the spot. Ask only when you cannot tell where it goes or what the user meant; one question at a time. A deadline the user did not state is a question. With no time to decide, write it as a plain file in `inbox/`.
 
-Then `docket commit "capture: <what, and where it came from: repo, branch, what the user was doing>" --actor claude`.
+Then `docket commit "capture: <what, and where it came from: repo, branch, what the user was doing>" --actor agent`.
 
 Reply with one line per item: `[id] title · where`. Done when every distinct thing is filed and committed.

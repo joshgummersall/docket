@@ -9,11 +9,23 @@ import (
 	"time"
 )
 
-// Actors who make changes.
+// Actors who make changes (ADR 0016).
 const (
-	ActorUser   = "user"
-	ActorClaude = "claude"
+	ActorUser  = "user"
+	ActorAgent = "agent"
 )
+
+// ParseActor checks an --actor value. "claude", the agent's name before
+// ADR 0016, is still accepted and recorded as "agent".
+func ParseActor(s string) (string, error) {
+	switch s {
+	case ActorUser, ActorAgent:
+		return s, nil
+	case "claude":
+		return ActorAgent, nil
+	}
+	return "", fmt.Errorf("actor %q: want user or agent", s)
+}
 
 // Git runs git in the space root and returns trimmed stdout.
 func Git(root string, stdin string, args ...string) (string, error) {
@@ -49,8 +61,8 @@ func (sp *Space) Commit(c Commit) (CommitResult, error) {
 	if strings.TrimSpace(c.Reason) == "" {
 		return res, fmt.Errorf("give a reason: it is the commit message, and the history is only as useful as its reasons")
 	}
-	if c.Actor != ActorUser && c.Actor != ActorClaude {
-		return res, fmt.Errorf("actor %q: want user or claude", c.Actor)
+	if c.Actor != ActorUser && c.Actor != ActorAgent {
+		return res, fmt.Errorf("actor %q: want user or agent", c.Actor)
 	}
 	if errs := sp.Validate(); len(errs) > 0 {
 		return res, fmt.Errorf("nothing committed; fix these first:\n  %s", strings.Join(errs, "\n  "))
