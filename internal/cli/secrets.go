@@ -5,7 +5,8 @@ import (
 	"regexp"
 )
 
-// secretPatterns match text that looks like a credential. docket keeps a
+// secretPatterns match text that looks like a credential or an identifier
+// (ADR 0009: descriptions of files never copy identifiers). docket keeps a
 // permanent history, so a secret written once stays in every backup.
 var secretPatterns = []struct {
 	name string
@@ -16,6 +17,7 @@ var secretPatterns = []struct {
 	{"GitHub token", regexp.MustCompile(`\bgh[pousr]_[A-Za-z0-9]{30,}\b`)},
 	{"Slack token", regexp.MustCompile(`\bxox[abprs]-[A-Za-z0-9-]{10,}`)},
 	{"API key", regexp.MustCompile(`\bsk-[A-Za-z0-9_-]{20,}`)},
+	{"Social Security number", regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`)},
 	{"password", regexp.MustCompile(`(?i)\b(password|passwd|passcode|pin)\s*[:=]\s*\S+`)},
 }
 

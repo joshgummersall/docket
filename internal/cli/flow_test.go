@@ -236,6 +236,12 @@ func TestSecretsRefusedUnlessForced(t *testing.T) {
 	if _, err := ta.runErr("new", "note", "key", "--body", "AKIAABCDEFGHIJKLMNOP"); err == nil {
 		t.Error("AWS key accepted")
 	}
+	if _, err := ta.runErr("new", "note", "W-2", "--body", "SSN 123-45-6789"); err == nil || !strings.Contains(err.Error(), "Social Security") {
+		t.Errorf("SSN: err = %v", err)
+	}
+	if _, err := ta.runErr("new", "note", "Vet", "--body", "Call 555-123-4567 on 2026-12-13"); err != nil {
+		t.Errorf("phone and date refused: %v", err)
+	}
 }
 
 func TestBackupAndKeep(t *testing.T) {
