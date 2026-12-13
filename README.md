@@ -4,13 +4,14 @@
 
 GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
 
-New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR.
+New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs).
 
 ## Install
 
 ```
 mise run install            # builds bin/docket, copies it to ~/.local/bin, adds the dk alias
 docket init ~/docket        # creates a space; it may live in iCloud Drive
+cd ~/docket && docket start # opens the space's main Claude thread, docket-main
 ```
 
 Claude plugin, from Claude Code:
@@ -45,7 +46,7 @@ Commands find the space by walking up to `.docket/`, as git finds `.git`, or fro
 
 | Command | Does |
 |---|---|
-| `init <dir>` | Creates a space |
+| `init <dir>` | Creates a space; `--force` on an existing one updates `CLAUDE.md` and the scaffold to the current template |
 | `commit "<reason>"` | Validates the space, assigns IDs, refuses secrets, commits everything |
 | `today` | Deadlines near, started actions, decisions to revisit, then Anytime |
 | `upcoming` | Future dates, by date |
@@ -54,8 +55,14 @@ Commands find the space by walking up to `.docket/`, as git finds `.git`, or fro
 | `done <id\|path>...` | Archives; a repeating action gets its next occurrence |
 | `cancel <id\|path>...` | Archives |
 | `defer <id\|path> <date>` | Moves a start or revisit date and counts it |
+| `start` | Resumes the space's main Claude thread (`<space>-main`), or creates it, in this terminal |
+| `handoff <id\|path>` | Makes an action's brief a Waiting for on session `<space>-<id>`, appends the handoff rules, commits, prints the name and prompt |
 
 Pass `--actor claude` when Claude runs them. History is `git log`; undo is `git revert`.
+
+## The main thread and handoffs
+
+`docket start` runs Claude as the space's main thread. To hand off research, a decision or code work, the main thread writes an action whose body is the brief and runs `docket handoff <id>`; you open the printed session name and prompt with your cmux split or workspace skill. The session appends a `## Report` to the brief and messages the main thread, which brings it to you and closes the item with `docket done`. Only the main thread commits. See [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md).
 
 ## Claude skills
 

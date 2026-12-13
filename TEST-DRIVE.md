@@ -31,17 +31,20 @@ docket today
 | A safety check | `docket cancel 'Home/Kitchen repair'` while it holds an open action |
 | A validation error | add `deadine: 2027-01-01` to a file and `docket commit x` |
 | History and undo | `git log`, `git revert HEAD` |
+| A handoff | write a brief in an action's body, `docket commit brief`, `docket handoff <id>`, then read the file and `docket waiting` |
+| Update the scaffold | `docket init . --force`, then `git show HEAD` |
 
 ## 3. The Claude loop (8 min)
 
-Install the plugin once (`/plugin marketplace add <this repo>`, `/plugin install docket@docket`), then start Claude Code **in `/tmp/docket-try`**. The space's `CLAUDE.md` tells Claude its role.
+Install the plugin once (`/plugin marketplace add <this repo>`, `/plugin install docket@docket`), then run `docket start` **in `/tmp/docket-try`**: it opens the main thread, `docket-try-main`. The space's `CLAUDE.md` tells Claude its role.
 
 1. Tell Claude a few things on your mind. It files each one where it belongs and commits.
 2. Drop a file in `inbox/` (a PDF, a note), then `/docket:clarify`.
 3. `/docket:today 2 hours, low energy`.
 4. `/docket:decide` after talking through a choice.
 5. `/docket:review`.
-6. `git log --format='%h %s · %(trailers:key=Actor,valueonly)'` shows who changed what and why.
+6. Ask Claude to hand off some research; open the session it names with your cmux skill, and watch the report come back.
+7. `git log --format='%h %s · %(trailers:key=Actor,valueonly)'` shows who changed what and why.
 
 ## Go live
 

@@ -29,6 +29,14 @@ State changes go through commands, which archive, repeat and count, then commit:
 
 Tell the user the commit hash after a change. Undo is `git revert <hash>`; history is `git log -- <path>`.
 
+## Main thread and handoffs
+
+`docket start` opens the space's main thread, named `<space>-main`. It is the only session that commits in the space.
+
+To hand work to another session: write an action whose body is the brief (the goal, the context, what is settled, what done looks like; for code, a git worktree you created and its path), commit it, then run `docket handoff <id> --actor claude`. It prints a session name and a one-line prompt; open the session with the user's cmux split or workspace skill, passing the name as `--name` and the prompt. When `Report ready in [<id>]` arrives, or `docket waiting` shows a handoff whose file has a `## Report`: summarize the report, file routine suggestions directly, ask about judgment calls one at a time, tell the session when the item is closed, and `docket done <id> --actor claude` once the user accepts the outcome.
+
+If you are a handoff session (your prompt names a brief), follow the handoff rules at the end of the brief instead: change only that file, never commit, and report to the main thread.
+
 ## Authority
 
 Do directly, without asking: filing, titles, tags, dates the user stated, notes, links, marking done what the user said is done, deferring what the user asked to defer.
@@ -40,7 +48,7 @@ docket refuses likely mistakes: a secret in added text, closing a project that h
 ## Answering questions
 
 - "What should I do": `docket today` (Anytime is its last section), filtered by the user's time, energy and place; `docket upcoming` for what's coming.
-- "What am I waiting on": `docket waiting`.
+- "What am I waiting on": `docket waiting`. A wait on `<space>-<id>` is a handoff; its file's `## Report`, if any, says how it went.
 - "What did I decide / what do I know about X": search the space with your own tools (Grep, Glob), across `_archive/` too; read the matching files. `git log -S '<text>'` finds when something changed.
 - "Find my W-2": search for the Note that describes it; `mdfind -onlyin <space> '<words>'` finds text inside PDFs.
 
