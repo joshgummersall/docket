@@ -231,10 +231,13 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	}
 	writeFile(t, root, ".docket/config.toml", cfg)
 	os.Remove(filepath.Join(root, "inbox/.gitkeep"))
+	writeFile(t, root, ".claude/skills/docket-clarify/SKILL.md", "old skill\n")
+	writeFile(t, root, ".claude/skills/docket-dropped/SKILL.md", "a skill docket no longer ships\n")
 	if _, err := run(t, root, "commit", "my changes"); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, root, "Pending.md", "---\nkind: action\n---\n")
+	writeFile(t, root, ".claude/skills/mine/SKILL.md", "the user's own skill\n")
 
 	// Without --force, nothing changes.
 	head := gitOut(t, root, "rev-parse", "HEAD")
@@ -265,7 +268,16 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Update space scaffold to the current template|claude" {
 		t.Errorf("commit: %q", got)
 	}
-	if st := gitOut(t, root, "status", "--porcelain"); st != "?? Pending.md" {
+	if !strings.Contains(readFile(t, root, ".claude/skills/docket-clarify/SKILL.md"), "name: docket-clarify") {
+		t.Error("docket-clarify skill not refreshed")
+	}
+	if _, err := os.Stat(filepath.Join(root, ".claude/skills/docket-dropped")); !os.IsNotExist(err) {
+		t.Error("a docket skill dropped from the template stayed")
+	}
+	if readFile(t, root, ".claude/skills/mine/SKILL.md") != "the user's own skill\n" {
+		t.Error("the user's own skill changed")
+	}
+	if st := gitOut(t, root, "status", "--porcelain"); st != "?? .claude/skills/mine/\n?? Pending.md" {
 		t.Errorf("pending changes swept into the commit: %q", st)
 	}
 	if gitOut(t, root, "show", "HEAD~1:CLAUDE.md") != "old manual" {

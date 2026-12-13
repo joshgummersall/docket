@@ -1,5 +1,5 @@
 ---
-name: today
+name: docket-today
 description: Plan the day: pick three to five docket actions to start today.
 argument-hint: [time, energy or place constraints]
 disable-model-invocation: true

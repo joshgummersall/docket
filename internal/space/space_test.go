@@ -80,7 +80,8 @@ func home(t *testing.T) string {
 
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
-	for _, f := range []string{".docket/config.toml", ".gitignore", "CLAUDE.md", "inbox/.gitkeep", "_archive/.gitkeep"} {
+	for _, f := range []string{".docket/config.toml", ".gitignore", "CLAUDE.md", "inbox/.gitkeep", "_archive/.gitkeep",
+		".claude/skills/docket/SKILL.md", ".claude/skills/docket-clarify/SKILL.md", ".claude/skills/docket-review/SKILL.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
 		}
@@ -90,6 +91,12 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	}
 	if !strings.Contains(read(t, root, ".gitignore"), "*.pdf") {
 		t.Error(".gitignore does not ignore PDFs")
+	}
+	if !strings.Contains(read(t, root, ".claude/skills/docket-clarify/SKILL.md"), "name: docket-clarify\n") {
+		t.Error("the clarify skill is not named docket-clarify")
+	}
+	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "docket-today/SKILL.md") {
+		t.Errorf("init did not commit the skills: %q %v", out, err)
 	}
 	if _, err := Init(root, ActorUser); err == nil {
 		t.Error("init over an existing space succeeded")

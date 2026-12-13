@@ -1,6 +1,7 @@
 package space
 
 import (
+	"embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -10,6 +11,15 @@ import (
 
 	"github.com/BurntSushi/toml"
 )
+
+// skills are the Claude Code skills init writes to the space's .claude/skills/
+// (ADR 0013). Their names start with "docket", which docket reserves there.
+//
+//go:embed skills
+var skills embed.FS
+
+// SkillsDir is where a space's docket skills live.
+const SkillsDir = ".claude/skills"
 
 // gitignore keeps git to text: PDFs, images, media and office files stay in
 // the folder (iCloud backs them up) but out of history (ADR 0011).
@@ -68,6 +78,8 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 2. Run ` + "`docket waiting`" + ` and read each handoff's file; a ` + "`## Report`" + ` section means its work is back (see Handoffs).
 3. Run ` + "`docket today`" + ` when the user asks what to do, and ` + "`docket review`" + ` for the weekly review.
 
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows: ` + "`/docket-capture`, `/docket-clarify`, `/docket-decide`, `/docket-review`, `/docket-today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
+
 ## Authority
 
 Make routine changes directly: filing, titles, tags, dates the user stated, marking done what the user said is done. Ask first on judgment calls: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. Ask one question at a time, with the facts that bear on it.
@@ -98,7 +110,7 @@ The main thread hands specific work (research, a decision to prepare, sometimes 
 `
 
 // Update brings an existing space's scaffold to the current template: it
-// rewrites CLAUDE.md, adds the template's .gitignore lines the space lacks,
+// rewrites CLAUDE.md and the docket skills, adds the template's .gitignore lines the space lacks,
 // and writes missing scaffold files. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old CLAUDE.md stays in git. It returns the
@@ -110,7 +122,7 @@ func Update(root, actor string) (string, error) {
 	if err := writeScaffold(root, true); err != nil {
 		return "", err
 	}
-	paths := []string{"CLAUDE.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep"}
+	paths := []string{"CLAUDE.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", SkillsDir + "/docket", SkillsDir + "/docket-*"}
 	if _, err := Git(root, "", append([]string{"add", "--"}, paths...)...); err != nil {
 		return "", err
 	}
@@ -126,7 +138,7 @@ func Update(root, actor string) (string, error) {
 }
 
 // writeScaffold writes the scaffold files that are missing. With update, it
-// also rewrites CLAUDE.md, appends the template's .gitignore lines that the
+// also rewrites CLAUDE.md and the docket skills, appends the template's .gitignore lines that the
 // existing file lacks, keeping the user's own lines, and adds a name to a
 // config.toml without one, changing none of its values.
 func writeScaffold(root string, update bool) error {
@@ -137,13 +149,29 @@ func writeScaffold(root string, update bool) error {
 		".gitignore":                            gitignore,
 		"CLAUDE.md":                             claudeMD,
 	}
+	if update {
+		if err := removeSkills(root); err != nil {
+			return err
+		}
+	}
+	err := fs.WalkDir(skills, "skills", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := skills.ReadFile(p)
+		files[filepath.Join(SkillsDir, strings.TrimPrefix(p, "skills/"))] = string(b)
+		return err
+	})
+	if err != nil {
+		return err
+	}
 	for rel, content := range files {
 		p := filepath.Join(root, rel)
 		if old, err := os.ReadFile(p); err == nil {
 			switch {
 			case !update:
 				continue
-			case rel == "CLAUDE.md":
+			case rel == "CLAUDE.md", strings.HasPrefix(rel, SkillsDir+string(filepath.Separator)):
 			case rel == ".gitignore":
 				content = mergeLines(string(old), gitignore)
 			case rel == filepath.Join(MarkerDir, "config.toml"):
@@ -162,6 +190,27 @@ func writeScaffold(root string, update bool) error {
 		}
 		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// removeSkills deletes the space's docket skills (the folders in SkillsDir
+// named docket or docket-*), so a skill dropped from the template leaves the
+// space. Other skills are the user's and stay.
+func removeSkills(root string) error {
+	entries, err := os.ReadDir(filepath.Join(root, SkillsDir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if n := e.Name(); n == "docket" || strings.HasPrefix(n, "docket-") {
+			if err := os.RemoveAll(filepath.Join(root, SkillsDir, n)); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -189,14 +238,14 @@ func mergeLines(old, tmpl string) string {
 }
 
 // Init creates a space in dir: a git repo with .docket/, inbox/, _archive/,
-// .gitignore and CLAUDE.md, then commits them. Files that exist are kept.
+// .gitignore, CLAUDE.md and the docket skills, then commits them. Files that exist are kept.
 func Init(dir string, actor string) (string, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
 		return "", err
 	}
 	if _, err := os.Stat(filepath.Join(root, MarkerDir)); err == nil {
-		return "", fmt.Errorf("%s is already a docket space; docket init --force updates its CLAUDE.md and scaffold to the current template", root)
+		return "", fmt.Errorf("%s is already a docket space; docket init --force updates its CLAUDE.md, skills and scaffold to the current template", root)
 	}
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return "", err

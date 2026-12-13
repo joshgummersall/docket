@@ -1,5 +1,5 @@
 ---
-name: clarify
+name: docket-clarify
 description: Empty the docket inbox/ folder into actions, projects, waiting-fors, someday, notes and decisions.
 disable-model-invocation: true
 ---

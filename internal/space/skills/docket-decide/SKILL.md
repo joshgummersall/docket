@@ -1,5 +1,5 @@
 ---
-name: decide
+name: docket-decide
 description: Record a decision from this conversation in the docket space.
 argument-hint: [the decision]
 disable-model-invocation: true

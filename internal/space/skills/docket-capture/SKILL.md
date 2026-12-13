@@ -1,5 +1,5 @@
 ---
-name: capture
+name: docket-capture
 description: File something the user wants to remember or do straight into the docket space.
 argument-hint: <what to capture>
 disable-model-invocation: true
@@ -11,7 +11,7 @@ Capture each distinct thing in the argument (or, with no argument, what the conv
 
 - Something to do: an action file, titled as the next physical step, in its project's folder. More than one step: a project folder with `project.md` and its first action.
 - Something to know: a Note in the project, area or resource it concerns.
-- A choice already made: use `/docket:decide`.
+- A choice already made: use `/docket-decide`.
 
 Decide the title, place, tags and dates on the spot. Ask only when you cannot tell where it goes or what the user meant; one question at a time. A deadline the user did not state is a question. With no time to decide, write it as a plain file in `inbox/`.
 
