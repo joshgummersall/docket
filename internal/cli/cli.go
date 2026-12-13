@@ -34,6 +34,7 @@ type App struct {
 
 	actor  string
 	reason string
+	force  bool
 
 	store *store.Store
 	cfg   *Config
@@ -105,6 +106,8 @@ The config is $XDG_CONFIG_HOME/docket/config.toml; docket init writes one.`,
 	pf := root.PersistentFlags()
 	pf.StringVar(&a.actor, "actor", store.ActorUser, "who is making the change: user or claude")
 	pf.StringVar(&a.reason, "reason", "", "why, recorded on every event of the change")
+	pf.BoolVar(&a.force, "force", false, "skip safety checks: text that looks like a secret, closing a container "+
+		"that holds open items, an undo that would overwrite later changes")
 
 	root.AddGroup(
 		&cobra.Group{ID: "capture", Title: "Capture and change:"},
@@ -168,7 +171,7 @@ func (a *App) newVersionCommand() *cobra.Command {
 // meta is the Meta for a write by this invocation.
 func (a *App) meta() store.Meta {
 	a.wrote = true
-	return store.Meta{Actor: a.actor, Reason: a.reason, Now: a.now()}
+	return store.Meta{Actor: a.actor, Reason: a.reason, Now: a.now(), Force: a.force}
 }
 
 func (a *App) today() time.Time { return a.now().Local() }

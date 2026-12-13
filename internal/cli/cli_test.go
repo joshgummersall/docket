@@ -124,3 +124,6 @@ func TestInboxEmpty(t *testing.T) {
 		t.Errorf("inbox = %q", out)
 	}
 }
+
+// cfg2reset forgets the loaded config so the next command rereads it.
+func (ta *testApp) cfg2reset() { ta.App.cfg = nil }

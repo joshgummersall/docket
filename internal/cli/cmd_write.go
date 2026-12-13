@@ -17,7 +17,6 @@ func (a *App) newCaptureCommand() *cobra.Command {
 	var (
 		kind, via, url, note string
 		tags                 []string
-		force                bool
 	)
 	cmd := &cobra.Command{
 		Use:   "capture <text>|-",
@@ -43,7 +42,7 @@ Output: "Captured [<short id>] <title>".`,
 				}
 				title, body = splitTitle(string(b))
 			}
-			if err := checkSecrets(force, title, body, note); err != nil {
+			if err := checkSecrets(a.force, title, body, note); err != nil {
 				return err
 			}
 			s, err := a.openStore()
@@ -68,7 +67,6 @@ Output: "Captured [<short id>] <title>".`,
 	f.StringVar(&via, "via", "cli", "capture surface: cli, claude, drop, alfred")
 	f.StringVar(&url, "url", "", "URL the capture came from")
 	f.StringVar(&note, "note", "", "what you were doing, to recall the context later")
-	f.BoolVar(&force, "force", false, "store text even if it looks like a secret")
 	return cmd
 }
 
@@ -119,9 +117,23 @@ func (a *App) ingestDrop() error {
 		if !e.Type().IsRegular() || strings.HasPrefix(name, ".") || (ext != ".txt" && ext != ".md" && ext != "") {
 			continue
 		}
+		// Claim the file by moving it out of the drop folder before
+		// capturing it. The rename is atomic, so when two docket processes
+		// race, one wins and the other sees it gone. If capturing fails,
+		// the file goes back for the next run.
 		path := filepath.Join(cfg.DropDir, name)
-		b, err := os.ReadFile(path)
+		if err := os.MkdirAll(done, 0o700); err != nil {
+			return err
+		}
+		claimed := filepath.Join(done, a.now().UTC().Format("20060102T150405Z")+"-"+name)
+		if err := os.Rename(path, claimed); errors.Is(err, os.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		b, err := os.ReadFile(claimed)
 		if err != nil {
+			os.Rename(claimed, path)
 			return err
 		}
 		title, body := splitTitle(string(b))
@@ -131,13 +143,8 @@ func (a *App) ingestDrop() error {
 		m := store.Meta{Actor: store.ActorUser, Reason: "drop folder", Now: a.now()}
 		if _, err := a.store.CaptureItem(store.Capture{Title: title, Body: body,
 			Source: store.Source{Via: "drop", File: name}}, m); err != nil {
+			os.Rename(claimed, path)
 			return fmt.Errorf("%s: %w", name, err)
-		}
-		if err := os.MkdirAll(done, 0o700); err != nil {
-			return err
-		}
-		if err := os.Rename(path, filepath.Join(done, a.now().UTC().Format("20060102T150405Z")+"-"+name)); err != nil {
-			return err
 		}
 		n++
 	}
@@ -152,7 +159,7 @@ func (a *App) newNewCommand() *cobra.Command {
 	var (
 		parent, start, deadline, body, heading, repeat, waiting string
 		tags                                                    []string
-		someday, force                                          bool
+		someday                                                 bool
 	)
 	cmd := &cobra.Command{
 		Use:   "new <kind> <title>",
@@ -171,7 +178,7 @@ decisions go under any area, project or resource.
   docket new action 'Water plants' --repeat 'every 5 days from completion' --start today`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := checkSecrets(force, args[1], body); err != nil {
+			if err := checkSecrets(a.force, args[1], body); err != nil {
 				return err
 			}
 			set := map[string]string{}
@@ -220,7 +227,6 @@ decisions go under any area, project or resource.
 	f.StringVar(&waiting, "waiting", "", "person this action is waiting on")
 	f.StringSliceVar(&tags, "tag", nil, "tag to add (repeatable)")
 	f.BoolVar(&someday, "someday", false, "put it in Someday")
-	f.BoolVar(&force, "force", false, "store text even if it looks like a secret")
 	return cmd
 }
 
@@ -346,7 +352,6 @@ var setAliases = map[string]string{
 }
 
 func (a *App) newSetCommand() *cobra.Command {
-	var force bool
 	return &cobra.Command{
 		Use:   "set <id> <field=value|tag=x|untag=x|+tag>...",
 		Short: "Change fields of an item",
@@ -395,7 +400,7 @@ canceled, archived), start, deadline, waiting, heading, repeat. tag=x (or
 				}
 				p.Set[k] = v
 			}
-			if err := checkSecrets(force, p.Set["title"]); err != nil {
+			if err := checkSecrets(a.force, p.Set["title"]); err != nil {
 				return err
 			}
 			return a.update("Updated", args[:1], p)
@@ -406,7 +411,6 @@ canceled, archived), start, deadline, waiting, heading, repeat. tag=x (or
 func (a *App) newEditCommand() *cobra.Command {
 	var (
 		body, find, replace, title string
-		force                      bool
 	)
 	cmd := &cobra.Command{
 		Use:   "edit <id>",
@@ -461,7 +465,7 @@ Every edit stores the full new body in the history.`,
 				}
 				set["body"] = edited
 			}
-			if err := checkSecrets(force, set["title"], set["body"]); err != nil {
+			if err := checkSecrets(a.force, set["title"], set["body"]); err != nil {
 				return err
 			}
 			return a.update("Edited", args, store.Patch{Set: set})
@@ -472,7 +476,6 @@ Every edit stores the full new body in the history.`,
 	f.StringVar(&find, "find", "", "text to replace; must occur exactly once")
 	f.StringVar(&replace, "replace", "", "replacement for --find")
 	f.StringVar(&title, "title", "", "new title")
-	f.BoolVar(&force, "force", false, "store text even if it looks like a secret")
 	return cmd
 }
 
@@ -540,7 +543,6 @@ type applyFile struct {
 }
 
 func (a *App) newApplyCommand() *cobra.Command {
-	var force bool
 	return &cobra.Command{
 		Use:   "apply <file>|-",
 		Short: "Apply a batch of changes atomically (how Claude writes approved proposals)",
@@ -587,7 +589,7 @@ reason overrides the batch reason for its events.`,
 				return errors.New("batch has no changes")
 			}
 			for _, c := range in.Changes {
-				if err := checkSecrets(force, c.Title, c.Body, c.Set["body"], c.Set["title"]); err != nil {
+				if err := checkSecrets(a.force, c.Title, c.Body, c.Set["body"], c.Set["title"]); err != nil {
 					return err
 				}
 			}

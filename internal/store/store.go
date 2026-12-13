@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 
 	_ "modernc.org/sqlite"
 )
@@ -48,20 +49,44 @@ func Open(path string) (*Store, error) {
 	if err := createPrivate(path); err != nil && !errors.Is(err, fs.ErrExist) {
 		return nil, fmt.Errorf("create db: %w", err)
 	}
+	// Write transactions take the write lock at BEGIN, so a second docket
+	// process waits out busy_timeout instead of failing when its first
+	// read upgrades to a write.
 	dsn := uri(path) +
-		"?_pragma=foreign_keys(1)" +
-		"&_pragma=journal_mode(WAL)" +
-		"&_pragma=busy_timeout(5000)"
+		"?_pragma=busy_timeout(5000)" +
+		"&_pragma=foreign_keys(1)" +
+		"&_txlock=immediate"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 	s := &Store{db: db}
-	if err := s.migrate(); err != nil {
+	if err := s.setup(path); err != nil {
 		db.Close()
 		return nil, err
 	}
 	return s, nil
+}
+
+// setup switches the database to WAL (a setting stored in the file) and
+// applies migrations, holding an exclusive lock on <path>.lock so two
+// processes opening a new database never race through it. SQLite's busy
+// timeout does not cover the switch to WAL.
+func (s *Store) setup(path string) error {
+	lock, err := os.OpenFile(path+".lock", os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return fmt.Errorf("open lock: %w", err)
+	}
+	defer lock.Close()
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return fmt.Errorf("lock db: %w", err)
+	}
+	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+	var mode string
+	if err := s.db.QueryRow("PRAGMA journal_mode = WAL").Scan(&mode); err != nil {
+		return fmt.Errorf("set WAL: %w", err)
+	}
+	return s.migrate()
 }
 
 func createPrivate(path string) error {
@@ -137,18 +162,26 @@ func (s *Store) migrate() error {
 	if err != nil {
 		return err
 	}
-	current, err := s.SchemaVersion()
-	if err != nil {
-		return fmt.Errorf("read schema version: %w", err)
-	}
-	if current > len(migrations) {
-		return fmt.Errorf("database schema version %d is newer than this binary supports (%d)", current, len(migrations))
-	}
-	for _, m := range migrations[current:] {
+	// Each migration reads the version inside its own transaction, so two
+	// processes opening a new database at once never apply one twice.
+	for {
 		tx, err := s.db.Begin()
 		if err != nil {
 			return err
 		}
+		var current int
+		if err := tx.QueryRow("PRAGMA user_version").Scan(&current); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("read schema version: %w", err)
+		}
+		if current > len(migrations) {
+			tx.Rollback()
+			return fmt.Errorf("database schema version %d is newer than this binary supports (%d)", current, len(migrations))
+		}
+		if current == len(migrations) {
+			return tx.Rollback()
+		}
+		m := migrations[current]
 		if _, err := tx.Exec(m.sql); err != nil {
 			tx.Rollback()
 			return fmt.Errorf("apply migration %s: %w", m.name, err)
@@ -162,5 +195,4 @@ func (s *Store) migrate() error {
 			return fmt.Errorf("commit migration %s: %w", m.name, err)
 		}
 	}
-	return nil
 }

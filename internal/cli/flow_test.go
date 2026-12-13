@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -247,4 +249,47 @@ func TestParseDate(t *testing.T) {
 	if _, err := parseDate("someday soon", sat); err == nil {
 		t.Error("bad date accepted")
 	}
+}
+
+func TestParallelDropIngestCapturesOnce(t *testing.T) {
+	ta := newTestApp(t)
+	drop := filepath.Join(t.TempDir(), "drop")
+	os.MkdirAll(drop, 0o700)
+	os.MkdirAll(filepath.Join(ta.cfg, "docket"), 0o700)
+	os.WriteFile(filepath.Join(ta.cfg, "docket", "config.toml"), []byte(`drop_dir = "`+drop+`"`), 0o600)
+	for i := 0; i < 20; i++ {
+		os.WriteFile(filepath.Join(drop, fmt.Sprintf("n%02d.txt", i)), []byte(fmt.Sprintf("drop item %d", i)), 0o600)
+	}
+	ta.run(t, "init")
+	var wg sync.WaitGroup
+	for i := 0; i < 6; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			b := newTestApp(t)
+			b.data, b.cfg = ta.data, ta.cfg
+			b.App.run([]string{"inbox"})
+		}()
+	}
+	wg.Wait()
+	out := ta.run(t, "inbox")
+	if n := strings.Count(out, "drop item"); n != 20 {
+		t.Errorf("captured %d, want 20", n)
+	}
+}
+
+func TestLogActorFilterAndConfigZero(t *testing.T) {
+	ta := newTestApp(t)
+	ta.run(t, "capture", "mine")
+	ta.run(t, "capture", "claudes", "--actor", "claude")
+	ta.actor = "user"
+	out := ta.run(t, "log", "--actor", "claude")
+	contains(t, "log --actor", out, "claudes")
+	excludes(t, "log --actor", out, "] mine")
+
+	os.MkdirAll(filepath.Join(ta.cfg, "docket"), 0o700)
+	os.WriteFile(filepath.Join(ta.cfg, "docket", "config.toml"), []byte("deadline_window_days = 0\n"), 0o600)
+	ta.cfg2reset()
+	ta.run(t, "new", "action", "due tomorrow", "--deadline", "tomorrow")
+	excludes(t, "today with window 0", ta.run(t, "today"), "due tomorrow")
 }

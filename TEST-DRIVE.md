@@ -45,6 +45,7 @@ Things to try by hand (IDs are the `[xxxx]` codes in the output):
 | See everything about one item | `docket show <id>`, `docket context <id>` |
 | History and undo | `docket log`, then `docket undo <batch>` from any write's output |
 | The review checks | `docket review` |
+| A safety check | `docket archive <home>` while it holds open items: refused, unless `--force` |
 
 ## 3. Try the Claude loop (10 min)
 

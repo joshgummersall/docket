@@ -27,7 +27,7 @@ func ParseRepeat(rule string) (Repeat, error) {
 	r := Repeat{N: 1}
 	f = f[1:]
 	if n, err := strconv.Atoi(f[0]); err == nil {
-		if n < 1 || len(f) < 2 {
+		if n < 1 || n > 999 || len(f) < 2 {
 			return Repeat{}, bad
 		}
 		r.N = n
@@ -59,10 +59,22 @@ func (r Repeat) add(t time.Time, times int) time.Time {
 	case "week":
 		return t.AddDate(0, 0, 7*n)
 	case "month":
-		return t.AddDate(0, n, 0)
+		return AddMonths(t, n)
 	default:
-		return t.AddDate(n, 0, 0)
+		return AddMonths(t, 12*n)
 	}
+}
+
+// AddMonths adds n months, clamping to the last day of the target month:
+// January 31 plus one month is February 28 (or 29), not March 3.
+func AddMonths(t time.Time, n int) time.Time {
+	first := time.Date(t.Year(), t.Month()+time.Month(n), 1, 0, 0, 0, 0, t.Location())
+	last := first.AddDate(0, 1, -1).Day()
+	day := t.Day()
+	if day > last {
+		day = last
+	}
+	return time.Date(first.Year(), first.Month(), day, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
 }
 
 // Next returns the next occurrence's anchor date, given the anchor of the
@@ -87,6 +99,17 @@ func (w *writer) repeat(done Item) error {
 	r, err := ParseRepeat(done.RepeatRule)
 	if err != nil {
 		return err
+	}
+	// An item repeats once: completing it again after a reopen must not
+	// start a second series while the first next instance is still live.
+	var live int
+	if err := w.tx.QueryRow(`SELECT count(*) FROM events e JOIN items i ON i.id = e.item_id
+		WHERE e.type = 'item.create' AND json_extract(e.payload, '$.repeat_of') = ? AND i.state != 'canceled'`,
+		done.ID).Scan(&live); err != nil {
+		return err
+	}
+	if live > 0 {
+		return nil
 	}
 	today, _ := time.Parse(DateLayout, w.meta.today())
 	parse := func(s string) time.Time {
@@ -114,6 +137,7 @@ func (w *writer) repeat(done Item) error {
 	meta := w.meta
 	w.meta.Actor, w.meta.Reason = ActorSystem, "repeat of ["+done.ShortID+"]"
 	defer func() { w.meta = meta }()
-	_, err = w.create(Create{Kind: KindAction, Title: done.Title, Body: done.Body, Bucket: BucketActive, Set: set, Tags: done.Tags})
+	_, err = w.create(Create{Kind: KindAction, Title: done.Title, Body: done.Body, Bucket: BucketActive, Set: set,
+		Tags: done.Tags, repeatOf: done.ID})
 	return err
 }

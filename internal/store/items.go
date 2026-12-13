@@ -129,6 +129,10 @@ type Meta struct {
 	Reason string
 	Batch  string
 	Now    time.Time
+	// Force allows changes the store otherwise refuses as likely
+	// mistakes: closing a container with open items, or an undo that
+	// would overwrite later changes.
+	Force bool
 }
 
 func (m Meta) validate() error {

@@ -257,6 +257,7 @@ filed under...), with who made each, why, and its batch for docket undo.
 With an id, that item's whole history, oldest first.`,
 		Example: `  docket log
   docket log --actor claude
+  docket log --by system
   docket log --batch q3k9xz
   docket log k3f9`,
 		Args: cobra.MaximumNArgs(1),
@@ -279,6 +280,11 @@ With an id, that item's whole history, oldest first.`,
 			case batch != "":
 				evs, err = s.BatchEvents(batch)
 			default:
+				// --actor names who makes a change everywhere else; here
+				// it filters, like --by.
+				if actor == "" && cmd.Flags().Changed("actor") {
+					actor = a.actor
+				}
 				evs, err = s.RecentEvents(actor, limit)
 			}
 			if err != nil {
@@ -299,7 +305,7 @@ With an id, that item's whole history, oldest first.`,
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&actor, "by", "", "only changes by this actor: user, claude or system")
+	f.StringVar(&actor, "by", "", "only changes by this actor: user, claude or system (--actor works too)")
 	f.StringVar(&batch, "batch", "", "only this batch")
 	f.IntVar(&limit, "limit", 30, "most changes to show")
 	return cmd

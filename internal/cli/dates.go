@@ -40,7 +40,7 @@ func parseDate(s string, today time.Time) (string, error) {
 			case 'w':
 				return f(today.AddDate(0, 0, 7*n))
 			case 'm':
-				return f(today.AddDate(0, n, 0))
+				return f(store.AddMonths(today, n))
 			}
 		}
 	}

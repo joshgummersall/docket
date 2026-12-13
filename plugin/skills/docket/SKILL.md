@@ -18,6 +18,8 @@ Everything else is a **proposal**: changing a bucket, state, date, parent, title
 
 Every write prints `(batch xxxxxx: docket undo xxxxxx)`. Tell the user the batch ID after a write.
 
+docket refuses likely mistakes: text that looks like a secret, closing a project or area that still holds open items, and an undo that would overwrite later changes. Show the user docket's message and the choice it offers; add `--force` only when the user chooses it.
+
 ## Asking the user
 
 Ask **one question** per message. Before asking about an item, run `docket context <id>` and show the user the few facts from it that bear on the question (deadline, what it is waiting on, a related decision, what they said last time), then give your recommendation. Record their answer as the `reason` on the change it leads to, so the next context bundle carries it.

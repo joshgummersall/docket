@@ -82,11 +82,15 @@ type Create struct {
 	Set    map[string]string `json:"set,omitempty"`
 	Tags   []string          `json:"tags,omitempty"`
 	Source Source            `json:"source,omitempty"`
+
+	repeatOf string
 }
 
 type createPayload struct {
 	Item   Item    `json:"item"`
 	Source *Source `json:"source,omitempty"`
+	// RepeatOf is the ID of the completed item this one repeats.
+	RepeatOf string `json:"repeat_of,omitempty"`
 }
 
 func (w *writer) create(c Create) (Item, error) {
@@ -135,7 +139,7 @@ func (w *writer) create(c Create) (Item, error) {
 			return Item{}, fmt.Errorf("insert tag: %w", err)
 		}
 	}
-	p := createPayload{Item: it}
+	p := createPayload{Item: it, RepeatOf: c.repeatOf}
 	if !c.Source.IsZero() {
 		src := c.Source
 		p.Source = &src
@@ -201,6 +205,14 @@ func (w *writer) update(ref string, p Patch) (Item, bool, error) {
 	}
 	if len(changed) == 0 && len(added) == 0 && len(removed) == 0 {
 		return it, false, nil
+	}
+	if IsContainer(it.Kind) && before.State == StateOpen && it.State != StateOpen && !w.meta.Force {
+		if n, err := w.openDescendants(it.ID); err != nil {
+			return Item{}, false, err
+		} else if n > 0 {
+			return Item{}, false, invalid(fmt.Sprintf("[%s] %s still holds %d open item(s); close or move them first "+
+				"(docket show %s), or pass --force to hide them with it", it.ShortID, it.Title, n, it.ShortID))
+		}
 	}
 	it.Tags = it.Tags[:0:0]
 	for t := range has {
@@ -352,6 +364,16 @@ func (w *writer) validate(it Item) error {
 		}
 	}
 	return nil
+}
+
+// openDescendants counts open items anywhere under a container.
+func (w *writer) openDescendants(id string) (int, error) {
+	var n int
+	err := w.tx.QueryRow(`WITH RECURSIVE sub(id) AS (
+			SELECT id FROM items WHERE parent_id = ?
+			UNION SELECT i.id FROM items i JOIN sub ON i.parent_id = sub.id)
+		SELECT count(*) FROM items WHERE id IN sub AND state = 'open'`, id).Scan(&n)
+	return n, err
 }
 
 func (w *writer) saveRow(it Item) error {
@@ -665,15 +687,18 @@ func (s *Store) Undo(batch string, m Meta) (string, int, error) {
 	newBatch, err := s.write(m, func(w *writer) error {
 		// Setting a completion back and forth must not spawn repeats.
 		w.noRepeat = true
-		rows, err := w.tx.Query(`SELECT type, item_id, payload FROM events WHERE batch_id = ? ORDER BY seq DESC`, batch)
+		rows, err := w.tx.Query(`SELECT seq, type, item_id, payload FROM events WHERE batch_id = ? ORDER BY seq DESC`, batch)
 		if err != nil {
 			return err
 		}
-		type ev struct{ typ, item, payload string }
+		type ev struct {
+			seq                int64
+			typ, item, payload string
+		}
 		var evs []ev
 		for rows.Next() {
 			var e ev
-			if err := rows.Scan(&e.typ, &e.item, &e.payload); err != nil {
+			if err := rows.Scan(&e.seq, &e.typ, &e.item, &e.payload); err != nil {
 				rows.Close()
 				return err
 			}
@@ -682,6 +707,11 @@ func (s *Store) Undo(batch string, m Meta) (string, int, error) {
 		rows.Close()
 		if len(evs) == 0 {
 			return fmt.Errorf("no batch %q: %w", batch, ErrNotFound)
+		}
+		if !w.meta.Force {
+			if err := w.undoConflicts(batch, evs[0].seq); err != nil {
+				return err
+			}
 		}
 		for _, e := range evs {
 			switch e.typ {
@@ -719,6 +749,60 @@ func (s *Store) Undo(batch string, m Meta) (string, int, error) {
 		return nil
 	})
 	return newBatch, n, err
+}
+
+// undoConflicts refuses an undo that would overwrite changes made after
+// the batch: a later event on an item the batch created, or a later event
+// setting a field the batch set.
+func (w *writer) undoConflicts(batch string, lastSeq int64) error {
+	rows, err := w.tx.Query(`SELECT b.type, b.item_id, b.payload, l.payload, i.short_id, l.batch_id
+		FROM events b
+		JOIN events l ON l.item_id = b.item_id AND l.seq > ? AND l.type = 'item.update'
+		JOIN items i ON i.id = b.item_id
+		WHERE b.batch_id = ? AND b.type IN ('item.create', 'item.update')`, lastSeq, batch)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var conflicts []string
+	seen := map[string]bool{}
+	for rows.Next() {
+		var typ, item, bp, lp, short, lbatch string
+		if err := rows.Scan(&typ, &item, &bp, &lp, &short, &lbatch); err != nil {
+			return err
+		}
+		var later updatePayload
+		json.Unmarshal([]byte(lp), &later)
+		var hit []string
+		if typ == "item.create" {
+			hit = []string{"changed since"}
+		} else {
+			var mine updatePayload
+			json.Unmarshal([]byte(bp), &mine)
+			for f := range mine.Set {
+				if _, ok := later.Set[f]; ok && f != "completed_at" && f != "waiting_since" {
+					hit = append(hit, f)
+				}
+			}
+		}
+		if len(hit) == 0 {
+			continue
+		}
+		msg := fmt.Sprintf("[%s] %s (batch %s)", short, strings.Join(hit, ", "), lbatch)
+		if !seen[msg] {
+			seen[msg] = true
+			conflicts = append(conflicts, msg)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(conflicts) > 0 {
+		sort.Strings(conflicts)
+		return invalid("later changes would be overwritten: " + strings.Join(conflicts, "; ") +
+			". Undo those batches first, or pass --force")
+	}
+	return nil
 }
 
 // BatchEvents returns the events of one batch, oldest first.
