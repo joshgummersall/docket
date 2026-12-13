@@ -86,7 +86,7 @@ Make routine changes directly: filing, titles, tags, dates the user stated, mark
 
 Ask the user one question per message, always: in judgment calls, interviews, capture, clarify and review alike. Never send a numbered list of questions. Show the facts that bear on the question and your recommendation; ask the next one after the answer.
 
-A project is done when its outcome has happened, not when its listed actions are. When the outcome is still ahead (a trip, an event), keep the project open with an action dated for it ("Fly out", ` + "`start:`" + ` the day) and close it afterward.
+Close a project when no real actions remain, even if its outcome is still ahead (a trip that is booked); never add a placeholder action to keep it open. If new actions come up, reopen it: move its folder back out of ` + "`_archive/`" + `, remove ` + "`state`" + ` and ` + "`completed`" + ` from ` + "`project.md`" + `, and add the actions.
 
 ## Filing
 

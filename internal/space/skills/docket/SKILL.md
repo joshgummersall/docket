@@ -61,7 +61,7 @@ If you are a handoff session (your prompt names a brief), follow the handoff rul
 
 Do directly, without asking: filing, titles, tags, dates the user stated, notes, links, marking done what the user said is done, deferring what the user asked to defer.
 
-A project is done when its outcome has happened, not when its listed actions are. When the outcome is still ahead (a trip, an event), keep it open with an action dated for it ("Fly out", `start:` the day).
+Close a project when no real actions remain, even if its outcome is still ahead (a trip that is booked); never add a placeholder action to keep it open. If new actions come up, reopen it: move its folder back out of `_archive/`, remove `state` and `completed` from `project.md`, and add the actions.
 
 Ask first: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. Ask the user one question per message, always, in every workflow and in conversation; never a numbered list of questions. Before asking, gather what bears on it (the item's file, its project folder, linked items, `git log` on the file, the person's file) and show the few facts that matter, with your recommendation.
 
