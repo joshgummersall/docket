@@ -2,6 +2,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -31,6 +32,9 @@ type App struct {
 	git func(dir string, args ...string) (string, error)
 	// editor edits a file in place; replaced in tests.
 	editor func(path string) error
+	// mdfind returns the paths Spotlight finds for query under dirs;
+	// replaced in tests.
+	mdfind func(dirs []string, query string) ([]string, error)
 
 	actor  string
 	reason string
@@ -52,6 +56,7 @@ func NewApp(stdin io.Reader, stdout, stderr io.Writer) *App {
 		now:    time.Now,
 		getwd:  os.Getwd,
 		git:    runGit,
+		mdfind: runMdfind,
 	}
 	a.editor = a.runEditor
 	return a
@@ -251,6 +256,31 @@ func runGit(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	out, err := cmd.Output()
 	return strings.TrimSpace(string(out)), err
+}
+
+// errNoMdfind means Spotlight is not available on this machine.
+var errNoMdfind = errors.New("mdfind not found")
+
+func runMdfind(dirs []string, query string) ([]string, error) {
+	bin, err := exec.LookPath("mdfind")
+	if err != nil {
+		return nil, errNoMdfind
+	}
+	var args []string
+	for _, d := range dirs {
+		args = append(args, "-onlyin", d)
+	}
+	out, err := exec.Command(bin, append(args, query)...).Output()
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, l := range strings.Split(string(out), "\n") {
+		if l != "" {
+			paths = append(paths, l)
+		}
+	}
+	return paths, nil
 }
 
 func (a *App) runEditor(path string) error {

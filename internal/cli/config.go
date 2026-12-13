@@ -18,6 +18,8 @@ type Config struct {
 	StaleProjectDays   int    `toml:"stale_project_days"`
 	WaitingDays        int    `toml:"waiting_days"`
 	ChronicDeferCount  int    `toml:"chronic_defer_count"`
+	// FileSearchDirs are the folders docket search asks Spotlight about.
+	FileSearchDirs []string `toml:"file_search_dirs"`
 }
 
 func defaults() Config {
@@ -48,6 +50,11 @@ func (a *App) config() (Config, error) {
 	}
 	if c.BackupDir, err = a.expandHome(c.BackupDir); err != nil {
 		return c, err
+	}
+	for i, d := range c.FileSearchDirs {
+		if c.FileSearchDirs[i], err = a.expandHome(d); err != nil {
+			return c, err
+		}
 	}
 	a.cfg = &c
 	return c, nil

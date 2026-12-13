@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -315,7 +316,7 @@ func TestLogActorFilterAndConfigZero(t *testing.T) {
 
 	os.MkdirAll(filepath.Join(ta.cfg, "docket"), 0o700)
 	os.WriteFile(filepath.Join(ta.cfg, "docket", "config.toml"), []byte("deadline_window_days = 0\n"), 0o600)
-	ta.cfg2reset()
+	ta.App.cfg = nil // config is read once per App
 	ta.run(t, "new", "action", "due tomorrow", "--deadline", "tomorrow")
 	excludes(t, "today with window 0", ta.run(t, "today"), "due tomorrow")
 }
@@ -361,4 +362,64 @@ func TestLinksMarkClosedItems(t *testing.T) {
 	// The closed item's own view marks nothing: Home is open.
 	out = ta.run(t, "show", a)
 	contains(t, "show archived", out, "relates to ["+b+"] Home\n")
+}
+
+func TestSearchListsUnfiledFiles(t *testing.T) {
+	ta := newTestApp(t)
+	home, _ := ta.home()
+	docs := filepath.Join(home, "Documents")
+	os.MkdirAll(filepath.Join(ta.cfg, "docket"), 0o700)
+	os.WriteFile(filepath.Join(ta.cfg, "docket", "config.toml"), []byte(`file_search_dirs = ["~/Documents", "/elsewhere"]`), 0o600)
+	var calls [][]string
+	ta.mdfind = func(dirs []string, query string) ([]string, error) {
+		calls = append(calls, append(append([]string{}, dirs...), query))
+		return []string{
+			filepath.Join(docs, "Tax", "2025 W-2.pdf"),
+			filepath.Join(docs, "Tax", "1099-INT.pdf"),
+			"/elsewhere/vet.pdf",
+		}, nil
+	}
+	ta.run(t, "new", "note", "W-2 from Acme", "--body", "Wages for 2025. File: `~/Documents/Tax/2025 W-2.pdf`")
+	ta.run(t, "new", "note", "Vet records", "--body", "Rabies shot, 2026. `/elsewhere/vet.pdf`")
+
+	out := ta.run(t, "search", "tax*", "2025")
+	contains(t, "search", out, "Unfiled files:", "1099-INT.pdf")
+	for _, filed := range []string{"2025 W-2.pdf", "vet.pdf"} {
+		if strings.Contains(out, filed) {
+			t.Errorf("filed %s listed as unfiled:\n%s", filed, out)
+		}
+	}
+	want := []string{docs, "/elsewhere", "tax 2025"}
+	if len(calls) != 1 || strings.Join(calls[0], "|") != strings.Join(want, "|") {
+		t.Errorf("mdfind calls = %q, want one %q", calls, want)
+	}
+
+	// --any asks once per word.
+	calls = nil
+	ta.run(t, "search", "tax", "acme", "--any")
+	if len(calls) != 2 {
+		t.Errorf("--any mdfind calls = %d, want 2", len(calls))
+	}
+
+	// Items still print when Spotlight fails.
+	ta.mdfind = func([]string, string) ([]string, error) { return nil, errors.New("boom") }
+	contains(t, "search with failing mdfind", ta.run(t, "search", "acme"), "W-2 from Acme")
+}
+
+func TestSearchSkipsSpotlightWhenOff(t *testing.T) {
+	ta := newTestApp(t)
+	ta.mdfind = func([]string, string) ([]string, error) {
+		t.Error("mdfind called with no file_search_dirs")
+		return nil, nil
+	}
+	ta.run(t, "capture", "Call the dentist")
+	contains(t, "search", ta.run(t, "search", "dentist"), "Call the dentist")
+
+	os.MkdirAll(filepath.Join(ta.cfg, "docket"), 0o700)
+	os.WriteFile(filepath.Join(ta.cfg, "docket", "config.toml"), []byte(`file_search_dirs = ["/x"]`), 0o600)
+	ta.App.cfg = nil // config is read once per App
+	ta.mdfind = func([]string, string) ([]string, error) { return nil, errNoMdfind }
+	if out := ta.run(t, "search", "nothing"); out != "No matches\n" {
+		t.Errorf("out = %q", out)
+	}
 }

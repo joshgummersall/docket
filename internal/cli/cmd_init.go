@@ -20,6 +20,10 @@ drop_dir = ""
 # of synced folders; snapshots are safe to sync.
 backup_dir = ""
 
+# Folders docket search also asks Spotlight (mdfind) about, listing matching
+# files that no item mentions yet. Leave empty to turn off.
+file_search_dirs = []
+
 deadline_window_days = 3   # deadlines this close appear in Today
 stale_project_days   = 30  # review flags projects with no event for this long
 waiting_days         = 7   # review flags waiting-fors older than this

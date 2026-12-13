@@ -61,6 +61,7 @@ Every write prints a batch ID; `docket undo <batch>` reverses it.
 # config.toml
 drop_dir   = "~/Library/Mobile Documents/com~apple~CloudDocs/docket-inbox"
 backup_dir = "~/Library/Mobile Documents/com~apple~CloudDocs/docket-backups"
+file_search_dirs = ["~/Documents"]  # docket search also lists Spotlight matches here
 
 deadline_window_days = 3   # deadlines this close appear in Today
 stale_project_days   = 30
@@ -70,7 +71,7 @@ chronic_defer_count  = 3
 
 To keep views current and backups fresh, schedule two daily jobs with your job runner: `docket render` just after midnight (Today depends on the date) and `docket backup --keep 60`.
 
-Files dropped into `drop_dir` (by an iOS Shortcut, say) become inbox items the next time any docket command runs, and move to `drop_dir/.ingested/`. A text file (`.txt`, `.md`, no extension) becomes an item from its text; any other file (PDF, image) becomes an item titled with its file name whose body holds its path under `.ingested/`, for `/docket:clarify` to describe.
+Files dropped into `drop_dir` (by an iOS Shortcut, say) become inbox items the next time any docket command runs, and move to `drop_dir/.ingested/`. A text file (`.txt`, `.md`, no extension) becomes an item from its text; any other file (PDF, image) becomes an item titled with its file name whose body holds its path under `.ingested/`, for `/docket:clarify` to describe. `docket search` also lists files under `file_search_dirs` that Spotlight matches and no item names yet, under "Unfiled files" (ADR 0009).
 
 ## Develop
 

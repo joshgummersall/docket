@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -211,7 +212,11 @@ func (a *App) newSearchCommand() *cobra.Command {
 		Short: "Find items by words in their title or body",
 		Long: `Keyword search over titles and bodies, open and closed items alike, best
 match first. Every word must match unless --any is given. End a word with *
-to match a prefix (kitch*).`,
+to match a prefix (kitch*).
+
+If file_search_dirs is set in config.toml, search also asks Spotlight
+(mdfind) about those folders and lists matching files that no item's body
+names yet, under "Unfiled files".`,
 		Example: `  docket search dentist
   docket search 'kitchen leak' --any`,
 		Args: cobra.MinimumNArgs(1),
@@ -224,17 +229,30 @@ to match a prefix (kitch*).`,
 			if err != nil {
 				return err
 			}
-			if len(res) == 0 {
-				_, err := fmt.Fprintln(a.stdout, "No matches")
-				return err
-			}
 			sn, err := a.snapshot()
 			if err != nil {
+				return err
+			}
+			files, err := a.unfiledFiles(sn, args, anyWord, limit)
+			if err != nil {
+				return err
+			}
+			if len(res) == 0 && len(files) == 0 {
+				_, err := fmt.Fprintln(a.stdout, "No matches")
 				return err
 			}
 			for _, r := range res {
 				it := sn.ByID[r.ID]
 				fmt.Fprintf(a.stdout, "%s · %s\n", strings.TrimPrefix(sn.Line(it, true), "- "), sn.Meta(it))
+			}
+			if len(files) > 0 {
+				if len(res) > 0 {
+					fmt.Fprintln(a.stdout)
+				}
+				fmt.Fprintln(a.stdout, "Unfiled files:")
+				for _, f := range files {
+					fmt.Fprintf(a.stdout, "- %s\n", f)
+				}
 			}
 			return nil
 		},
@@ -242,6 +260,67 @@ to match a prefix (kitch*).`,
 	cmd.Flags().BoolVar(&anyWord, "any", false, "match items with any of the words")
 	cmd.Flags().IntVar(&limit, "limit", 20, "most results")
 	return cmd
+}
+
+// unfiledFiles asks Spotlight for files under file_search_dirs that match
+// the words and that no item's body names, by absolute or ~/ path
+// (ADR 0009). It returns nothing when the setting is empty or mdfind is
+// missing, and warns rather than fails when mdfind errors.
+func (a *App) unfiledFiles(sn *views.Snapshot, words []string, anyWord bool, limit int) ([]string, error) {
+	cfg, err := a.config()
+	if err != nil || len(cfg.FileSearchDirs) == 0 {
+		return nil, err
+	}
+	var queries []string
+	for _, w := range words {
+		if w = strings.TrimSuffix(w, "*"); w != "" {
+			queries = append(queries, w)
+		}
+	}
+	if !anyWord {
+		queries = []string{strings.Join(queries, " ")}
+	}
+	home, _ := a.home()
+	var out []string
+	seen := map[string]bool{}
+	for _, q := range queries {
+		paths, err := a.mdfind(cfg.FileSearchDirs, q)
+		if errors.Is(err, errNoMdfind) {
+			return nil, nil
+		}
+		if err != nil {
+			fmt.Fprintf(a.stderr, "warning: Spotlight search: %v\n", err)
+			return nil, nil
+		}
+		for _, p := range paths {
+			if seen[p] || mentioned(sn, p, home) {
+				continue
+			}
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+// mentioned reports whether any item's body names path, as given or with
+// the home directory written as ~.
+func mentioned(sn *views.Snapshot, path, home string) bool {
+	forms := []string{path}
+	if home != "" && strings.HasPrefix(path, home+"/") {
+		forms = append(forms, "~"+strings.TrimPrefix(path, home))
+	}
+	for _, it := range sn.Items {
+		for _, f := range forms {
+			if strings.Contains(it.Body, f) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (a *App) newLogCommand() *cobra.Command {
