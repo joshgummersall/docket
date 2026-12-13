@@ -58,7 +58,8 @@ Frontmatter fields:
   start          YYYY-MM-DD: the action is hidden until then
   deadline       YYYY-MM-DD: when the action or project must be finished
   revisit        YYYY-MM-DD: when a decision comes back up
-  waiting_on     the person an action waits on
+  waiting_on     the person or session an action waits on, or an item: [m9eg];
+                 done or cancel on that item clears it
   waiting_since  filled by docket commit
   repeat         every [N] day|week|month|year [from schedule|completion]
   completed      set by done and cancel

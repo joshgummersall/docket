@@ -81,7 +81,11 @@ func (v *View) Line(it *Item) string {
 		extra = append(extra, "**"+v.due(it.Deadline)+"**")
 	}
 	if it.WaitingOn != "" {
-		extra = append(extra, "waiting on "+it.WaitingOn+v.since(it.WaitingSince))
+		on := it.WaitingOn
+		if b := v.Sp.ByID[it.WaitsOnItem()]; b != nil {
+			on += " " + b.Title
+		}
+		extra = append(extra, "waiting on "+on+v.since(it.WaitingSince))
 	}
 	if it.Start != "" && !v.arrived(it.Start) {
 		extra = append(extra, "starts "+v.date(it.Start))

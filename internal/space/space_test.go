@@ -370,3 +370,70 @@ func TestParseActor(t *testing.T) {
 		t.Error("ParseActor took codex")
 	}
 }
+
+func TestAnActionCanWaitOnAnItem(t *testing.T) {
+	root := newSpace(t)
+	write(t, root, "Health/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Health/Check benefits balance.md", "---\nkind: action\nid: m9eg\ndeadline: 2026-12-14\n---\n")
+	write(t, root, "Health/Order new glasses.md", "---\nkind: action\nid: 8zgc\ndeadline: 2026-12-31\nwaiting_on: [m9eg]\n---\n")
+	write(t, root, "Health/Book eye exam.md", "---\nkind: action\nid: 4kq2\nwaiting_on: \"[m9eg]\"\n---\n")
+	commit(t, root, "set up")
+
+	sp := load(t, root)
+	glasses := sp.ByID["8zgc"]
+	if glasses.WaitsOnItem() != "m9eg" || sp.ByID["4kq2"].WaitsOnItem() != "m9eg" {
+		t.Fatalf("waits on: %q, %q", glasses.WaitingOn, sp.ByID["4kq2"].WaitingOn)
+	}
+	v := NewView(sp, today)
+	if w := v.Waiting(); !strings.Contains(w, "waiting on [m9eg] Check benefits balance") {
+		t.Errorf("waiting:\n%s", w)
+	}
+	if tl := v.TodayList(); strings.Contains(tl, "Book eye exam") || strings.Contains(tl, "Order glasses") {
+		t.Errorf("a waiting action showed in today:\n%s", tl)
+	}
+
+	lines, err := sp.Close([]*Item{sp.ByID["m9eg"]}, StateDone, today, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(lines, "\n"); !strings.Contains(got, "Now a next action: [8zgc] Order new glasses (was waiting on [m9eg])") ||
+		!strings.Contains(got, "Now a next action: [4kq2] Book eye exam") {
+		t.Errorf("done:\n%s", got)
+	}
+	if body := read(t, root, "Health/Order new glasses.md"); strings.Contains(body, "waiting_") {
+		t.Errorf("waiting fields left:\n%s", body)
+	}
+	commit(t, root, "benefits checked")
+}
+
+func TestWaitingOnAnItemIsChecked(t *testing.T) {
+	root := newSpace(t)
+	write(t, root, "Home/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Home/Pick paint.md", "---\nkind: action\nid: p4nt\n---\n")
+	write(t, root, "Home/Paint the hall.md", "---\nkind: action\nid: h4wy\nwaiting_on: [p4nt]\n---\n")
+	commit(t, root, "set up")
+
+	// Canceling the blocker releases the action with a warning.
+	sp := load(t, root)
+	lines, err := sp.Close([]*Item{sp.ByID["p4nt"]}, StateCanceled, today, false)
+	if err != nil || !strings.Contains(strings.Join(lines, "\n"), "No longer waits on canceled [p4nt]: [h4wy] Paint the hall") {
+		t.Errorf("cancel: %v\n%s", err, strings.Join(lines, "\n"))
+	}
+	commit(t, root, "no paint")
+
+	for body, want := range map[string]string{
+		"waiting_on: [zz99]\n": "waiting_on [zz99] matches no item",
+		"waiting_on: [h4wy]\n": "is this item itself",
+		"waiting_on: [p4nt]\n": "Pick paint is already closed",
+	} {
+		write(t, root, "Home/Paint the hall.md", "---\nkind: action\nid: h4wy\n"+body+"---\n")
+		if errs := strings.Join(load(t, root).Validate(), "\n"); !strings.Contains(errs, want) {
+			t.Errorf("%s: want %q, got:\n%s", strings.TrimSpace(body), want, errs)
+		}
+	}
+	// A person's name is still a person.
+	write(t, root, "Home/Paint the hall.md", "---\nkind: action\nid: h4wy\nwaiting_on: Dana\n---\n")
+	if errs := load(t, root).Validate(); len(errs) > 0 {
+		t.Errorf("waiting on a person: %v", errs)
+	}
+}

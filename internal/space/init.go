@@ -93,7 +93,7 @@ Close a project when no real actions remain, even if its outcome is still ahead 
 ## Filing
 
 - An area is a folder with ` + "`area.md`" + `; a project is a folder with ` + "`project.md`" + `, usually inside an area. One action per file, in its project's folder. The file name is the title: a concrete next step ("Call Ace Plumbing about the leak.md").
-- Frontmatter holds the fields (` + "`kind`, `state`, `start`, `deadline`, `tags`, `waiting_on`, `repeat`" + ` for actions; ` + "`revisit`" + ` for decisions). ` + "`docket commit`" + ` assigns IDs; link items as ` + "`[k3f9]`" + `.
+- Frontmatter holds the fields (` + "`kind`, `state`, `start`, `deadline`, `tags`, `waiting_on`, `repeat`" + ` for actions; ` + "`revisit`" + ` for decisions). ` + "`docket commit`" + ` assigns IDs; link items as ` + "`[k3f9]`" + `. An action that cannot start until another item is closed waits on it (` + "`waiting_on: [m9eg]`" + `); closing that item clears it.
 - Notes, PDFs and screenshots sit beside the items they concern. A note that describes a scan says what it is and never copies its identifiers.
 - Context that is not a commitment is plain files: ` + "`people/<name>.md`" + ` for the people the user deals with (who they are to the user, how to reach them, what they decide, what they prefer, dated notes), and ` + "`about-me.md`" + ` for how the user works and what they prefer. Use a person's file name everywhere you name them, ` + "`waiting_on`" + ` included. Read them when they bear on the task; add to them when you learn something durable. The ` + "`docket`" + ` skill has the details.
 

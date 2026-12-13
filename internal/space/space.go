@@ -60,6 +60,15 @@ type Item struct {
 	fieldErr                 error
 }
 
+// WaitsOnItem returns the ID of the item an action waits on, when its
+// waiting_on is a link ([m9eg]) and not a person or session (ADR 0018).
+func (it *Item) WaitsOnItem() string {
+	if s := it.WaitingOn; len(s) > 2 && s[0] == '[' && s[len(s)-1] == ']' && validID(s[1:len(s)-1]) {
+		return s[1 : len(s)-1]
+	}
+	return ""
+}
+
 // Dir is the folder an area or project stands for, or the folder a leaf
 // sits in.
 func (it *Item) Dir() string { return path.Dir(it.Path) }
@@ -179,6 +188,10 @@ func parseItem(rel, text string) *Item {
 	}
 	it.Start, it.Deadline, it.Revisit = str("start"), str("deadline"), str("revisit")
 	it.WaitingOn, it.WaitingSince = str("waiting_on"), str("waiting_since")
+	// waiting_on: [m9eg] unquoted is a YAML list of one; read it as the link (ADR 0018).
+	if v := fields["waiting_on"]; v.List && len(v.Items) == 1 && validID(v.Items[0]) {
+		it.WaitingOn = "[" + v.Items[0] + "]"
+	}
 	it.Repeat, it.Completed = str("repeat"), str("completed")
 	it.Deferred, _ = strconv.Atoi(str("deferred"))
 	if t, ok := fields["tags"]; ok {

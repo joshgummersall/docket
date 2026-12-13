@@ -31,7 +31,10 @@ func (sp *Space) Close(items []*Item, state string, today time.Time, force bool)
 			}
 		}
 	}
-	var out []string
+	out, err := sp.release(items, state)
+	if err != nil {
+		return out, err
+	}
 	date := today.Format(DateLayout)
 	for _, it := range items {
 		doc, err := sp.ReadDoc(it)
@@ -62,6 +65,40 @@ func (sp *Space) Close(items []*Item, state string, today time.Time, force bool)
 				return out, err
 			}
 			out = append(out, line)
+		}
+	}
+	return out, nil
+}
+
+// release clears waiting_on on the open actions that wait on the items
+// being closed, so they become next actions (ADR 0018). It returns one line
+// per action released.
+func (sp *Space) release(items []*Item, state string) ([]string, error) {
+	closing := map[string]bool{}
+	for _, it := range items {
+		if it.ID != "" {
+			closing[it.ID] = true
+		}
+	}
+	var out []string
+	for _, it := range sp.Items {
+		id := it.WaitsOnItem()
+		if !closing[id] || it.Archived || closing[it.ID] {
+			continue
+		}
+		doc, err := sp.ReadDoc(it)
+		if err != nil {
+			return out, err
+		}
+		doc.Delete("waiting_on")
+		doc.Delete("waiting_since")
+		if err := sp.WriteDoc(it.Path, doc); err != nil {
+			return out, err
+		}
+		if state == StateDone {
+			out = append(out, fmt.Sprintf("Now a next action: [%s] %s (was waiting on [%s])", it.ID, it.Title, id))
+		} else {
+			out = append(out, fmt.Sprintf("No longer waits on canceled [%s]: [%s] %s; check it still applies", id, it.ID, it.Title))
 		}
 	}
 	return out, nil

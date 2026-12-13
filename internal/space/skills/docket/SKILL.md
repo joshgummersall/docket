@@ -38,6 +38,8 @@ Prefers: plans settled a month ahead.
 
 Frontmatter fields: `kind`, `id` (docket assigns it), `tags` (a list; quote `@` tags: `["@calls"]`), `state` (`active` default, `someday`), `start`, `deadline`, `revisit` (decisions), `waiting_on`, `repeat` (`every 2 weeks from completion`). Dates are `YYYY-MM-DD`; `docket today` prints today's date and weekday, so compute dates from it, not from memory.
 
+An action that cannot start until another item is closed waits on it: `waiting_on: [m9eg]`. It stays off the next-action lists, its deadline still shows, and `docket done` or `cancel` on that item clears `waiting_on`. Use it instead of a guessed `start` date.
+
 Link items as `[k3f9]` (the ID). A bracketed word that is not a link goes in backticks.
 
 ## Changing things

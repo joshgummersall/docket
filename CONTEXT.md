@@ -107,7 +107,7 @@ _Avoid_: Due date
 The date a Decision comes back up (`revisit:`). It surfaces the Decision like a Start date.
 
 **Waiting for**:
-An Action blocked on a named person (`waiting_on:`).
+An Action blocked on a named person, a handoff session, or another Item (`waiting_on: [m9eg]`). Closing that Item with `done` or `cancel` clears `waiting_on`, and the Action becomes a next action.
 _Avoid_: Delegated, blocked
 
 **Defer**:

@@ -52,7 +52,7 @@ func (sp *Space) Validate() []string {
 			add(it, "%s: not a field of kind %s (allowed: %s)", k, it.Kind, strings.Join(append([]string{"kind", "id", "tags"}, fields...), ", "))
 		}
 		for _, k := range it.order {
-			if v := it.fields[k]; v.List && k != "tags" {
+			if v := it.fields[k]; v.List && k != "tags" && !(k == "waiting_on" && it.WaitsOnItem() != "") {
 				add(it, "%s: must be one value, not a list", k)
 			}
 		}
@@ -124,6 +124,21 @@ func (sp *Space) Validate() []string {
 	ids := map[string]bool{}
 	for _, it := range sp.Items {
 		ids[it.ID] = true
+	}
+	// An action waiting on an item needs an open item to wait on (ADR 0018).
+	for _, it := range sp.Items {
+		id := it.WaitsOnItem()
+		if id == "" || it.Archived {
+			continue
+		}
+		switch blocker := sp.ByID[id]; {
+		case blocker == nil:
+			add(it, "waiting_on [%s] matches no item; fix the ID", id)
+		case blocker == it:
+			add(it, "waiting_on [%s] is this item itself", id)
+		case blocker.Archived:
+			add(it, "waiting_on [%s]: %s is already closed; remove waiting_on", id, blocker.Title)
+		}
 	}
 	files := append([]string(nil), sp.Plain...)
 	for _, it := range sp.Items {
