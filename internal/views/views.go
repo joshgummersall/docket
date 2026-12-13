@@ -171,6 +171,13 @@ func (sn *Snapshot) Line(it *store.Item, showParent bool) string {
 	if it.WaitingOn != "" && open(it) {
 		extra = append(extra, fmt.Sprintf("waiting on %s %s", it.WaitingOn, sn.ago(it.WaitingSince)))
 	}
+	if it.StartDate != "" && open(it) && !sn.started(it) {
+		label := "starts "
+		if it.Kind == store.KindDecision {
+			label = "revisit "
+		}
+		extra = append(extra, label+it.StartDate)
+	}
 	if it.RepeatRule != "" {
 		extra = append(extra, "↻ "+it.RepeatRule)
 	}
@@ -201,6 +208,14 @@ func (sn *Snapshot) relDeadline(d string) string {
 	}
 }
 
+// age is " · 3d old" for an item captured before today, else "".
+func (sn *Snapshot) age(it *store.Item) string {
+	if n := -sn.days(it.CreatedAt.Local().Format(store.DateLayout)); n > 0 {
+		return fmt.Sprintf(" · %dd old", n)
+	}
+	return ""
+}
+
 func (sn *Snapshot) ago(d string) string {
 	if d == "" {
 		return ""
@@ -220,12 +235,15 @@ func header(title, today string) string {
 	return fmt.Sprintf("# %s\n\n_%s · updated by docket; edit with docket commands, not here_\n\n", title, today)
 }
 
+// section writes a heading and its lines. With no lines it writes the
+// empty message, or nothing at all when that is empty too.
 func section(b *strings.Builder, title string, lines []string, empty string) {
+	if len(lines) == 0 && empty == "" {
+		return
+	}
 	fmt.Fprintf(b, "## %s\n\n", title)
 	if len(lines) == 0 {
-		if empty != "" {
-			fmt.Fprintf(b, "_%s_\n\n", empty)
-		}
+		fmt.Fprintf(b, "_%s_\n\n", empty)
 		return
 	}
 	b.WriteString(strings.Join(lines, "\n") + "\n\n")
@@ -284,11 +302,7 @@ func (sn *Snapshot) Inbox() string {
 	b.WriteString(header("Inbox", sn.todayStr()))
 	var lines []string
 	for _, it := range sn.filter(func(it *store.Item) bool { return open(it) && it.Bucket == store.BucketInbox }) {
-		l := sn.Line(it, false)
-		if age := -sn.days(it.CreatedAt.Local().Format(store.DateLayout)); age > 0 {
-			l += fmt.Sprintf(" · %dd old", age)
-		}
-		lines = append(lines, l)
+		lines = append(lines, sn.Line(it, false)+sn.age(it))
 	}
 	section(&b, fmt.Sprintf("To clarify (%d)", len(lines)), lines, "Inbox zero.")
 	return b.String()
@@ -526,9 +540,6 @@ func (sn *Snapshot) writeContainer(b *strings.Builder, c *store.Item) {
 			l := sn.Line(ch, false)
 			if ch.Heading != "" {
 				l += " · _" + ch.Heading + "_"
-			}
-			if !sn.started(ch) {
-				l += " · starts " + ch.StartDate
 			}
 			if ch.Bucket == store.BucketSomeday {
 				l += " · someday"

@@ -316,7 +316,7 @@ func (sn *Snapshot) Context(it *store.Item, in ContextInput) string {
 			case (ch.Kind == store.KindNote || ch.Kind == store.KindDecision) && sn.supersededBy(ch) == nil:
 				l := sn.Line(ch, false)
 				if body := strings.TrimSpace(ch.Body); body != "" {
-					l += "\n  " + strings.ReplaceAll(truncate(body, 300), "\n", "\n  ")
+					l += "\n  > " + strings.ReplaceAll(truncate(body, 300), "\n", "\n  > ")
 				}
 				notes = append(notes, l)
 			}

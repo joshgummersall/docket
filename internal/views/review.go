@@ -19,7 +19,7 @@ func (sn *Snapshot) Review() string {
 	// 1. Inbox.
 	var inbox []string
 	for _, it := range sn.filter(func(it *store.Item) bool { return open(it) && it.Bucket == store.BucketInbox }) {
-		inbox = append(inbox, sn.Line(it, false)+fmt.Sprintf(" · %dd old", -sn.days(it.CreatedAt.Local().Format(store.DateLayout))))
+		inbox = append(inbox, sn.Line(it, false)+sn.age(it))
 	}
 	section(&b, fmt.Sprintf("1. Inbox (%d to clarify)", len(inbox)), inbox, "Inbox zero.")
 
