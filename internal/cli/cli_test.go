@@ -2,128 +2,69 @@ package cli
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"path/filepath"
-	"regexp"
+	"sort"
 	"strings"
 	"testing"
 	"time"
 )
 
-type testApp struct {
-	*App
-	out  *bytes.Buffer
-	data string
-	cfg  string
-}
-
-func newTestApp(t *testing.T) *testApp {
+func run(t *testing.T, wd string, args ...string) (string, error) {
 	t.Helper()
-	root := t.TempDir()
-	out := &bytes.Buffer{}
-	a := NewApp(strings.NewReader(""), out, &bytes.Buffer{})
-	ta := &testApp{App: a, out: out, data: filepath.Join(root, "data"), cfg: filepath.Join(root, "cfg")}
-	a.getenv = func(k string) string {
-		switch k {
-		case dataDirEnvVar:
-			return ta.data
-		case "XDG_CONFIG_HOME":
-			return ta.cfg
-		}
-		return ""
-	}
-	a.home = func() (string, error) { return root, nil }
-	a.now = func() time.Time { return time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC) }
-	a.getwd = func() (string, error) { return "/src/proj/sub", nil }
-	a.git = func(dir string, args ...string) (string, error) {
-		switch args[0] {
-		case "rev-parse":
-			return "/src/proj", nil
-		case "branch":
-			return "feature", nil
-		}
-		return "", errors.New("unexpected git call")
-	}
-	return ta
+	var out bytes.Buffer
+	a := NewApp(&out)
+	a.now = func() time.Time { return time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local) }
+	a.getwd = func() (string, error) { return wd, nil }
+	err := a.run(args)
+	return out.String(), err
 }
 
-func (ta *testApp) run(t *testing.T, args ...string) string {
-	t.Helper()
-	ta.out.Reset()
-	if err := ta.App.run(args); err != nil {
-		t.Fatalf("docket %s: %v", strings.Join(args, " "), err)
-	}
-	return ta.out.String()
-}
-
-func TestInitIsIdempotent(t *testing.T) {
-	ta := newTestApp(t)
-	if out := ta.run(t, "init"); !strings.Contains(out, "(created)") {
-		t.Errorf("first init: %q", out)
-	}
-	cfg := filepath.Join(ta.cfg, "docket", "config.toml")
-	os.WriteFile(cfg, []byte("drop_dir = \"/mine\"\n"), 0o600)
-	if out := ta.run(t, "init"); !strings.Contains(out, "unchanged") {
-		t.Errorf("second init: %q", out)
-	}
-	b, _ := os.ReadFile(cfg)
-	if string(b) != "drop_dir = \"/mine\"\n" {
-		t.Errorf("config overwritten: %q", b)
-	}
-	if _, err := os.Stat(filepath.Join(ta.data, "docket.db")); err != nil {
-		t.Errorf("db not created: %v", err)
+func isolateGit(t *testing.T) {
+	for k, v := range map[string]string{
+		"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+		"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+		"GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
+	} {
+		t.Setenv(k, v)
 	}
 }
 
-var capturedLine = regexp.MustCompile(`^Captured \[([0-9a-z]{4})\] (.+)\n$`)
-
-func TestCaptureThenInbox(t *testing.T) {
-	ta := newTestApp(t)
-	out := ta.run(t, "capture", "Call plumber", "--tag", "@calls")
-	m := capturedLine.FindStringSubmatch(out)
-	if m == nil || m[2] != "Call plumber" {
-		t.Fatalf("capture output %q", out)
+func TestExactlyNineCommands(t *testing.T) {
+	var names []string
+	for _, c := range NewApp(nil).newRootCommand().Commands() {
+		names = append(names, c.Name())
 	}
-
-	ta.stdin = strings.NewReader("Read article\n\nabout kitchens\n")
-	ta.run(t, "capture", "-", "--url", "https://example.com/a")
-
-	inbox := ta.run(t, "inbox")
-	want := "- [" + m[1] + "] Call plumber · #@calls\n"
-	if !strings.Contains(inbox, want) || !strings.Contains(inbox, "] Read article\n") {
-		t.Errorf("inbox = %q", inbox)
+	sort.Strings(names)
+	if got := strings.Join(names, " "); got != "cancel commit defer done init review today upcoming waiting" {
+		t.Errorf("commands: %s", got)
 	}
+}
 
-	s, _ := ta.openStore()
-	it, err := s.Get(m[1])
-	if err != nil {
+func TestCommandsFindTheSpace(t *testing.T) {
+	isolateGit(t)
+	tmp := t.TempDir()
+	if _, err := run(t, tmp, "init", "sp"); err != nil {
 		t.Fatal(err)
 	}
-	ta.store = s
-	evs, _ := s.Events(it.ID)
-	p := string(evs[0].Payload)
-	for _, w := range []string{`"cwd":"/src/proj/sub"`, `"repo":"/src/proj"`, `"branch":"feature"`, `"via":"cli"`} {
-		if !strings.Contains(p, w) {
-			t.Errorf("payload %s missing %s", p, w)
-		}
+	root := filepath.Join(tmp, "sp")
+	sub := filepath.Join(root, "Home")
+	os.MkdirAll(sub, 0o755)
+	os.WriteFile(filepath.Join(sub, "Water plants.md"), []byte("---\nkind: action\n---\n"), 0o644)
+
+	out, err := run(t, sub, "commit", "add plants", "--actor", "claude")
+	if err != nil || !strings.Contains(out, "Committed") {
+		t.Fatalf("commit from a subfolder: %v\n%s", err, out)
+	}
+	out, err = run(t, tmp, "-C", "sp", "today")
+	if err != nil || !strings.Contains(out, "Water plants") {
+		t.Fatalf("today with -C: %v\n%s", err, out)
+	}
+	if _, err := run(t, tmp, "today"); err == nil {
+		t.Error("today outside a space succeeded")
+	}
+	out, err = run(t, sub, "done", "Water plants.md", "--actor", "claude")
+	if err != nil || !strings.Contains(out, "Home/_archive/Water plants.md") {
+		t.Fatalf("done by relative path: %v\n%s", err, out)
 	}
 }
-
-func TestCaptureWithoutGitStillWorks(t *testing.T) {
-	ta := newTestApp(t)
-	ta.git = func(string, ...string) (string, error) { return "", errors.New("not a repo") }
-	if out := ta.run(t, "capture", "x"); !capturedLine.MatchString(out) {
-		t.Errorf("output %q", out)
-	}
-}
-
-func TestInboxEmpty(t *testing.T) {
-	ta := newTestApp(t)
-	if out := ta.run(t, "inbox"); !strings.Contains(out, "Inbox zero.") {
-		t.Errorf("inbox = %q", out)
-	}
-}
-
-// cfg2reset forgets the loaded config so the next command rereads it.
-func (ta *testApp) cfg2reset() { ta.App.cfg = nil }

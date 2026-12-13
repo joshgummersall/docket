@@ -1,23 +1,21 @@
-package cli
+package space
 
 import (
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/joshgummersall/docket/internal/store"
 )
 
 const dateHelp = `Dates: YYYY-MM-DD, today, tomorrow, a weekday (mon, friday: the next one
 after today), next-week (next Monday), +3d, +2w, +1m, or none to clear.`
 
-// parseDate turns a date expression into YYYY-MM-DD, relative to today.
+// ParseDate turns a date expression into YYYY-MM-DD, relative to today.
 // "none" and "" clear the date.
-func parseDate(s string, today time.Time) (string, error) {
+func ParseDate(s string, today time.Time) (string, error) {
 	s = strings.ToLower(strings.TrimSpace(s))
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
-	f := func(t time.Time) (string, error) { return t.Format(store.DateLayout), nil }
+	f := func(t time.Time) (string, error) { return t.Format(DateLayout), nil }
 	switch s {
 	case "", "none", "clear":
 		return "", nil
@@ -28,7 +26,7 @@ func parseDate(s string, today time.Time) (string, error) {
 	case "next-week", "nextweek":
 		return f(nextWeekday(today, time.Monday))
 	}
-	if t, err := time.Parse(store.DateLayout, s); err == nil {
+	if t, err := time.Parse(DateLayout, s); err == nil {
 		return f(t)
 	}
 	if strings.HasPrefix(s, "+") && len(s) >= 3 {
@@ -40,7 +38,7 @@ func parseDate(s string, today time.Time) (string, error) {
 			case 'w':
 				return f(today.AddDate(0, 0, 7*n))
 			case 'm':
-				return f(store.AddMonths(today, n))
+				return f(AddMonths(today, n))
 			}
 		}
 	}

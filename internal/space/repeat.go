@@ -1,4 +1,4 @@
-package store
+package space
 
 import (
 	"fmt"
@@ -19,7 +19,7 @@ type Repeat struct {
 
 // ParseRepeat parses a repeat rule.
 func ParseRepeat(rule string) (Repeat, error) {
-	bad := invalid(fmt.Sprintf("repeat %q: want \"every [N] day|week|month|year [from schedule|completion]\"", rule))
+	bad := fmt.Errorf("repeat %q: want \"every [N] day|week|month|year [from schedule|completion]\"", rule)
 	f := strings.Fields(strings.ToLower(rule))
 	if len(f) < 2 || f[0] != "every" {
 		return Repeat{}, bad
@@ -94,50 +94,3 @@ func (r Repeat) Next(anchor, done time.Time) time.Time {
 
 // repeat creates the next instance of a completed repeating action. The
 // anchor is the start date, else the deadline; the other date keeps its
-// offset from it.
-func (w *writer) repeat(done Item) error {
-	r, err := ParseRepeat(done.RepeatRule)
-	if err != nil {
-		return err
-	}
-	// An item repeats once: completing it again after a reopen must not
-	// start a second series while the first next instance is still live.
-	var live int
-	if err := w.tx.QueryRow(`SELECT count(*) FROM events e JOIN items i ON i.id = e.item_id
-		WHERE e.type = 'item.create' AND json_extract(e.payload, '$.repeat_of') = ? AND i.state != 'canceled'`,
-		done.ID).Scan(&live); err != nil {
-		return err
-	}
-	if live > 0 {
-		return nil
-	}
-	today, _ := time.Parse(DateLayout, w.meta.today())
-	parse := func(s string) time.Time {
-		t, _ := time.Parse(DateLayout, s)
-		return t
-	}
-	start, deadline := parse(done.StartDate), parse(done.Deadline)
-	anchor := start
-	if anchor.IsZero() {
-		anchor = deadline
-	}
-	next := r.Next(anchor, today)
-	set := map[string]string{"parent_id": done.ParentID, "heading": done.Heading, "repeat_rule": done.RepeatRule}
-	switch {
-	case !start.IsZero():
-		set["start_date"] = next.Format(DateLayout)
-		if !deadline.IsZero() {
-			set["deadline"] = next.Add(deadline.Sub(start)).Format(DateLayout)
-		}
-	case !deadline.IsZero():
-		set["deadline"] = next.Format(DateLayout)
-	default:
-		set["start_date"] = next.Format(DateLayout)
-	}
-	meta := w.meta
-	w.meta.Actor, w.meta.Reason = ActorSystem, "repeat of ["+done.ShortID+"]"
-	defer func() { w.meta = meta }()
-	_, err = w.create(Create{Kind: KindAction, Title: done.Title, Body: done.Body, Bucket: BucketActive, Set: set,
-		Tags: done.Tags, repeatOf: done.ID})
-	return err
-}

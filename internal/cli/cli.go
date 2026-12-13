@@ -1,328 +1,331 @@
-// Package cli wires the docket cobra commands.
+// Package cli wires the nine docket commands (ADR 0011).
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/joshgummersall/docket/internal/store"
+	"github.com/joshgummersall/docket/internal/space"
 	"github.com/spf13/cobra"
 )
 
 var version = "dev"
 
-// dataDirEnvVar overrides the data directory (tests, a second instance).
-const dataDirEnvVar = "DOCKET_DATA_DIR"
-
 type App struct {
-	stdin  io.Reader
 	stdout io.Writer
-	stderr io.Writer
-	getenv func(string) string
-	home   func() (string, error)
 	now    func() time.Time
 	getwd  func() (string, error)
-	// git runs git in dir and returns trimmed stdout; replaced in tests.
-	git func(dir string, args ...string) (string, error)
-	// editor edits a file in place; replaced in tests.
-	editor func(path string) error
-	// mdfind returns the paths Spotlight finds for query under dirs;
-	// replaced in tests.
-	mdfind func(dirs []string, query string) ([]string, error)
 
-	actor  string
-	reason string
-	force  bool
-
-	store *store.Store
-	cfg   *Config
-	// wrote is set by write commands so views are rendered after them.
-	wrote bool
+	dir   string // -C
+	actor string
+	force bool
 }
 
-func NewApp(stdin io.Reader, stdout, stderr io.Writer) *App {
-	a := &App{
-		stdin:  stdin,
-		stdout: stdout,
-		stderr: stderr,
-		getenv: os.Getenv,
-		home:   os.UserHomeDir,
-		now:    time.Now,
-		getwd:  os.Getwd,
-		git:    runGit,
-		mdfind: runMdfind,
-	}
-	a.editor = a.runEditor
-	return a
+func NewApp(stdout io.Writer) *App {
+	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd}
 }
 
-func Run(args []string, stdout io.Writer) error {
-	return NewApp(os.Stdin, stdout, os.Stderr).run(args)
-}
+func Run(args []string, stdout io.Writer) error { return NewApp(stdout).run(args) }
 
 func (a *App) run(args []string) error {
-	defer a.closeStore()
 	root := a.newRootCommand()
 	root.SetArgs(args)
-	root.SetIn(a.stdin)
 	root.SetOut(a.stdout)
-	root.SetErr(a.stderr)
-	if err := root.Execute(); err != nil {
-		return err
-	}
-	if a.wrote {
-		return a.render()
-	}
-	return nil
+	return root.Execute()
 }
+
+const longHelp = `docket keeps a space: a git folder of markdown files. Claude edits the
+files directly; docket keeps the rules, the dates and the checks.
+
+A tracked file has YAML frontmatter with kind: area, project, action or
+decision. An area is a folder with area.md, a project a folder with
+project.md; one action or decision per file. The file (or folder) name is
+the title. Every other file is plain content: notes, PDFs, screenshots.
+
+Frontmatter fields:
+  kind           area | project | action | decision
+  id             assigned by docket commit; link to an item as [k3f9]
+  tags           a list: [home, "@calls"] (quote tags that start with @)
+  state          active (default) | someday | done | canceled
+  start          YYYY-MM-DD: the action is hidden until then
+  deadline       YYYY-MM-DD: when the action or project must be finished
+  revisit        YYYY-MM-DD: when a decision comes back up
+  waiting_on     the person an action waits on
+  waiting_since  filled by docket commit
+  repeat         every [N] day|week|month|year [from schedule|completion]
+  completed      set by done and cancel
+  deferred       counted by defer
+
+Edit files, then run docket commit "<reason>". Use done, cancel and defer
+for state changes: they archive files into _archive/, start the next
+repeat and count deferrals. History is git log; undo is git revert.
+
+docket finds the space by walking up from the working directory to
+.docket/, or from -C <path>.`
 
 func (a *App) newRootCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "docket",
-		Short:         "Docket: capture, clarify and review your commitments",
+		Short:         "Docket: a GTD + PARA space of markdown files in git",
+		Long:          longHelp,
+		Version:       version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Long: `docket is a GTD + PARA system kept in a local SQLite database. Every change
-is recorded as an event with who made it, why, and a batch ID for undo.
-
-Items have short IDs ([k3f9]) that never change; pass them to other
-commands. Kinds: area, project, resource (containers); action, note,
-decision (leaves).
-
-  docket capture 'Call plumber about leak'   add to the inbox
-  docket inbox                               what needs clarifying
-  docket today                               what to do now
-  docket review                              the weekly review checks
-
-After every change docket rewrites markdown views (today.md, inbox.md, ...)
-in $XDG_STATE_HOME/docket/views; open them in a markdown viewer that reloads.
-
-The database is $XDG_DATA_HOME/docket/docket.db (~/.local/share/docket/docket.db
-when $XDG_DATA_HOME is unset) unless $` + dataDirEnvVar + ` names another folder.
-The config is $XDG_CONFIG_HOME/docket/config.toml; docket init writes one.`,
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
 	pf := root.PersistentFlags()
-	pf.StringVar(&a.actor, "actor", store.ActorUser, "who is making the change: user or claude")
-	pf.StringVar(&a.reason, "reason", "", "why, recorded on every event of the change")
-	pf.BoolVar(&a.force, "force", false, "skip safety checks: text that looks like a secret, closing a container "+
-		"that holds open items, an undo that would overwrite later changes")
-
-	root.AddGroup(
-		&cobra.Group{ID: "capture", Title: "Capture and change:"},
-		&cobra.Group{ID: "view", Title: "Views:"},
-		&cobra.Group{ID: "inspect", Title: "Inspect and search:"},
-		&cobra.Group{ID: "admin", Title: "History and admin:"},
-	)
-	add := func(group string, cmds ...*cobra.Command) {
-		for _, c := range cmds {
-			c.GroupID = group
-			root.AddCommand(c)
-		}
-	}
-	add("capture",
-		a.newCaptureCommand(),
-		a.newNewCommand(),
-		a.newStateCommand("done", "Mark items done", store.StateDone, ""),
-		a.newStateCommand("cancel", "Mark items canceled (dropped)", store.StateCanceled, ""),
-		a.newStateCommand("archive", "Archive areas, projects or resources", store.StateArchived, ""),
-		a.newStateCommand("reopen", "Set items back to open", store.StateOpen, ""),
-		a.newStateCommand("someday", "Move items to Someday", "", store.BucketSomeday),
-		a.newStateCommand("activate", "Move items to active (out of the inbox or Someday)", "", store.BucketActive),
-		a.newDeferCommand(),
-		a.newWaitCommand(),
-		a.newSetCommand(),
-		a.newEditCommand(),
-		a.newLinkCommand("link", true),
-		a.newLinkCommand("unlink", false),
-		a.newApplyCommand(),
-	)
-	add("view", a.viewCommands()...)
-	add("inspect",
-		a.newShowCommand(),
-		a.newContextCommand(),
-		a.newSearchCommand(),
-		a.newReviewCommand(),
-	)
-	add("admin",
-		a.newLogCommand(),
-		a.newUndoCommand(),
-		a.newRenderCommand(),
-		a.newBackupCommand(),
+	pf.StringVarP(&a.dir, "dir", "C", "", "run as if docket was started in this folder")
+	pf.StringVar(&a.actor, "actor", space.ActorUser, "who is making the change: user or claude")
+	root.AddCommand(
 		a.newInitCommand(),
-		a.newVersionCommand(),
+		a.newCommitCommand(),
+		a.newListCommand("today", "Deadlines due soon, started actions, decisions to revisit, and Anytime",
+			func(v *space.View) string { return v.TodayList() }),
+		a.newListCommand("upcoming", "Future start, deadline and revisit dates, by date",
+			func(v *space.View) string { return v.Upcoming() }),
+		a.newListCommand("waiting", "Actions waiting on someone, longest first",
+			func(v *space.View) string { return v.Waiting() }),
+		a.newReviewCommand(),
+		a.newCloseCommand("done", space.StateDone),
+		a.newCloseCommand("cancel", space.StateCanceled),
+		a.newDeferCommand(),
 	)
 	return root
 }
 
-func (a *App) newVersionCommand() *cobra.Command {
+func (a *App) cwd() (string, error) {
+	wd, err := a.getwd()
+	if err != nil {
+		return "", err
+	}
+	if a.dir != "" {
+		if filepath.IsAbs(a.dir) {
+			return a.dir, nil
+		}
+		return filepath.Join(wd, a.dir), nil
+	}
+	return wd, nil
+}
+
+func (a *App) load() (*space.Space, string, error) {
+	cwd, err := a.cwd()
+	if err != nil {
+		return nil, "", err
+	}
+	root, err := space.Find(cwd)
+	if err != nil {
+		return nil, "", err
+	}
+	sp, err := space.Load(root)
+	return sp, cwd, err
+}
+
+func (a *App) newInitCommand() *cobra.Command {
 	return &cobra.Command{
-		Use:   "version",
-		Short: "Print the CLI version",
+		Use:   "init <dir>",
+		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, .gitignore and CLAUDE.md",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cwd, err := a.cwd()
+			if err != nil {
+				return err
+			}
+			dir := args[0]
+			if !filepath.IsAbs(dir) {
+				dir = filepath.Join(cwd, dir)
+			}
+			root, err := space.Init(dir, a.actor)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(a.stdout, "Created a docket space in %s\n", root)
+			return nil
+		},
+	}
+}
+
+func (a *App) commit(sp *space.Space, reason string) error {
+	res, err := sp.Commit(space.Commit{Reason: reason, Actor: a.actor, Force: a.force, Today: a.now().Local()})
+	for _, f := range res.Fixes {
+		fmt.Fprintf(a.stdout, "Assigned %s\n", f)
+	}
+	if err != nil {
+		return err
+	}
+	if res.Hash == "" {
+		fmt.Fprintln(a.stdout, "Nothing to commit.")
+		return nil
+	}
+	fmt.Fprintf(a.stdout, "Committed %s: %s\n", res.Hash, firstLine(reason))
+	return nil
+}
+
+func firstLine(s string) string {
+	l, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
+	return l
+}
+
+func (a *App) newCommitCommand() *cobra.Command {
+	c := &cobra.Command{
+		Use:   "commit <reason>",
+		Short: "Assign missing IDs, validate the space, refuse secrets, and commit every change",
+		Long: `commit checks every tracked file (fields, dates, repeat rules, IDs, where
+areas and projects sit) and every [id] link in every markdown file, then
+assigns IDs to new items, fills waiting_since, and commits all changes in
+the space with the reason and actor in the message. It refuses added text
+that looks like a secret or an identifier (an SSN) unless --force.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sp, _, err := a.load()
+			if err != nil {
+				return err
+			}
+			return a.commit(sp, args[0])
+		},
+	}
+	c.Flags().BoolVar(&a.force, "force", false, "commit text that looks like a secret")
+	return c
+}
+
+func (a *App) newListCommand(name, short string, render func(*space.View) string) *cobra.Command {
+	return &cobra.Command{
+		Use:   name,
+		Short: short,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, err := fmt.Fprintf(a.stdout, "docket %s\n", version)
+			sp, _, err := a.load()
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprint(a.stdout, render(space.NewView(sp, a.now())))
 			return err
 		},
 	}
 }
 
-// meta is the Meta for a write by this invocation.
-func (a *App) meta() store.Meta {
-	a.wrote = true
-	return store.Meta{Actor: a.actor, Reason: a.reason, Now: a.now(), Force: a.force}
-}
-
-func (a *App) today() time.Time { return a.now().Local() }
-
-// xdgDir returns $<env>/docket, or ~/<fallback>/docket when the variable
-// is unset or relative (the XDG spec says to ignore a relative path).
-func (a *App) xdgDir(env string, fallback ...string) (string, error) {
-	base := a.getenv(env)
-	if !filepath.IsAbs(base) {
-		home, err := a.home()
-		if err != nil {
-			return "", fmt.Errorf("find home dir: %w", err)
-		}
-		base = filepath.Join(append([]string{home}, fallback...)...)
+func (a *App) newReviewCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "review",
+		Short: "The weekly review checks, and a warning if changes are uncommitted",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sp, _, err := a.load()
+			if err != nil {
+				return err
+			}
+			if st, err := space.Git(sp.Root, "", "status", "--porcelain"); err == nil && st != "" {
+				fmt.Fprintln(a.stdout, "_Uncommitted changes: run docket commit \"<reason>\" first._")
+				fmt.Fprintln(a.stdout)
+			}
+			last := func(dir string) string {
+				d, _ := space.Git(sp.Root, "", "log", "-1", "--format=%cs", "--", dir)
+				return d
+			}
+			_, err = fmt.Fprint(a.stdout, space.NewView(sp, a.now()).Review(last))
+			return err
+		},
 	}
-	return filepath.Join(base, "docket"), nil
 }
 
-func (a *App) dataDir() (string, error) {
-	if d := a.getenv(dataDirEnvVar); d != "" {
-		return d, nil
+func (a *App) newCloseCommand(name, state string) *cobra.Command {
+	var reason string
+	c := &cobra.Command{
+		Use:   name + " <id|path>...",
+		Short: map[string]string{"done": "Mark items done, archive them, and start the next repeat; then commit", "cancel": "Mark items canceled and archive them; then commit"}[name],
+		Long: `An action or decision moves to _archive/ in its own folder; a project's
+folder moves to the top-level _archive/. A project that still holds open
+items is refused unless --force. A repeating action marked done gets its
+next occurrence at its old path. Then everything is committed, as with
+docket commit.`,
+		Args: cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sp, cwd, err := a.load()
+			if err != nil {
+				return err
+			}
+			if errs := sp.Validate(); len(errs) > 0 {
+				return fmt.Errorf("nothing changed; fix these first:\n  %s", strings.Join(errs, "\n  "))
+			}
+			var items []*space.Item
+			var titles []string
+			for _, ref := range args {
+				it, err := sp.Lookup(ref, cwd)
+				if err != nil {
+					return err
+				}
+				items = append(items, it)
+				titles = append(titles, it.Title)
+			}
+			lines, err := sp.Close(items, state, a.now().Local(), a.force)
+			for _, l := range lines {
+				fmt.Fprintln(a.stdout, l)
+			}
+			if err != nil {
+				return err
+			}
+			if reason == "" {
+				reason = name + ": " + strings.Join(titles, ", ")
+			}
+			return a.reloadAndCommit(sp.Root, reason)
+		},
 	}
-	return a.xdgDir("XDG_DATA_HOME", ".local", "share")
+	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: "+name+": <titles>)")
+	c.Flags().BoolVar(&a.force, "force", false, "close a project that still holds open items; commit text that looks like a secret")
+	return c
 }
 
-func (a *App) configDir() (string, error) {
-	return a.xdgDir("XDG_CONFIG_HOME", ".config")
-}
-
-// stateDir holds generated files: views and the body mirror. With
-// $DOCKET_DATA_DIR set, it is a subfolder of that, so a second instance
-// never overwrites the first one's views.
-func (a *App) stateDir() (string, error) {
-	if d := a.getenv(dataDirEnvVar); d != "" {
-		return filepath.Join(d, "state"), nil
-	}
-	return a.xdgDir("XDG_STATE_HOME", ".local", "state")
-}
-
-func (a *App) dbPath() (string, error) {
-	dir, err := a.dataDir()
+func (a *App) reloadAndCommit(root, reason string) error {
+	sp, err := space.Load(root)
 	if err != nil {
-		return "", err
+		return err
 	}
-	return filepath.Join(dir, "docket.db"), nil
+	return a.commit(sp, reason)
 }
 
-// openStore opens the database on first use, so help and version never
-// create it, then ingests the drop folder.
-func (a *App) openStore() (*store.Store, error) {
-	if a.store != nil {
-		return a.store, nil
+func (a *App) newDeferCommand() *cobra.Command {
+	var reason string
+	c := &cobra.Command{
+		Use:   "defer <id|path> <date>",
+		Short: "Move an action's start (or a decision's revisit) date and count the deferral; then commit",
+		Long: `Dates: YYYY-MM-DD, tomorrow, a weekday (mon, friday: the next one after
+today), next-week (next Monday), +3d, +2w, +1m. The date must be after
+today and not after the action's deadline.`,
+		Args: cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sp, cwd, err := a.load()
+			if err != nil {
+				return err
+			}
+			if errs := sp.Validate(); len(errs) > 0 {
+				return fmt.Errorf("nothing changed; fix these first:\n  %s", strings.Join(errs, "\n  "))
+			}
+			it, err := sp.Lookup(args[0], cwd)
+			if err != nil {
+				return err
+			}
+			today := a.now().Local()
+			date, err := space.ParseDate(args[1], today)
+			if err != nil {
+				return err
+			}
+			if date == "" {
+				return fmt.Errorf("defer needs a date")
+			}
+			line, err := sp.Defer(it, date, today)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(a.stdout, line)
+			if reason == "" {
+				reason = "defer: " + it.Title + " to " + date
+			}
+			return a.reloadAndCommit(sp.Root, reason)
+		},
 	}
-	path, err := a.dbPath()
-	if err != nil {
-		return nil, err
-	}
-	s, err := store.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	a.store = s
-	if err := a.ingestDrop(); err != nil {
-		fmt.Fprintf(a.stderr, "warning: drop folder: %v\n", err)
-	}
-	return s, nil
-}
-
-func (a *App) closeStore() {
-	if a.store != nil {
-		a.store.Close()
-		a.store = nil
-	}
-}
-
-func runGit(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
-	out, err := cmd.Output()
-	return strings.TrimSpace(string(out)), err
-}
-
-// errNoMdfind means Spotlight is not available on this machine.
-var errNoMdfind = errors.New("mdfind not found")
-
-func runMdfind(dirs []string, query string) ([]string, error) {
-	bin, err := exec.LookPath("mdfind")
-	if err != nil {
-		return nil, errNoMdfind
-	}
-	var args []string
-	for _, d := range dirs {
-		args = append(args, "-onlyin", d)
-	}
-	out, err := exec.Command(bin, append(args, query)...).Output()
-	if err != nil {
-		return nil, err
-	}
-	var paths []string
-	for _, l := range strings.Split(string(out), "\n") {
-		if l != "" {
-			paths = append(paths, l)
-		}
-	}
-	return paths, nil
-}
-
-func (a *App) runEditor(path string) error {
-	ed := a.getenv("VISUAL")
-	if ed == "" {
-		ed = a.getenv("EDITOR")
-	}
-	if ed == "" {
-		ed = "vi"
-	}
-	// Like git, run $EDITOR through the shell: it often holds arguments
-	// ("code --wait"). The path is passed as $1, never spliced into the
-	// command text.
-	cmd := exec.Command("sh", "-c", ed+` "$1"`, "sh", path)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	return cmd.Run()
-}
-
-// line formats an item for lists: [k3f9] Title.
-func line(it store.Item) string {
-	return fmt.Sprintf("[%s] %s", it.ShortID, it.Title)
-}
-
-// printResults reports a write: one line per item, then the batch for undo.
-func (a *App) printResults(verb string, res []store.Result, batch string) {
-	any := false
-	for _, r := range res {
-		if !r.Changed {
-			fmt.Fprintf(a.stdout, "Unchanged %s\n", line(r.Item))
-			continue
-		}
-		any = true
-		v := verb
-		if r.Verb != "" {
-			v = r.Verb
-		}
-		fmt.Fprintf(a.stdout, "%s %s\n", v, line(r.Item))
-		if v == "Next repeat" && r.Item.StartDate != "" {
-			fmt.Fprintf(a.stdout, "  starts %s\n", r.Item.StartDate)
-		}
-	}
-	if any {
-		fmt.Fprintf(a.stdout, "(batch %s: docket undo %s)\n", batch, batch)
-	}
+	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message")
+	return c
 }

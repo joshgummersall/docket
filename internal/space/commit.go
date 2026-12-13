@@ -1,0 +1,165 @@
+package space
+
+import (
+	"bytes"
+	"fmt"
+	"os/exec"
+	"regexp"
+	"strings"
+	"time"
+)
+
+// Actors who make changes.
+const (
+	ActorUser   = "user"
+	ActorClaude = "claude"
+)
+
+// Git runs git in the space root and returns trimmed stdout.
+func Git(root string, stdin string, args ...string) (string, error) {
+	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+	cmd.Stdin = strings.NewReader(stdin)
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("git %s: %v: %s", args[0], err, strings.TrimSpace(errb.String()))
+	}
+	return strings.TrimSpace(out.String()), nil
+}
+
+// Commit is one docket commit.
+type Commit struct {
+	Reason string
+	Actor  string
+	Force  bool // commit text that looks like a secret
+	Today  time.Time
+}
+
+// CommitResult says what a commit did.
+type CommitResult struct {
+	Hash  string   // empty when there was nothing to commit
+	Fixes []string // IDs and dates docket filled in
+}
+
+// Commit validates the space, fills missing IDs and waiting_since dates,
+// refuses added text that looks like a secret, and commits everything with
+// the reason and actor in the message.
+func (sp *Space) Commit(c Commit) (CommitResult, error) {
+	var res CommitResult
+	if strings.TrimSpace(c.Reason) == "" {
+		return res, fmt.Errorf("give a reason: it is the commit message, and the history is only as useful as its reasons")
+	}
+	if c.Actor != ActorUser && c.Actor != ActorClaude {
+		return res, fmt.Errorf("actor %q: want user or claude", c.Actor)
+	}
+	if errs := sp.Validate(); len(errs) > 0 {
+		return res, fmt.Errorf("nothing committed; fix these first:\n  %s", strings.Join(errs, "\n  "))
+	}
+	fixes, err := sp.fill(c.Today)
+	if err != nil {
+		return res, err
+	}
+	res.Fixes = fixes
+	if _, err := Git(sp.Root, "", "add", "-A"); err != nil {
+		return res, err
+	}
+	staged, err := Git(sp.Root, "", "diff", "--cached", "--name-only")
+	if err != nil {
+		return res, err
+	}
+	if staged == "" {
+		return res, nil
+	}
+	if !c.Force {
+		diff, err := Git(sp.Root, "", "diff", "--cached", "-U0", "--no-color", "--text")
+		if err != nil {
+			return res, err
+		}
+		if err := checkSecrets(diff); err != nil {
+			Git(sp.Root, "", "reset", "-q")
+			return res, err
+		}
+	}
+	msg := strings.TrimSpace(c.Reason) + "\n\nActor: " + c.Actor + "\n"
+	if _, err := Git(sp.Root, msg, "commit", "-q", "-F", "-"); err != nil {
+		return res, err
+	}
+	res.Hash, err = Git(sp.Root, "", "rev-parse", "--short", "HEAD")
+	return res, err
+}
+
+// fill assigns IDs to tracked files without one and keeps waiting_since in
+// step with waiting_on.
+func (sp *Space) fill(today time.Time) ([]string, error) {
+	taken := map[string]bool{}
+	for _, it := range sp.Items {
+		taken[it.ID] = true
+	}
+	var fixes []string
+	for _, it := range sp.Items {
+		_, hasSince := it.fields["waiting_since"]
+		needSince := it.WaitingOn != "" && it.WaitingSince == ""
+		dropSince := it.WaitingOn == "" && hasSince
+		if it.ID != "" && !needSince && !dropSince {
+			continue
+		}
+		doc, err := sp.ReadDoc(it)
+		if err != nil {
+			return fixes, err
+		}
+		if it.ID == "" {
+			it.ID = newID(taken)
+			taken[it.ID] = true
+			sp.ByID[it.ID] = it
+			doc.InsertAfter("kind", "id", it.ID)
+			fixes = append(fixes, fmt.Sprintf("[%s] %s", it.ID, it.Path))
+		}
+		if needSince {
+			it.WaitingSince = today.Format(DateLayout)
+			doc.Set("waiting_since", it.WaitingSince)
+		}
+		if dropSince {
+			doc.Delete("waiting_since")
+		}
+		if err := sp.WriteDoc(it.Path, doc); err != nil {
+			return fixes, err
+		}
+	}
+	return fixes, nil
+}
+
+// secretPatterns match text that looks like a credential or an identifier.
+// git keeps every version, so a secret committed once stays in history.
+var secretPatterns = []struct {
+	name string
+	re   *regexp.Regexp
+}{
+	{"private key", regexp.MustCompile(`-----BEGIN [A-Z ]*PRIVATE KEY-----`)},
+	{"AWS access key", regexp.MustCompile(`\bAKIA[0-9A-Z]{16}\b`)},
+	{"GitHub token", regexp.MustCompile(`\bgh[pousr]_[A-Za-z0-9]{30,}\b`)},
+	{"Slack token", regexp.MustCompile(`\bxox[abprs]-[A-Za-z0-9-]{10,}`)},
+	{"API key", regexp.MustCompile(`\bsk-[A-Za-z0-9_-]{20,}`)},
+	{"Social Security number", regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`)},
+	{"password", regexp.MustCompile(`(?i)\b(password|passwd|passcode|pin)\s*[:=]\s*\S+`)},
+}
+
+// checkSecrets looks at the added lines of a diff.
+func checkSecrets(diff string) error {
+	file := ""
+	for _, l := range strings.Split(diff, "\n") {
+		if strings.HasPrefix(l, "+++ ") {
+			file = strings.TrimPrefix(strings.TrimPrefix(l, "+++ "), "b/")
+			continue
+		}
+		if !strings.HasPrefix(l, "+") {
+			continue
+		}
+		for _, p := range secretPatterns {
+			if p.re.MatchString(l) {
+				return fmt.Errorf("nothing committed: %s looks like it contains a %s. git keeps every version forever; "+
+					"write where the secret lives instead (\"in 1Password: Home Wi-Fi\"). Pass --force if it is not a secret", file, p.name)
+			}
+		}
+	}
+	return nil
+}

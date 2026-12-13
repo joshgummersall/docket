@@ -1,0 +1,344 @@
+package space
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+var today = time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local)
+
+// newSpace creates a space in a temp folder, with git isolated from the
+// user's config.
+func newSpace(t *testing.T) string {
+	t.Helper()
+	for k, v := range map[string]string{
+		"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+		"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+		"GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
+	} {
+		t.Setenv(k, v)
+	}
+	root, err := Init(filepath.Join(t.TempDir(), "space"), ActorUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+func write(t *testing.T, root, rel, text string) {
+	t.Helper()
+	p := filepath.Join(root, rel)
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func read(t *testing.T, root, rel string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func load(t *testing.T, root string) *Space {
+	t.Helper()
+	sp, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sp
+}
+
+func commit(t *testing.T, root, reason string) CommitResult {
+	t.Helper()
+	res, err := load(t, root).Commit(Commit{Reason: reason, Actor: ActorClaude, Today: today})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+// home writes an area, a project and two actions, and commits them.
+func home(t *testing.T) string {
+	root := newSpace(t)
+	write(t, root, "Home/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Home/Kitchen/project.md", "---\nkind: project\ndeadline: 2026-12-15\n---\nFix the leak.\n")
+	write(t, root, "Home/Kitchen/Call plumber.md", "---\nkind: action\ntags: [\"@calls\"]\n---\nAce Plumbing.\n")
+	write(t, root, "Home/Kitchen/Buy washer.md", "---\nkind: action\nwaiting_on: Dana\n---\n")
+	write(t, root, "Home/Pay rent.md", "---\nkind: action\nrepeat: every month\nstart: 2026-12-13\ndeadline: 2026-12-15\n---\nRent.\n")
+	commit(t, root, "set up")
+	return root
+}
+
+func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
+	root := newSpace(t)
+	for _, f := range []string{".docket/config.toml", ".gitignore", "CLAUDE.md", "inbox/.gitkeep", "_archive/.gitkeep"} {
+		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
+			t.Errorf("init did not write %s", f)
+		}
+	}
+	if !strings.Contains(read(t, root, "CLAUDE.md"), "chief of staff") {
+		t.Error("CLAUDE.md does not state the role")
+	}
+	if !strings.Contains(read(t, root, ".gitignore"), "*.pdf") {
+		t.Error(".gitignore does not ignore PDFs")
+	}
+	if _, err := Init(root, ActorUser); err == nil {
+		t.Error("init over an existing space succeeded")
+	}
+
+	// A folder with its own CLAUDE.md keeps it.
+	dir := filepath.Join(t.TempDir(), "mine")
+	write(t, dir, "CLAUDE.md", "my rules\n")
+	if _, err := Init(dir, ActorUser); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, dir, "CLAUDE.md"); got != "my rules\n" {
+		t.Errorf("init overwrote CLAUDE.md: %q", got)
+	}
+}
+
+func TestFindWalksUp(t *testing.T) {
+	root := newSpace(t)
+	sub := filepath.Join(root, "Home", "Kitchen")
+	os.MkdirAll(sub, 0o755)
+	got, err := Find(sub)
+	if err != nil || got != root {
+		t.Errorf("Find(%s) = %q, %v; want %s", sub, got, err, root)
+	}
+	if _, err := Find(t.TempDir()); err == nil {
+		t.Error("Find outside a space succeeded")
+	}
+}
+
+func TestCommitAssignsIDsAndRecordsActor(t *testing.T) {
+	root := home(t)
+	sp := load(t, root)
+	if len(sp.Items) != 5 || len(sp.ByID) != 5 {
+		t.Fatalf("want 5 items with IDs, got %d items, %d IDs", len(sp.Items), len(sp.ByID))
+	}
+	call, _ := sp.Lookup("Home/Kitchen/Call plumber.md", root)
+	if !validID(call.ID) || call.Project == nil || call.Project.Title != "Kitchen" || call.Area.Title != "Home" {
+		t.Errorf("call: id %q project %v area %v", call.ID, call.Project, call.Area)
+	}
+	if !strings.HasPrefix(read(t, root, "Home/Kitchen/Call plumber.md"), "---\nkind: action\nid: "+call.ID+"\n") {
+		t.Error("id not written after kind")
+	}
+	if !strings.HasSuffix(read(t, root, "Home/Kitchen/Call plumber.md"), "---\nAce Plumbing.\n") {
+		t.Error("body changed")
+	}
+	washer, _ := sp.Lookup("Home/Kitchen/Buy washer.md", root)
+	if washer.WaitingSince != "2026-12-13" {
+		t.Errorf("waiting_since = %q", washer.WaitingSince)
+	}
+	msg, _ := Git(root, "", "log", "-1", "--format=%B")
+	if msg != "set up\n\nActor: claude" {
+		t.Errorf("commit message %q", msg)
+	}
+	if res := commit(t, root, "again"); res.Hash != "" {
+		t.Error("committed with no changes")
+	}
+
+	// Clearing waiting_on drops waiting_since.
+	write(t, root, washer.Path, "---\nkind: action\nid: "+washer.ID+"\nwaiting_since: 2026-12-01\n---\n")
+	commit(t, root, "got it")
+	if strings.Contains(read(t, root, washer.Path), "waiting_since") {
+		t.Error("stray waiting_since kept")
+	}
+}
+
+func TestCommitRefusesInvalidSpace(t *testing.T) {
+	root := home(t)
+	id := load(t, root).Items[0].ID
+	cases := map[string]string{
+		"x.md":                        "---\nkind: action\nbogus: 1\n---\n",
+		"y.md":                        "---\nkind: action\nstart: tomorow\n---\n",
+		"z.md":                        "---\nkind: action\nstate: done\n---\n",
+		"w.md":                        "---\nkind: action\nstart: 2026-12-20\ndeadline: 2026-12-19\n---\n",
+		"r.md":                        "---\nkind: action\nrepeat: sometimes\n---\n",
+		"d.md":                        "---\nkind: action\nid: " + id + "\n---\n",
+		"k.md":                        "---\nkind: task\n---\n",
+		"Home/Kitchen/Sub/project.md": "---\nkind: project\n---\n",
+		"Work/area.md":                "---\nkind: action\n---\n",
+		"p.md":                        "---\nkind: project\n---\n",
+		"note.md":                     "See [zz99].\n",
+		"bad.md":                      "---\nkind: action\ntags: [a\n---\n",
+	}
+	for f, text := range cases {
+		write(t, root, f, text)
+		_, err := load(t, root).Commit(Commit{Reason: "bad", Actor: ActorClaude, Today: today})
+		if err == nil || !strings.Contains(err.Error(), f+":") {
+			t.Errorf("%s: want an error naming it, got %v", f, err)
+		}
+		os.Remove(filepath.Join(root, f))
+	}
+	if _, err := load(t, root).Commit(Commit{Reason: "", Actor: ActorClaude}); err == nil {
+		t.Error("commit without a reason succeeded")
+	}
+	if _, err := load(t, root).Commit(Commit{Reason: "x", Actor: "bot"}); err == nil {
+		t.Error("commit with an unknown actor succeeded")
+	}
+}
+
+func TestLinks(t *testing.T) {
+	text := "See [k3f9] and [a1b2] [c3d4], not [e5f6][g7h8], [2024], [test], [x], `[ab12]`, [text](http://x), [r2d2]: url\n```\n[ef34]\n```\n"
+	got := strings.Join(Links(text), " ")
+	if got != "k3f9 a1b2 c3d4" {
+		t.Errorf("Links = %q", got)
+	}
+	root := home(t)
+	id := load(t, root).Items[0].ID
+	write(t, root, "notes.md", "Relates to ["+id+"].\n")
+	commit(t, root, "link resolves")
+}
+
+func TestCommitRefusesSecrets(t *testing.T) {
+	root := home(t)
+	write(t, root, "wifi.md", "password: hunter2\n")
+	_, err := load(t, root).Commit(Commit{Reason: "x", Actor: ActorUser, Today: today})
+	if err == nil || !strings.Contains(err.Error(), "wifi.md") {
+		t.Fatalf("secret committed: %v", err)
+	}
+	if st, _ := Git(root, "", "diff", "--cached", "--name-only"); st != "" {
+		t.Errorf("refused commit left files staged: %s", st)
+	}
+	if _, err := load(t, root).Commit(Commit{Reason: "x", Actor: ActorUser, Today: today, Force: true}); err != nil {
+		t.Error(err)
+	}
+	// An unrelated later edit to the file is not refused again.
+	write(t, root, "wifi.md", "password: hunter2\nRouter in the hall.\n")
+	commit(t, root, "add router")
+}
+
+func TestDoneArchivesAndRepeats(t *testing.T) {
+	root := home(t)
+	sp := load(t, root)
+	rent, _ := sp.Lookup("Home/Pay rent.md", root)
+	lines, err := sp.Close([]*Item{rent}, StateDone, today, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 2 {
+		t.Fatalf("lines %q", lines)
+	}
+	old := read(t, root, "Home/_archive/Pay rent.md")
+	if !strings.Contains(old, "state: done\ncompleted: 2026-12-13\n") || !strings.Contains(old, "id: "+rent.ID) {
+		t.Errorf("archived file:\n%s", old)
+	}
+	next := read(t, root, "Home/Pay rent.md")
+	if next != "---\nkind: action\nrepeat: every month\nstart: 2027-01-13\ndeadline: 2027-01-15\n---\nRent.\n" {
+		t.Errorf("next occurrence:\n%s", next)
+	}
+	commit(t, root, "done")
+	if n := load(t, root).ByID; len(n) != 6 {
+		t.Errorf("want 6 IDs after repeat, got %d", len(n))
+	}
+}
+
+func TestClosingProjectWithOpenItemsNeedsForce(t *testing.T) {
+	root := home(t)
+	sp := load(t, root)
+	p, err := sp.Lookup("Home/Kitchen", root)
+	if err != nil || p.Kind != KindProject {
+		t.Fatalf("lookup by folder: %v %v", p, err)
+	}
+	if _, err := sp.Close([]*Item{p}, StateCanceled, today, false); err == nil {
+		t.Fatal("closed a project with open actions")
+	}
+	if _, err := sp.Close([]*Item{p}, StateCanceled, today, true); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(read(t, root, "_archive/Kitchen/project.md"), "state: canceled") {
+		t.Error("project folder not archived")
+	}
+	commit(t, root, "cancel kitchen")
+	v := NewView(load(t, root), today)
+	if strings.Contains(v.TodayList(), "Call plumber") {
+		t.Error("archived project's actions still show")
+	}
+	area, _ := load(t, root).Lookup("Home", root)
+	if _, err := load(t, root).Close([]*Item{area}, StateDone, today, true); err == nil {
+		t.Error("closed an area")
+	}
+}
+
+func TestDeferCountsAndRespectsDeadline(t *testing.T) {
+	root := home(t)
+	sp := load(t, root)
+	call, _ := sp.Lookup("Home/Kitchen/Call plumber.md", root)
+	if _, err := sp.Defer(call, "2026-12-18", today); err != nil {
+		t.Fatal(err)
+	}
+	commit(t, root, "defer")
+	call, _ = load(t, root).Lookup(call.ID, root)
+	if call.Start != "2026-12-18" || call.Deferred != 1 {
+		t.Errorf("start %s deferred %d", call.Start, call.Deferred)
+	}
+	rent, _ := load(t, root).Lookup("Home/Pay rent.md", root)
+	if _, err := load(t, root).Defer(rent, "2026-12-20", today); err == nil {
+		t.Error("deferred past the deadline")
+	}
+	if _, err := load(t, root).Defer(call, "2026-12-13", today); err == nil {
+		t.Error("deferred to today")
+	}
+}
+
+func TestViews(t *testing.T) {
+	root := home(t)
+	write(t, root, "inbox/scan.pdf", "x")
+	write(t, root, "Someday trip.md", "---\nkind: action\nstate: someday\n---\n")
+	write(t, root, "Decide car.md", "---\nkind: decision\nrevisit: 2026-12-01\n---\n")
+	commit(t, root, "more")
+	v := NewView(load(t, root), today)
+	got := v.TodayList()
+	for _, want := range []string{"## Deadlines", "Pay rent", "Kitchen _(project)_", "## Decisions to revisit", "Decide car", "## Anytime", "Call plumber · Kitchen · #@calls", "`Home/Kitchen/Call plumber.md`"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("today lacks %q:\n%s", want, got)
+		}
+	}
+	for _, unwanted := range []string{"Buy washer", "Someday trip"} {
+		if strings.Contains(got, unwanted) {
+			t.Errorf("today shows %q", unwanted)
+		}
+	}
+	if w := v.Waiting(); !strings.Contains(w, "Buy washer · Kitchen · waiting on Dana since today") {
+		t.Errorf("waiting:\n%s", w)
+	}
+	r := v.Review(func(string) string { return "2026-10-01" })
+	for _, want := range []string{"1. Inbox (1 to file)", "`inbox/scan.pdf`", "Kitchen _(project)_ · Home · **due 2026-12-15 Tue (2d)** · `Home/Kitchen/project.md` · untouched 73 days", "Someday trip", "1 active project(s)"} {
+		if !strings.Contains(r, want) {
+			t.Errorf("review lacks %q:\n%s", want, r)
+		}
+	}
+}
+
+func TestMonthEndRepeatsClamp(t *testing.T) {
+	r, _ := ParseRepeat("every month")
+	d := func(s string) time.Time { t, _ := time.Parse(DateLayout, s); return t }
+	if got := r.Next(d("2027-01-31"), d("2027-01-31")).Format(DateLayout); got != "2027-02-28" {
+		t.Errorf("Jan 31 + 1 month = %s", got)
+	}
+	y, _ := ParseRepeat("every year")
+	if got := y.Next(d("2028-02-29"), d("2028-02-29")).Format(DateLayout); got != "2029-02-28" {
+		t.Errorf("Feb 29 + 1 year = %s", got)
+	}
+	if _, err := ParseRepeat("every 9223372036854775807 days"); err == nil {
+		t.Error("huge interval accepted")
+	}
+}
+
+func TestParseDate(t *testing.T) {
+	for in, want := range map[string]string{"tomorrow": "2026-12-14", "fri": "2026-12-18", "sun": "2026-12-20", "+2w": "2026-12-27", "2027-01-02": "2027-01-02"} {
+		if got, err := ParseDate(in, today); err != nil || got != want {
+			t.Errorf("ParseDate(%q) = %q, %v; want %s", in, got, err, want)
+		}
+	}
+}
