@@ -69,3 +69,50 @@ func TestCommandsFindTheSpace(t *testing.T) {
 		t.Fatalf("done by relative path: %v\n%s", err, out)
 	}
 }
+
+func TestStateCommandsRefuseOtherPendingChanges(t *testing.T) {
+	isolateGit(t)
+	tmp := t.TempDir()
+	if _, err := run(t, tmp, "init", "sp"); err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join(tmp, "sp")
+	write := func(rel, s string) {
+		os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755)
+		os.WriteFile(filepath.Join(root, rel), []byte(s), 0o644)
+	}
+	write("Home/Water plants.md", "---\nkind: action\n---\n")
+	write("Home/Trip/project.md", "---\nkind: project\n---\n")
+	if _, err := run(t, root, "commit", "set up"); err != nil {
+		t.Fatal(err)
+	}
+
+	// A pending note elsewhere: done refuses and changes nothing.
+	write("Home/account balance.md", "notes\n")
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	if _, err := run(t, root, "done", "Home/Water plants.md"); err == nil || !strings.Contains(err.Error(), "Home/account balance.md") {
+		t.Errorf("done with another pending change: %v", err)
+	}
+	if _, err := run(t, root, "defer", "Home/Water plants.md", "+1w"); err == nil {
+		t.Error("defer with another pending change succeeded")
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head {
+		t.Error("a refused command committed")
+	}
+	if _, err := run(t, root, "commit", "record the account balance"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Pending edits to the item itself, or inside a project's folder, are its own.
+	write("Home/Water plants.md", "---\nkind: action\n---\nUsed the new fertilizer.\n")
+	if _, err := run(t, root, "done", "Home/Water plants.md"); err != nil {
+		t.Errorf("done with its own edit pending: %v", err)
+	}
+	write("Home/Trip/notes.md", "booked\n")
+	if _, err := run(t, root, "done", "Home/Trip/project.md"); err != nil {
+		t.Errorf("done on a project with a note in its folder pending: %v", err)
+	}
+	if st := gitOut(t, root, "status", "--porcelain"); st != "" {
+		t.Errorf("left pending: %q", st)
+	}
+}

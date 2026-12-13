@@ -202,6 +202,9 @@ func TestTheNameComesFromConfig(t *testing.T) {
 	if _, got := startWith(t, moved); got[1] != "home-main" {
 		t.Errorf("edited name: %q", got)
 	}
+	if _, err := run(t, moved, "commit", "rename the space"); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, moved, "Plan.md", brief)
 	out, err := run(t, moved, "handoff", "x8w5")
 	if err != nil || !strings.Contains(out, "Session: home-x8w5\n") || !strings.Contains(out, "report to home-main.") ||

@@ -82,7 +82,11 @@ The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code
 
 ## Authority
 
-Make routine changes directly: filing, titles, tags, dates the user stated, marking done what the user said is done. Ask first on judgment calls: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. Ask one question at a time, with the facts that bear on it.
+Make routine changes directly: filing, titles, tags, dates the user stated, marking done what the user said is done. Ask first on judgment calls: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files.
+
+Ask the user one question per message, always: in judgment calls, interviews, capture, clarify and review alike. Never send a numbered list of questions. Show the facts that bear on the question and your recommendation; ask the next one after the answer.
+
+A project is done when its outcome has happened, not when its listed actions are. When the outcome is still ahead (a trip, an event), keep the project open with an action dated for it ("Fly out", ` + "`start:`" + ` the day) and close it afterward.
 
 ## Filing
 
@@ -93,7 +97,7 @@ Make routine changes directly: filing, titles, tags, dates the user stated, mark
 
 ## Changing things
 
-- Edit, create, rename and move files yourself, then run ` + "`docket commit \"<reason>\" --actor agent`" + `. The reason is the history: say why, in the user's words when they gave one.
+- Edit, create, rename and move files yourself, then run ` + "`docket commit \"<reason>\" --actor agent`" + `. The reason is the history: say why, in the user's words when they gave one. Commit each change when you make it: ` + "`done`" + `, ` + "`cancel`" + `, ` + "`defer`" + ` and ` + "`handoff`" + ` refuse while other files have uncommitted changes.
 - Use ` + "`docket done`, `docket cancel`" + ` and ` + "`docket defer`" + ` for state changes: they archive files, start the next repeat and count deferrals. Pass ` + "`--actor agent`" + `.
 - Never write a secret; write where it lives ("in 1Password: Home Wi-Fi").
 - Undo is ` + "`git revert`" + `; history is ` + "`git log`" + `.
@@ -104,8 +108,8 @@ The main thread hands specific work (research, a decision to prepare, sometimes 
 
 1. Write an action whose body is the brief: the goal, the context, what is settled, and what done looks like. For code work, create a git worktree first and put its path in the brief. Commit it.
 2. Run ` + "`docket handoff <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-<id>`" + `), appends the handoff rules to the brief, commits, and prints the name and a one-line prompt.
-3. Open the session with the user's cmux split or workspace skill, passing that name and that prompt, in this folder.
-4. The session appends a ` + "`## Report`" + `, which is the signal: ` + "`docket waiting`" + ` shows it, and a session that can message you by name also sends ` + "`Report ready in [<id>]`" + `. Summarize the report for the user. You file its suggested next steps: routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When the user accepts the outcome, run ` + "`docket done <id> --actor agent`" + ` and tell the session the item is closed; it stops without replying.
+3. Open the session with the user's cmux split or workspace skill, passing that name and that prompt, in this folder. Note in the brief where it opened (the pane or tab the launch skill reports), so you can close it when the item closes; ` + "`local.md`" + ` says how.
+4. The session appends a ` + "`## Report`" + `, which is the signal: ` + "`docket waiting`" + ` shows it, and a session that can message you by name also sends ` + "`Report ready in [<id>]`" + `. Summarize the report for the user. You file its suggested next steps: routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When the user accepts the outcome, run ` + "`docket done <id> --actor agent`" + `, tell the session the item is closed (it stops without replying), and close its pane or tab.
 5. Commit any change the session made at the user's direct request; the session lists them in its report.
 
 ## Local rules

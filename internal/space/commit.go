@@ -175,3 +175,37 @@ func checkSecrets(diff string) error {
 	}
 	return nil
 }
+
+// PendingOutside lists the uncommitted paths that are not the items' own:
+// a leaf's file, or anything in a project's or area's folder. State
+// commands refuse to run while there are any, so a change never reaches
+// history under another change's reason.
+func (sp *Space) PendingOutside(items []*Item) ([]string, error) {
+	changed, err := Git(sp.Root, "", "diff", "HEAD", "--name-only", "--no-renames", "-z")
+	if err != nil {
+		return nil, err
+	}
+	untracked, err := Git(sp.Root, "", "ls-files", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return nil, err
+	}
+	own := func(p string) bool {
+		for _, it := range items {
+			if it.Kind == KindProject || it.Kind == KindArea {
+				if strings.HasPrefix(p, it.Dir()+"/") {
+					return true
+				}
+			} else if p == it.Path {
+				return true
+			}
+		}
+		return false
+	}
+	var out []string
+	for _, p := range strings.Split(changed+"\x00"+untracked, "\x00") {
+		if p != "" && !own(p) {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}

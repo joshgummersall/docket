@@ -83,6 +83,9 @@ never starts an agent itself. Run it again to print them again.`,
 			if err != nil {
 				return err
 			}
+			if err := refusePending(sp, it); err != nil {
+				return err
+			}
 			session, err := sp.Handoff(it, a.now().Local())
 			if err != nil {
 				return err

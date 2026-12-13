@@ -13,7 +13,7 @@ Capture each distinct thing in the argument (or, with no argument, what the conv
 - Something to know: a Note in the project, area or resource it concerns.
 - A choice already made: use `/docket-decide`.
 
-Decide the title, place, tags and dates on the spot. Ask only when you cannot tell where it goes or what the user meant; one question at a time. A deadline the user did not state is a question. With no time to decide, write it as a plain file in `inbox/`.
+Decide the title, place, tags and dates on the spot. Ask only when you cannot tell where it goes or what the user meant. Ask one question per message, even when several things are unclear or the user asked to be interviewed: never a numbered list. A deadline the user did not state is a question. With no time to decide, write it as a plain file in `inbox/`.
 
 Then `docket commit "capture: <what, and where it came from: repo, branch, what the user was doing>" --actor agent`.
 

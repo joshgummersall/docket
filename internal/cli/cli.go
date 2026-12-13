@@ -276,8 +276,8 @@ func (a *App) newCloseCommand(name, state string) *cobra.Command {
 		Long: `An action or decision moves to _archive/ in its own folder; a project's
 folder moves to the top-level _archive/. A project that still holds open
 items is refused unless --force. A repeating action marked done gets its
-next occurrence at its old path. Then everything is committed, as with
-docket commit.`,
+next occurrence at its old path. Then the change is committed. Pending
+changes to other files are refused: commit them with their own reason first.`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sp, cwd, err := a.load()
@@ -297,6 +297,9 @@ docket commit.`,
 				items = append(items, it)
 				titles = append(titles, it.Title)
 			}
+			if err := refusePending(sp, items...); err != nil {
+				return err
+			}
 			lines, err := sp.Close(items, state, a.now().Local(), a.force)
 			for _, l := range lines {
 				fmt.Fprintln(a.stdout, l)
@@ -313,6 +316,16 @@ docket commit.`,
 	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: "+name+": <titles>)")
 	c.Flags().BoolVar(&a.force, "force", false, "close a project that still holds open items; commit text that looks like a secret")
 	return c
+}
+
+// refusePending stops a state command while changes outside its items are
+// uncommitted: its commit would carry them under its own reason (ADR 0017).
+func refusePending(sp *space.Space, items ...*space.Item) error {
+	others, err := sp.PendingOutside(items)
+	if err != nil || len(others) == 0 {
+		return err
+	}
+	return fmt.Errorf("nothing changed; other changes are pending and need their own reason:\n  %s\ncommit them first: docket commit \"<reason>\"", strings.Join(others, "\n  "))
 }
 
 func (a *App) reloadAndCommit(root, reason string) error {
@@ -351,6 +364,9 @@ today and not after the action's deadline.`,
 			}
 			if date == "" {
 				return fmt.Errorf("defer needs a date")
+			}
+			if err := refusePending(sp, it); err != nil {
+				return err
 			}
 			line, err := sp.Defer(it, date, today)
 			if err != nil {

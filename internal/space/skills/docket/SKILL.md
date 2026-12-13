@@ -43,7 +43,7 @@ Link items as `[k3f9]` (the ID). A bracketed word that is not a link goes in bac
 ## Changing things
 
 1. Edit, create, rename or move the files.
-2. Run `docket commit "<reason>" --actor agent`. The reason is the history: say why, in the user's words when they gave one. If commit lists problems, fix the files and run it again.
+2. Run `docket commit "<reason>" --actor agent`. The reason is the history: say why, in the user's words when they gave one. Commit each change when you make it: `done`, `cancel`, `defer` and `handoff` refuse while other files have uncommitted changes, so their reasons are not lost. If commit lists problems, fix the files and run it again.
 
 State changes go through commands, which archive, repeat and count, then commit: `docket done <id|path>... --actor agent`, `docket cancel ...`, `docket defer <id|path> <date> --actor agent` (`fri`, `+2w`, `2027-01-10`). Never set `state: done` by hand.
 
@@ -61,7 +61,9 @@ If you are a handoff session (your prompt names a brief), follow the handoff rul
 
 Do directly, without asking: filing, titles, tags, dates the user stated, notes, links, marking done what the user said is done, deferring what the user asked to defer.
 
-Ask first, one question per message: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. Before asking, gather what bears on it (the item's file, its project folder, linked items, `git log` on the file, the person's file) and show the few facts that matter, with your recommendation.
+A project is done when its outcome has happened, not when its listed actions are. When the outcome is still ahead (a trip, an event), keep it open with an action dated for it ("Fly out", `start:` the day).
+
+Ask first: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. Ask the user one question per message, always, in every workflow and in conversation; never a numbered list of questions. Before asking, gather what bears on it (the item's file, its project folder, linked items, `git log` on the file, the person's file) and show the few facts that matter, with your recommendation.
 
 docket refuses likely mistakes: a secret in added text, closing a project that holds open items. Show the user the message; pass `--force` only when the user chooses it.
 
