@@ -4,13 +4,13 @@ Claude drives docket for the user almost entirely; the CLI exists for Claude to 
 
 The space exists so Claude can act as the user's chief of staff. Its structure serves Claude, not human browsing: when a choice trades Claude's effectiveness against how the folder looks to a person, favor Claude.
 
-Supersedes ADRs 0001, 0002, 0004, 0006, 0009 and 0010. Revises 0003 and 0005 as stated below.
+Supersedes every earlier ADR (0001 to 0009).
 
 ## A space is a folder
 
 `docket init <dir>` creates a space: a folder holding a git repo, a `.docket/` marker, `inbox/`, `_archive/` and a `.gitignore`. A user may have many spaces, and a space may live in iCloud Drive. Commands find the space by walking up from the working directory to `.docket/`, as git finds `.git`, or from `-C <path>`. There is no default space and no XDG location.
 
-One device writes a given space (revises 0005: one writer per space, not one instance per machine). That makes a `.git` folder inside iCloud safe: iCloud is backup and read access, never a second writer. A phone may only add new files to `inbox/`.
+One device writes a given space (not one instance per machine). That makes a `.git` folder inside iCloud safe: iCloud is backup and read access, never a second writer. A phone may only add new files to `inbox/`.
 
 ## Files are the truth
 
@@ -59,7 +59,7 @@ The message is the reason, a blank line, then an `Actor: user` or `Actor: claude
 
 Claude creates, edits, renames and moves files directly, then runs `docket commit "<reason>"`, which assigns missing IDs, validates frontmatter, dates and links, refuses text that looks like a secret, and commits. State changes that carry rules go through commands: `done` and `cancel` (archive the file; a repeating action spawns its next occurrence) and `defer` (counts deferrals for review).
 
-Commands: `init`, `commit`, `today`, `upcoming`, `waiting`, `review`, `done`, `cancel`, `defer`. There are no generated views (supersedes 0006): queries run on demand.
+Commands: `init`, `commit`, `today`, `upcoming`, `waiting`, `review`, `done`, `cancel`, `defer`. There are no generated views: queries run on demand.
 
 `today` ends with an Anytime section (active actions with no start date, not waiting), since no other command lists them. `done`, `cancel` and `defer` refuse to run on an invalid space, then commit everything pending, as `commit` does. `cancel` and `done` refuse a project that still holds open items unless `--force`, and refuse areas: an area has no end, so retiring one is moving its folder into `_archive/` by hand.
 
@@ -71,7 +71,7 @@ Commands: `init`, `commit`, `today`, `upcoming`, `waiting`, `review`, `done`, `c
 
 `inbox/` is a plain folder with no docket code: a phone shortcut, Mail or Finder may drop any file there, and Claude files its contents when asked or at the start of a session. Within a session, capture files directly: Claude decides the title, project and dates on the spot and asks only when it cannot tell.
 
-## Authority (revises 0003)
+## Authority
 
 Claude makes routine changes directly: filing, titles, tags, dates the user stated, marking done what the user said is done. It asks first on judgment calls: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. git makes every change reversible, and each commit says why.
 
