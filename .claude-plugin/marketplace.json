@@ -1,0 +1,14 @@
+{
+  "name": "docket",
+  "owner": {
+    "name": "Joshua Gummersall"
+  },
+  "description": "Claude Code skills for docket, a GTD + PARA commitment tracker.",
+  "plugins": [
+    {
+      "name": "docket",
+      "source": "./plugin",
+      "description": "Capture, clarify, review and plan the day with the docket CLI."
+    }
+  ]
+}

@@ -21,6 +21,6 @@ go build -ldflags "-X github.com/joshgummersall/docket/internal/cli.version=$(gi
 """
 
 [tasks.install]
-description = "Build docket and install it to ~/.local/bin"
+description = "Build docket and install it (and the dk alias) to ~/.local/bin"
 depends = ["build"]
-run = "mkdir -p ~/.local/bin && cp bin/docket ~/.local/bin/docket"
+run = "mkdir -p ~/.local/bin && cp bin/docket ~/.local/bin/docket && ln -sf docket ~/.local/bin/dk"
