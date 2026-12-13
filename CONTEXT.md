@@ -47,6 +47,17 @@ A random 4-character code (longer only if 4 gets crowded) assigned at creation a
 **Body**:
 An Item's markdown text. Stored in SQLite; mirrored to a read-only file.
 
+**File reference**:
+An absolute path in a Body, in backticks, to a file docket does not store (a scan, PDF or screenshot).
+_Avoid_: Attachment
+
+**Description**:
+The part of a Body that says what a referenced file is: its date, who it involves and the facts someone would search for. Never the file's identifiers.
+_Avoid_: Summary, transcript
+
+**Unfiled file**:
+A file in `file_search_dirs` that matches a `docket search` but that no Item's Body names.
+
 ## Workflow (GTD)
 
 **Inbox**:
@@ -56,7 +67,7 @@ The bucket for captured Items not yet clarified.
 Putting anything into the Inbox without deciding what it is.
 
 **Source**:
-Where a capture came from: cwd, repo, branch, Claude session, URL or drop file.
+Where a capture came from: cwd, repo, branch, Claude session, URL or drop file (for a non-text drop file, its path under `drop_dir/.ingested/`).
 
 **Clarify**:
 Deciding what an Inbox Item is: trash, do now, Action, Waiting for, Project, Someday, Note or Decision.
@@ -98,7 +109,7 @@ A tag starting with `@` (`@calls`, `@errands`) that says where an Action can be 
 `every N day|week|month|year`, anchored on schedule or on completion. Completing the Action creates the next instance.
 
 **Review**:
-The weekly pass over the nine review checks.
+The weekly pass over the ten review checks.
 _Avoid_: Retro
 
 ## History
