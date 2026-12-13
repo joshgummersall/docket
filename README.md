@@ -2,29 +2,60 @@
 
 **A personal GTD + PARA system driven by Claude: capture anything, clarify it into commitments, review it weekly, and keep a log of every decision and change.**
 
-GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude does the clarifying and reviewing; the `docket` CLI owns every write and keeps a full history.
+GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude does the clarifying and reviewing; the `docket` CLI owns every write and keeps a full history, so any change can be explained (`docket log`) and reversed (`docket undo`).
 
 One binary, one SQLite file, one instance per machine. Self-contained: no sync service, no external knowledge base.
 
-Status: design only. See [`CONTEXT.md`](CONTEXT.md) for the language and [`docs/adr/`](docs/adr/) for the decisions.
+New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the decisions in [docs/adr/](docs/adr/).
 
-## Shape
+## Install
 
-- **CLI**: `docket` (alias `dk`), Go, single binary.
-- **Storage**: SQLite is the source of truth. Nightly `docket backup` writes a snapshot to `backup_dir` (for example iCloud Drive).
-- **Views**: markdown files regenerated after every write, read in cmux's markdown viewer (live reload).
-- **Claude plugin**: skills `/capture`, `/clarify`, `/review`, `/today`, `/decide`.
+```
+mise run install      # builds bin/docket, copies it to ~/.local/bin, adds the dk alias
+docket init           # creates the database and a commented config.toml
+```
 
-## Layout
+Claude plugin, from Claude Code:
+
+```
+/plugin marketplace add /path/to/this/repo
+/plugin install docket@docket
+```
+
+## Commands
+
+`docket --help` lists them; `docket <command> --help` documents each.
+
+| Group | Commands |
+|---|---|
+| Capture and change | `capture`, `new`, `done`, `cancel`, `archive`, `reopen`, `someday`, `activate`, `defer`, `wait`, `set`, `edit`, `link`, `unlink`, `apply` |
+| Views | `inbox`, `today`, `upcoming`, `anytime [@tag]`, `waiting`, `someday`, `projects`, `logbook` |
+| Inspect | `show`, `context`, `search`, `review` |
+| History and admin | `log`, `undo`, `render`, `backup`, `init`, `version` |
+
+Every write prints a batch ID; `docket undo <batch>` reverses it.
+
+## Claude skills
+
+| Skill | Does |
+|---|---|
+| `docket` (model-invoked) | Shared rules, loaded by the others and by Claude whenever you mention tasks or decisions: what Claude may write directly, how it proposes the rest, one question at a time with context |
+| `/docket:capture` | Adds to the inbox, recording the repo, branch and what you were doing |
+| `/docket:clarify` | Inbox to outcomes: one approval for the obvious items, then one question at a time |
+| `/docket:review` | Walks the nine review checks, one finding at a time |
+| `/docket:today` | Proposes 3 to 5 actions to start today |
+| `/docket:decide` | Records a decision (Context, Options, Why, Revisit when), superseding any earlier one |
+
+## Files
 
 | What | Where |
 |---|---|
-| Config | `$XDG_CONFIG_HOME/docket/config.toml` |
-| Database | `$XDG_DATA_HOME/docket/docket.db` |
-| Views | `$XDG_STATE_HOME/docket/views/*.md` |
+| Config | `$XDG_CONFIG_HOME/docket/config.toml` (`~/.config/docket/`) |
+| Database | `$XDG_DATA_HOME/docket/docket.db` (`~/.local/share/docket/`) |
+| Views | `$XDG_STATE_HOME/docket/views/*.md` (`~/.local/state/docket/views/`) |
 | Body mirror (read-only) | `$XDG_STATE_HOME/docket/bodies/<id>-<slug>.md` |
 
-`DOCKET_DATA_DIR` overrides the data directory (tests, a second instance).
+`DOCKET_DATA_DIR` moves everything (database, views, mirror) into one folder: use it for a second instance or a sandbox.
 
 ```toml
 # config.toml
@@ -37,46 +68,19 @@ waiting_days         = 7
 chronic_defer_count  = 3
 ```
 
-## Capture
+Text files dropped into `drop_dir` (by an iOS Shortcut, say) become inbox items the next time any docket command runs, and move to `drop_dir/.ingested/`.
 
-- `docket capture "..."` from a terminal or Alfred
-- `/capture` in any Claude session
-- any text file in `drop_dir` (an iOS Shortcut, for example) becomes an inbox item on the next run
+[docs/launchd/com.docket.nightly.plist](docs/launchd/com.docket.nightly.plist) refreshes the views after midnight and writes a nightly backup.
 
-Every capture records its source: `cwd`, git repo and branch, Claude session, URL, or drop file.
-
-## Views
-
-| View | Shows |
-|---|---|
-| Today | open actions with `start_date <= today`, plus deadlines within the window |
-| Upcoming | `start_date > today` |
-| Anytime | open, started, active actions; filter by tag |
-| Waiting | actions with `waiting_on` set, oldest first |
-| Someday | `bucket = someday` |
-| Projects | each project with its actions, notes and decisions |
-| Logbook | completed and canceled items |
-| Review | the weekly review checks |
-
-## Commands (planned)
+## Develop
 
 ```
-docket init
-docket capture "text" [--kind note|decision] [--from ...] [--url ...]
-docket inbox | today | upcoming | anytime [@tag] | waiting | someday | projects | logbook
-docket show <id>          # writes views/item.md
-docket context <id>       # decision context bundle for one item
-docket edit <id> [--body - | --replace OLD NEW]
-docket apply <batch.json> [--actor claude --reason ...]
-docket done | defer | someday | drop <id>
-docket link <id> <relation> <id>
-docket search <query>
-docket review             # the nine review checks
-docket log [<id>] [--actor claude] [--batch <id>]
-docket undo <batch>
-docket backup
+mise run test
+mise run build
 ```
 
-## Deferred
+Schema changes go in a new `internal/store/migrations/NNNN_description.sql`.
 
-Multi-machine sync, web UI, staged proposal queue, scheduled agents, embeddings search, a people model, full RRULE repeats, editing bodies in place as files.
+## Not built yet
+
+Multi-machine sync, a web UI, a staged proposal queue for unattended Claude runs, embeddings search, sequential projects, Alfred workflow.

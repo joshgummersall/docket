@@ -298,6 +298,11 @@ Upcoming until then. Items in the inbox become active.
 			if err != nil {
 				return err
 			}
+			for i := range res {
+				if res[i].Verb == "Updated" {
+					res[i].Verb = "" // say Deferred
+				}
+			}
 			a.printResults("Deferred", res, batch)
 			return nil
 		},

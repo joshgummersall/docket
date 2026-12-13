@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Nightly docket job: refresh the views for the new day (Today depends on the
+  date), then write a backup snapshot to backup_dir, keeping the newest 60.
+
+  Install:
+    sed "s|HOME_DIR|$HOME|g" docs/launchd/com.docket.nightly.plist > ~/Library/LaunchAgents/com.docket.nightly.plist
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.docket.nightly.plist
+  Run once now to check:
+    launchctl kickstart gui/$(id -u)/com.docket.nightly; cat /tmp/docket-nightly.log
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.docket.nightly</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>HOME_DIR/.local/bin/docket render &amp;&amp; HOME_DIR/.local/bin/docket backup --keep 60</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>0</integer>
+    <key>Minute</key>
+    <integer>5</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/tmp/docket-nightly.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/docket-nightly.log</string>
+</dict>
+</plist>

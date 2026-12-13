@@ -105,7 +105,7 @@ func TestRepeatAndDefer(t *testing.T) {
 	contains(t, "upcoming", ta.run(t, "upcoming"), "2026-12-17", "Water plants")
 
 	x := id(t, ta.run(t, "capture", "write report"))
-	ta.run(t, "defer", x, "mon")
+	contains(t, "defer", ta.run(t, "defer", x, "mon"), "Deferred ["+x+"]")
 	for _, d := range []string{"+1w", "+2w", "+3w"} {
 		ta.run(t, "defer", x, d)
 	}
