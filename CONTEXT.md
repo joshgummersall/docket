@@ -7,6 +7,10 @@ A personal commitment tracker that combines GTD's workflow with PARA's structure
 **Space**:
 A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
 
+**Docket skill**:
+A Claude Code skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the `docket-*` workflows (`/docket-clarify`, `/docket-review`). `docket init --force` refreshes them.
+_Avoid_: Plugin
+
 **Tracked file**:
 A markdown file whose frontmatter has `kind:`. Every other file is plain content docket ignores, except for link checks.
 

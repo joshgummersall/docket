@@ -36,13 +36,13 @@ docket today
 
 ## 3. The Claude loop (8 min)
 
-Install the plugin once (`/plugin marketplace add <this repo>`, `/plugin install docket@docket`), then run `docket start` **in `/tmp/docket-try`**: it opens the main thread, `docket-try-main` (the `name` in `.docket/config.toml`). `docket start --resume` returns to it. The space's `CLAUDE.md` tells Claude its role.
+`init` already wrote the skills into `.claude/skills/`. Run `docket start` **in `/tmp/docket-try`**: it opens the main thread, `docket-try-main` (the `name` in `.docket/config.toml`). `docket start --resume` returns to it. The space's `CLAUDE.md` tells Claude its role.
 
 1. Tell Claude a few things on your mind. It files each one where it belongs and commits.
-2. Drop a file in `inbox/` (a PDF, a note), then `/docket:clarify`.
-3. `/docket:today 2 hours, low energy`.
-4. `/docket:decide` after talking through a choice.
-5. `/docket:review`.
+2. Drop a file in `inbox/` (a PDF, a note), then `/docket-clarify`.
+3. `/docket-today 2 hours, low energy`.
+4. `/docket-decide` after talking through a choice.
+5. `/docket-review`.
 6. Ask Claude to hand off some research; open the session it names with your cmux skill, and watch the report come back.
 7. `git log --format='%h %s · %(trailers:key=Actor,valueonly)'` shows who changed what and why.
 

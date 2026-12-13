@@ -4,7 +4,7 @@
 
 GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
 
-New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs).
+New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) and [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space).
 
 ## Install
 
@@ -14,12 +14,7 @@ docket init ~/docket        # creates a space; it may live in iCloud Drive
 cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 ```
 
-Claude plugin, from Claude Code:
-
-```
-/plugin marketplace add /path/to/this/repo
-/plugin install docket@docket
-```
+`init` writes the Claude skills into the space's `.claude/skills/`. After installing a new docket, run `docket init . --force` in each space to refresh its skills and `CLAUDE.md` (the old versions stay in git).
 
 ## A space
 
@@ -28,6 +23,7 @@ Claude plugin, from Claude Code:
   .docket/config.toml        marks the space; its name (for Claude sessions) and review settings
   .gitignore                 git keeps text; PDFs and images stay out
   CLAUDE.md                  Claude's operating manual for this space (yours to edit)
+  .claude/skills/docket*/    the docket skills; init --force refreshes them
   inbox/                     anything may drop files here; Claude files them
   _archive/                  closed projects
   Home/
@@ -66,14 +62,16 @@ Pass `--actor claude` when Claude runs them. History is `git log`; undo is `git 
 
 ## Claude skills
 
+`docket init` writes these into the space; they load in any Claude session started there.
+
 | Skill | Does |
 |---|---|
 | `docket` (model-invoked) | The shared rules: where things go, the fields, what Claude may change directly and what it asks first |
-| `/docket:capture` | Files what you said straight into the space |
-| `/docket:clarify` | Empties `inbox/`: one approval for the obvious files, then one question at a time |
-| `/docket:review` | Walks the review checks, one finding at a time |
-| `/docket:today` | Proposes 3 to 5 actions to start today |
-| `/docket:decide` | Records a decision (Context, Options, Why, Revisit when) |
+| `/docket-capture` | Files what you said straight into the space |
+| `/docket-clarify` | Empties `inbox/`: one approval for the obvious files, then one question at a time |
+| `/docket-review` | Walks the review checks, one finding at a time |
+| `/docket-today` | Proposes 3 to 5 actions to start today |
+| `/docket-decide` | Records a decision (Context, Options, Why, Revisit when) |
 
 ## Develop
 

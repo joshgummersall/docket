@@ -33,7 +33,7 @@ When a report arrives, by the message or found at `start`, the main thread summa
 
 ADR 0011 had `init` never overwrite an existing `CLAUDE.md`, so existing spaces never received template changes such as this ADR's main thread and handoffs. On an existing space, `init` without `--force` still changes nothing. `init --force`:
 
-- rewrites `CLAUDE.md` to the current template; the old one stays in git history, so the user's edits are recoverable;
+- rewrites `CLAUDE.md` to the current template; the old one stays in git history, so the user's edits are recoverable (since ADR 0013 it also rewrites the docket skills in `.claude/skills/`);
 - adds to `.gitignore` the template's lines it lacks, under a `# Added by docket init --force.` comment, and keeps the user's own lines: a rewrite could drop a pattern the user added to keep files out of git;
 - writes missing scaffold files (`inbox/.gitkeep`, `_archive/.gitkeep`, `.docket/config.toml`), and adds a `name` line to a `config.toml` that lacks one, but never changes an existing value: they are the user's;
 - commits only those files, with the reason "Update space scaffold to the current template" and `--actor`, leaving any other pending changes uncommitted.
