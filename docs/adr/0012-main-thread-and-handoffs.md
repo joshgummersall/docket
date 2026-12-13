@@ -57,3 +57,7 @@ ADR 0011 had `init` never overwrite an existing `CLAUDE.md`, so existing spaces 
 - **The session exits after reporting.** Rejected: follow-ups would need a new brief; staying open costs nothing.
 - **A new kind or fields for handoffs.** Rejected: a Waiting for with its brief in the body already is one.
 - **`init --force` replaces `.gitignore` too.** Rejected: it would silently drop the user's own patterns and let files they kept out of git into the next commit.
+
+## Revision: start opens with a briefing (2026-12-13)
+
+The first prompt no longer has the main thread file the inbox and summarize reports. It reads `AGENTS.md` and `local.md` and gives the briefing the manual describes: reports ready, what is due in the next three days, and the inbox listed with proposed places, filed only when the user says so. Then it waits. The user wanted "first, just a summary of what needs my attention"; the briefing lives in the manual, so `init --force` updates it and `start --resume` gives the same one.

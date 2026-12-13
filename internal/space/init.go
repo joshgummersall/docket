@@ -72,11 +72,15 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 ## Start of a session
 
-` + "`docket start`" + ` opens a new main thread and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-main`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. Then:
+` + "`docket start`" + ` opens a new main thread and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-main`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`local.md`" + `.
 
-1. Empty ` + "`inbox/`" + `: file each file as an action, decision or note where it belongs, or delete it if it is junk. Ask only about what you cannot tell.
-2. Run ` + "`docket waiting`" + ` and read each handoff's file; a ` + "`## Report`" + ` section means its work is back (see Handoffs).
-3. Run ` + "`docket today`" + ` when the user asks what to do, and ` + "`docket review`" + ` for the weekly review.
+Open the main thread with a briefing of what needs the user, then stop and wait. Run ` + "`docket today`" + ` and ` + "`docket waiting`" + `, read the file of each handoff it lists, and list ` + "`inbox/`" + `. Show only the sections that have something, in this order:
+
+1. **Reports ready**: each handoff whose file has a ` + "`## Report`" + `, one line on what came back.
+2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit.
+3. **Inbox**: one line per file, with where you would file it. File nothing until the user says so.
+
+If all three are empty, say "Nothing needs you right now." Do not describe what you read or ran. Keep it under about 15 lines, ask no question, and wait for the user. After that, run ` + "`docket today`" + ` when the user asks what to do, and ` + "`docket review`" + ` for the weekly review.
 
 The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/docket-capture`, `/docket-clarify`, `/docket-decide`, `/docket-review`, `/docket-today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
 

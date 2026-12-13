@@ -30,8 +30,8 @@ func (a *App) newStartCommand() *cobra.Command {
 		Short: "Start the space's main thread (<name>-main), a Claude Code session, in this terminal; --resume returns to it",
 		Long: `start replaces docket with claude in the space folder, as a new session
 named <name>-main, where name is the name in .docket/config.toml (the
-folder name when it has none). Its first prompt has the agent read AGENTS.md and local.md,
-empty inbox/ and check docket waiting for handoff reports. After a crash
+folder name when it has none). Its first prompt has the agent read AGENTS.md and local.md and give the
+start-of-session briefing: reports ready, what is due, the inbox. After a crash
 or restart, start --resume returns to the same thread, with the same
 prompt. docket does not check whether the thread exists.`,
 		Args: cobra.NoArgs,
