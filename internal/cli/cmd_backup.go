@@ -28,7 +28,7 @@ as iCloud Drive. Keep the live database out of synced folders: it is
 several files that must change together. To restore, copy a snapshot to the
 database path while no docket command runs.
 
-Run it nightly with launchd; see README.md.`,
+To run it daily, schedule docket backup --keep 60 with your job runner.`,
 		Example: `  docket backup
   docket backup ~/Library/Mobile\ Documents/com~apple~CloudDocs/docket-backups --keep 60`,
 		Args: cobra.MaximumNArgs(1),

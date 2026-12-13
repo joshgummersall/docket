@@ -76,7 +76,7 @@ $EDITOR ~/.config/docket/config.toml
 
 In the config:
 
-- `backup_dir`: an iCloud Drive folder, such as `~/Library/Mobile Documents/com~apple~CloudDocs/docket-backups`. Then install the nightly job (it also refreshes Today after midnight): see the comment at the top of [docs/launchd/com.docket.nightly.plist](docs/launchd/com.docket.nightly.plist).
+- `backup_dir`: an iCloud Drive folder, such as `~/Library/Mobile Documents/com~apple~CloudDocs/docket-backups`. Then schedule two daily jobs: `docket render` just after midnight and `docket backup --keep 60`.
 - `drop_dir`: an iCloud Drive folder for phone capture, such as `.../CloudDocs/docket-inbox`. On the phone, make a Shortcut: **Ask for Input** → **Save File** to that folder (Ask Where to Save off, file name e.g. the current date). Add it to the home screen or the Action button. The next docket command on the Mac captures it.
 
 Open the real views in cmux: `cmux markdown open ~/.local/state/docket/views/today.md` (`docket render` prints the folder).
@@ -94,7 +94,7 @@ These are the places I am least sure about. Your reactions here decide what to c
 ## Known gaps
 
 - Sequential projects (only the first action showing) are not built; every startable action shows in Anytime.
-- On-disk views refresh after each docket write and nightly; between those, `docket today` in a terminal is always current.
+- On-disk views refresh after each docket write and after midnight; between those, `docket today` in a terminal is always current.
 - No Alfred workflow yet: `docket capture "{query}" --via alfred` in an Alfred Run Script action works today.
 - A monthly repeat on the 29th to 31st moves to the 28th after February and stays there, because each instance is dated from the one before.
 - Unattended Claude runs (overnight clarify) need the proposal queue from ADR 0003, deferred.

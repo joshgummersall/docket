@@ -16,7 +16,7 @@ const defaultConfig = `# docket config. Paths may start with ~.
 # an iOS Shortcut writes to in iCloud Drive. Leave empty to turn off.
 drop_dir = ""
 
-# Where docket backup writes nightly snapshots. Keep the live database out
+# Where docket backup writes snapshots. Keep the live database out
 # of synced folders; snapshots are safe to sync.
 backup_dir = ""
 

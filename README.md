@@ -68,9 +68,9 @@ waiting_days         = 7
 chronic_defer_count  = 3
 ```
 
-Text files dropped into `drop_dir` (by an iOS Shortcut, say) become inbox items the next time any docket command runs, and move to `drop_dir/.ingested/`.
+To keep views current and backups fresh, schedule two daily jobs with your job runner: `docket render` just after midnight (Today depends on the date) and `docket backup --keep 60`.
 
-[docs/launchd/com.docket.nightly.plist](docs/launchd/com.docket.nightly.plist) refreshes the views after midnight and writes a nightly backup.
+Text files dropped into `drop_dir` (by an iOS Shortcut, say) become inbox items the next time any docket command runs, and move to `drop_dir/.ingested/`.
 
 ## Develop
 

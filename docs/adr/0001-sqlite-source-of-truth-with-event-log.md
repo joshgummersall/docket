@@ -1,6 +1,6 @@
 # SQLite is the source of truth, with an append-only event log; backup, not sync
 
-docket stores current state in SQLite tables (`items`, `links`) and every change in an append-only `events` table, written in the same transaction. Each instance lives on one machine (personal laptop, work laptop), so the need is backup, not sync: `docket backup` runs nightly from launchd and writes a `VACUUM INTO` snapshot to `backup_dir`.
+docket stores current state in SQLite tables (`items`, `links`) and every change in an append-only `events` table, written in the same transaction. Each instance lives on one machine (personal laptop, work laptop), so the need is backup, not sync: `docket backup` writes a `VACUUM INTO` snapshot to `backup_dir`.
 
 ## Considered options
 
