@@ -4,7 +4,7 @@ Claude drives docket for the user almost entirely; the CLI exists for Claude to 
 
 The space exists so Claude can act as the user's chief of staff. Its structure serves Claude, not human browsing: when a choice trades Claude's effectiveness against how the folder looks to a person, favor Claude.
 
-Supersedes every earlier ADR (0001 to 0009). ADR 0012 revises it: two more commands, `start` and `handoff`, and `init --force` to update an existing space's scaffold. ADR 0013 moves the skills from a Claude Code plugin into each space.
+Supersedes every earlier ADR (0001 to 0009), since deleted from the repo; `git log --diff-filter=D -- docs/adr` finds them. ADR 0012 revises it: two more commands, `start` and `handoff`, and `init --force` to update an existing space's scaffold. ADR 0013 moves the skills from a Claude Code plugin into each space.
 
 ## A space is a folder
 

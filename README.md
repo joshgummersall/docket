@@ -84,4 +84,4 @@ Tests make temporary spaces with git isolated from your config.
 
 ## Not built yet
 
-Moving items from the old SQLite database (by hand, per ADR 0011), scheduled runs, connectors (mail, calendar), sequential projects.
+Scheduled runs, connectors (mail, calendar), sequential projects.

@@ -48,7 +48,7 @@ docket today
 
 ## Go live
 
-`docket init` a real space (an iCloud Drive folder works: one device writes it). The old SQLite database stays where it is; Claude moves its items by hand, keeping their IDs (ADR 0011).
+`docket init` a real space (an iCloud Drive folder works: one device writes it).
 
 ## What to watch for
 
