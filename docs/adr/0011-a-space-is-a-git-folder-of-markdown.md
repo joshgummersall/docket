@@ -75,6 +75,10 @@ Commands: `init`, `commit`, `today`, `upcoming`, `waiting`, `review`, `done`, `c
 
 Claude makes routine changes directly: filing, titles, tags, dates the user stated, marking done what the user said is done. It asks first on judgment calls: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. git makes every change reversible, and each commit says why.
 
+Claude asks one question per message, and shows with it the facts that bear on the answer (the item's file, its folder, linked items, `git log`) and its recommendation. Being asked many questions at once is the friction the user most wants to avoid.
+
+A note that describes a reference file (a scan, a PDF) says what it is, its date, who it involves and the facts someone would search for, but never copies its identifiers (SSNs, account, policy or tax ID numbers); it says where they are instead ("SSN on page 1"). `commit` refuses SSN-shaped numbers as a backstop; it cannot recognize the others, so the skills carry this rule.
+
 ## Migration
 
 No importer. Once the new CLI exists, Claude moves the user's items from the old database by hand, keeping their IDs, and copies referenced files into the space.
