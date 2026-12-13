@@ -147,46 +147,73 @@ func TestHandoffPromptAvoidsUnsafePaths(t *testing.T) {
 	}
 }
 
-func TestStartResumesOrCreatesTheMainThread(t *testing.T) {
+func startWith(t *testing.T, wd string, args ...string) (string, []string) {
+	t.Helper()
+	var out bytes.Buffer
+	a := NewApp(&out)
+	a.now = func() time.Time { return time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local) }
+	a.getwd = func() (string, error) { return wd, nil }
+	var dir string
+	var got []string
+	a.claude = func(d string, args []string) error { dir, got = d, args; return nil }
+	if err := a.run(append([]string{"start"}, args...)); err != nil {
+		t.Fatal(err)
+	}
+	return dir, got
+}
+
+func TestStartRunsTheMainThread(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	os.MkdirAll(filepath.Join(root, "Home"), 0o755)
-	for _, exists := range []bool{false, true} {
-		var out bytes.Buffer
-		a := NewApp(&out)
-		a.now = func() time.Time { return time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local) }
-		a.getwd = func() (string, error) { return filepath.Join(root, "Home"), nil }
-		var gotDir, gotName string
-		var gotArgs []string
-		a.sessionExists = func(dir, name string) bool { gotName = name; return exists }
-		a.claude = func(dir string, args []string) error { gotDir, gotArgs = dir, args; return nil }
-		if err := a.run([]string{"start"}); err != nil {
-			t.Fatal(err)
+	for flag, args := range map[string][]string{"--name": nil, "--resume": {"--resume"}} {
+		dir, got := startWith(t, filepath.Join(root, "Home"), args...)
+		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-main" {
+			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		flag := map[bool]string{false: "--name", true: "--resume"}[exists]
-		if gotDir != root || gotName != "docket-main" || len(gotArgs) != 3 || gotArgs[0] != flag || gotArgs[1] != "docket-main" {
-			t.Errorf("exists=%v: claude in %s with %q (looked up %q)", exists, gotDir, gotArgs, gotName)
-		}
-		for _, s := range []string{"CLAUDE.md", "inbox/", "docket waiting", "## Report"} {
-			if !strings.Contains(gotArgs[2], s) {
-				t.Errorf("prompt lacks %q: %s", s, gotArgs[2])
+		for _, s := range []string{"docket-main", "CLAUDE.md", "inbox/", "docket waiting", "## Report"} {
+			if !strings.Contains(got[2], s) {
+				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
 		}
 	}
 }
 
-func TestClaudeSessionExistsReadsTranscripts(t *testing.T) {
-	cfg := t.TempDir()
-	t.Setenv("CLAUDE_CONFIG_DIR", cfg)
-	dir, _ := filepath.EvalSymlinks(t.TempDir())
-	proj := filepath.Join(cfg, "projects", nonPathChar.ReplaceAllString(dir, "-"))
-	os.MkdirAll(proj, 0o755)
-	os.WriteFile(filepath.Join(proj, "a.jsonl"), []byte(`{"type":"user","message":"docket-main"}`+"\n"+
-		`{"type":"custom-title","customTitle":"docket-main","sessionId":"a"}`+"\n"), 0o644)
-	if !claudeSessionExists(dir, "docket-main") {
-		t.Error("missed a named session")
+func TestTheNameComesFromConfig(t *testing.T) {
+	root := newTestSpace(t, "My Docket")
+	cfg := readFile(t, root, ".docket/config.toml")
+	if !strings.HasPrefix(cfg, `name = "my-docket"`) {
+		t.Fatalf("init wrote:\n%s", cfg)
 	}
-	if claudeSessionExists(dir, "docket-x8w5") || claudeSessionExists(t.TempDir(), "docket-main") {
-		t.Error("found a session that does not exist")
+
+	// A renamed folder keeps its name.
+	moved := filepath.Join(filepath.Dir(root), "Elsewhere")
+	if err := os.Rename(root, moved); err != nil {
+		t.Fatal(err)
+	}
+	if _, got := startWith(t, moved, "--resume"); got[1] != "my-docket-main" {
+		t.Errorf("after a rename: %q", got)
+	}
+
+	// The user's name wins, in start and in handoff.
+	writeFile(t, moved, ".docket/config.toml", strings.Replace(cfg, `"my-docket"`, `"home"`, 1))
+	if _, got := startWith(t, moved); got[1] != "home-main" {
+		t.Errorf("edited name: %q", got)
+	}
+	writeFile(t, moved, "Plan.md", brief)
+	out, err := run(t, moved, "handoff", "x8w5")
+	if err != nil || !strings.Contains(out, "Session: home-x8w5\n") || !strings.Contains(out, "report to home-main.") ||
+		!strings.Contains(readFile(t, moved, "Plan.md"), "`home-main`") {
+		t.Errorf("handoff: %v\n%s", err, out)
+	}
+
+	// No name: the folder's. A bad name: refused.
+	writeFile(t, moved, ".docket/config.toml", "waiting_days = 7\n")
+	if _, got := startWith(t, moved); got[1] != "elsewhere-main" {
+		t.Errorf("no name: %q", got)
+	}
+	writeFile(t, moved, ".docket/config.toml", "name = \"a b\"\n")
+	if _, err := run(t, moved, "start"); err == nil {
+		t.Error("start took a name with a space")
 	}
 }
 
@@ -195,6 +222,10 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	writeFile(t, root, "CLAUDE.md", "old manual\n")
 	writeFile(t, root, ".gitignore", "*.pdf\nmy-secret-dir/\n")
 	cfg := strings.Replace(readFile(t, root, ".docket/config.toml"), "waiting_days         = 7", "waiting_days         = 10", 1)
+	cfg = strings.Replace(cfg, `name = "sp"`, `name = "mine"`, 1)
+	if !strings.Contains(cfg, `name = "mine"`) {
+		t.Fatal("name edit missed")
+	}
 	if !strings.Contains(cfg, "= 10") {
 		t.Fatal("config edit missed")
 	}
@@ -226,7 +257,7 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 		t.Errorf(".gitignore:\n%s", gi)
 	}
 	if readFile(t, root, ".docket/config.toml") != cfg {
-		t.Error("config.toml was reset")
+		t.Error("config.toml was changed")
 	}
 	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
 		t.Error("inbox/.gitkeep not restored")
@@ -244,5 +275,19 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	// A second run has nothing to do.
 	if out, err := run(t, root, "init", ".", "--force"); err != nil || !strings.Contains(out, "already current") {
 		t.Errorf("second run: %v\n%s", err, out)
+	}
+}
+
+func TestInitForceAddsAMissingName(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	writeFile(t, root, ".docket/config.toml", "# mine\nwaiting_days = 10\n")
+	if _, err := run(t, root, "commit", "old config"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, root, ".docket/config.toml"); !strings.HasPrefix(got, `name = "docket"`) || !strings.HasSuffix(got, "# mine\nwaiting_days = 10\n") {
+		t.Errorf("config:\n%s", got)
 	}
 }

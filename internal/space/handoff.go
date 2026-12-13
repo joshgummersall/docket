@@ -2,36 +2,23 @@ package space
 
 import (
 	"fmt"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 )
 
-// A space's Claude sessions are named after its folder (ADR 0012): the main
-// thread is <space>-main and a handoff is <space>-<id>.
-
-var nonName = regexp.MustCompile(`[^a-z0-9]+`)
-
-// SessionPrefix is the space folder's name in lower case, with any run of
-// other characters made one hyphen so the name is safe in a shell.
-func SessionPrefix(root string) string {
-	p := strings.Trim(nonName.ReplaceAllString(strings.ToLower(filepath.Base(root)), "-"), "-")
-	if p == "" {
-		return "docket"
-	}
-	return p
-}
+// A space's Claude sessions are named after the space's name, from
+// config.toml (ADR 0012): the main thread is <name>-main and a handoff is
+// <name>-<id>.
 
 // MainSession names the space's main thread.
-func MainSession(root string) string { return SessionPrefix(root) + "-main" }
+func MainSession(name string) string { return name + "-main" }
 
 // HandoffSession names the session that works an item handed off.
-func HandoffSession(root, id string) string { return SessionPrefix(root) + "-" + id }
+func HandoffSession(name, id string) string { return name + "-" + id }
 
 // MainPrompt is the first prompt docket start gives the main thread.
-func MainPrompt(root string) string {
-	return "You are " + MainSession(root) + ", the main thread of this docket space. " +
+func MainPrompt(name string) string {
+	return "You are " + MainSession(name) + ", the main thread of this docket space. " +
 		"Read CLAUDE.md, empty inbox/, and run `docket waiting`: for each handoff whose file has a ## Report section, summarize the report for me."
 }
 
@@ -80,7 +67,7 @@ func (sp *Space) Handoff(it *Item, today time.Time) (string, error) {
 			return "", err
 		}
 	}
-	session := HandoffSession(sp.Root, it.ID)
+	session := HandoffSession(sp.Cfg.Name, it.ID)
 	if it.WaitingOn != "" && it.WaitingOn != session {
 		return "", fmt.Errorf("%s already waits on %s; clear waiting_on first to hand it off", it.Path, it.WaitingOn)
 	}
@@ -89,7 +76,7 @@ func (sp *Space) Handoff(it *Item, today time.Time) (string, error) {
 	}
 	doc.Set("waiting_on", session)
 	if !strings.Contains(doc.Body, HandoffRulesHeading) {
-		doc.Body = strings.TrimRight(doc.Body, "\n") + "\n\n" + HandoffRules(it.ID, MainSession(sp.Root))
+		doc.Body = strings.TrimRight(doc.Body, "\n") + "\n\n" + HandoffRules(it.ID, MainSession(sp.Cfg.Name))
 	}
 	it.WaitingOn = session
 	return session, sp.WriteDoc(it.Path, doc)
@@ -102,7 +89,7 @@ const maxPrompt = 512
 // brief's absolute path when that path is safe inside shell quotes and
 // short; otherwise it names the item by ID alone.
 func (sp *Space) HandoffPrompt(it *Item) string {
-	tail := " Follow the handoff rules at its end; report to " + MainSession(sp.Root) + "."
+	tail := " Follow the handoff rules at its end; report to " + MainSession(sp.Cfg.Name) + "."
 	p := sp.Abs(it)
 	if !strings.ContainsAny(p, "'\"`$\\!\n\r") {
 		if s := "Your brief is docket item [" + it.ID + "] at " + p + "." + tail; len(s) <= maxPrompt {

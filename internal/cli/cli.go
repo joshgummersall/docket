@@ -20,11 +20,9 @@ type App struct {
 	stdout io.Writer
 	now    func() time.Time
 	getwd  func() (string, error)
-	// claude replaces docket with claude in dir; sessionExists says whether
-	// a Claude session for dir has this name. Tests swap both so they never
+	// claude replaces docket with claude in dir. Tests swap it so they never
 	// launch claude.
-	claude        func(dir string, args []string) error
-	sessionExists func(dir, name string) bool
+	claude func(dir string, args []string) error
 
 	dir   string // -C
 	actor string
@@ -32,7 +30,7 @@ type App struct {
 }
 
 func NewApp(stdout io.Writer) *App {
-	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd, claude: execClaude, sessionExists: claudeSessionExists}
+	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd, claude: execClaude}
 }
 
 func Run(args []string, stdout io.Writer) error { return NewApp(stdout).run(args) }

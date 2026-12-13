@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/BurntSushi/toml"
 )
 
 // gitignore keeps git to text: PDFs, images, media and office files stay in
@@ -60,7 +62,7 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 ## Start of a session
 
-` + "`docket start`" + ` opens this space's main thread: the one Claude session that works here for the user, named ` + "`<space>-main`" + ` after this folder. Then:
+` + "`docket start`" + ` opens a new main thread and ` + "`docket start --resume`" + ` returns to it: the one Claude session that works here for the user, named ` + "`<name>-main`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. Then:
 
 1. Empty ` + "`inbox/`" + `: file each file as an action, decision or note where it belongs, or delete it if it is junk. Ask only about what you cannot tell.
 2. Run ` + "`docket waiting`" + ` and read each handoff's file; a ` + "`## Report`" + ` section means its work is back (see Handoffs).
@@ -89,7 +91,7 @@ Make routine changes directly: filing, titles, tags, dates the user stated, mark
 The main thread hands specific work (research, a decision to prepare, sometimes code) to another Claude session, and stays the only session that commits here.
 
 1. Write an action whose body is the brief: the goal, the context, what is settled, and what done looks like. For code work, create a git worktree first and put its path in the brief. Commit it.
-2. Run ` + "`docket handoff <id> --actor claude`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<space>-<id>`" + `), appends the handoff rules to the brief, commits, and prints the name and a one-line prompt.
+2. Run ` + "`docket handoff <id> --actor claude`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-<id>`" + `), appends the handoff rules to the brief, commits, and prints the name and a one-line prompt.
 3. Open the session with the user's cmux split or workspace skill, passing that name as ` + "`--name`" + ` and that prompt, in this folder.
 4. The session appends a ` + "`## Report`" + ` and sends you ` + "`Report ready in [<id>]`" + `. Summarize the report for the user, file routine suggestions directly, ask about judgment calls one at a time, and answer follow-ups by message to the session. When the user accepts the outcome, tell the session the item is closed and run ` + "`docket done <id> --actor claude`" + `.
 5. Commit any change the session made at the user's direct request; the session lists them in its report.
@@ -97,8 +99,8 @@ The main thread hands specific work (research, a decision to prepare, sometimes 
 
 // Update brings an existing space's scaffold to the current template: it
 // rewrites CLAUDE.md, adds the template's .gitignore lines the space lacks,
-// and writes missing scaffold files. It keeps config.toml as it is, since
-// its values are the user's. It commits only those files, so other pending
+// and writes missing scaffold files. It only adds a missing name to
+// config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old CLAUDE.md stays in git. It returns the
 // commit hash, or "" when the scaffold was already current.
 func Update(root, actor string) (string, error) {
@@ -124,11 +126,12 @@ func Update(root, actor string) (string, error) {
 }
 
 // writeScaffold writes the scaffold files that are missing. With update, it
-// also rewrites CLAUDE.md and appends the template's .gitignore lines that
-// the existing file lacks, keeping the user's own lines.
+// also rewrites CLAUDE.md, appends the template's .gitignore lines that the
+// existing file lacks, keeping the user's own lines, and adds a name to a
+// config.toml without one, changing none of its values.
 func writeScaffold(root string, update bool) error {
 	files := map[string]string{
-		filepath.Join(MarkerDir, "config.toml"): configTemplate,
+		filepath.Join(MarkerDir, "config.toml"): nameLine(DerivedName(root)) + configTemplate,
 		filepath.Join(InboxDir, ".gitkeep"):     "",
 		filepath.Join(ArchiveDir, ".gitkeep"):   "",
 		".gitignore":                            gitignore,
@@ -143,6 +146,13 @@ func writeScaffold(root string, update bool) error {
 			case rel == "CLAUDE.md":
 			case rel == ".gitignore":
 				content = mergeLines(string(old), gitignore)
+			case rel == filepath.Join(MarkerDir, "config.toml"):
+				var c Config
+				md, err := toml.Decode(string(old), &c)
+				if err != nil || md.IsDefined("name") {
+					continue // a broken config is the user's to fix
+				}
+				content = nameLine(DerivedName(root)) + string(old)
 			default:
 				continue
 			}

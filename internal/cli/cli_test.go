@@ -17,7 +17,6 @@ func run(t *testing.T, wd string, args ...string) (string, error) {
 	a.now = func() time.Time { return time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local) }
 	a.getwd = func() (string, error) { return wd, nil }
 	a.claude = func(string, []string) error { t.Fatal("a test tried to launch claude"); return nil }
-	a.sessionExists = func(string, string) bool { return false }
 	err := a.run(args)
 	return out.String(), err
 }
