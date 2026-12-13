@@ -170,7 +170,7 @@ func TestStartRunsTheMainThread(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-main" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-main", "CLAUDE.md", "inbox/", "docket waiting", "## Report"} {
+		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "inbox/", "docket waiting", "## Report"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
@@ -236,8 +236,13 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if _, err := run(t, root, "commit", "my changes"); err != nil {
 		t.Fatal(err)
 	}
+	writeFile(t, root, "local.md", "use cmux:agent-split for handoffs\n")
+	if _, err := run(t, root, "commit", "local rule"); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, root, "Pending.md", "---\nkind: action\n---\n")
 	writeFile(t, root, ".claude/skills/mine/SKILL.md", "the user's own skill\n")
+	writeFile(t, root, "local.md", "use cmux:agent-split for handoffs\npending rule\n")
 
 	// Without --force, nothing changes.
 	head := gitOut(t, root, "rev-parse", "HEAD")
@@ -252,7 +257,10 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if err != nil || !strings.Contains(out, "Committed") {
 		t.Fatalf("init --force: %v\n%s", err, out)
 	}
-	if !strings.Contains(readFile(t, root, "CLAUDE.md"), "docket handoff") {
+	if !strings.Contains(readFile(t, root, "AGENTS.md"), "docket handoff") {
+		t.Error("AGENTS.md not rewritten")
+	}
+	if !strings.Contains(readFile(t, root, "CLAUDE.md"), "@AGENTS.md") {
 		t.Error("CLAUDE.md not rewritten")
 	}
 	gi := readFile(t, root, ".gitignore")
@@ -277,7 +285,10 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if readFile(t, root, ".claude/skills/mine/SKILL.md") != "the user's own skill\n" {
 		t.Error("the user's own skill changed")
 	}
-	if st := gitOut(t, root, "status", "--porcelain"); st != "?? .claude/skills/mine/\n?? Pending.md" {
+	if readFile(t, root, "local.md") != "use cmux:agent-split for handoffs\npending rule\n" {
+		t.Error("local.md changed")
+	}
+	if st := gitOut(t, root, "status", "--porcelain"); st != "M local.md\n?? .claude/skills/mine/\n?? Pending.md" {
 		t.Errorf("pending changes swept into the commit: %q", st)
 	}
 	if gitOut(t, root, "show", "HEAD~1:CLAUDE.md") != "old manual" {
@@ -301,5 +312,19 @@ func TestInitForceAddsAMissingName(t *testing.T) {
 	}
 	if got := readFile(t, root, ".docket/config.toml"); !strings.HasPrefix(got, `name = "docket"`) || !strings.HasSuffix(got, "# mine\nwaiting_days = 10\n") {
 		t.Errorf("config:\n%s", got)
+	}
+}
+
+func TestInitForceAddsAMissingLocalMD(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	os.Remove(filepath.Join(root, "local.md"))
+	if _, err := run(t, root, "commit", "drop local rules"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(gitOut(t, root, "show", "HEAD:local.md"), "# Local rules") {
+		t.Error("init --force did not write and commit local.md")
 	}
 }

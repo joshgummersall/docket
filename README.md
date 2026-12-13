@@ -4,7 +4,7 @@
 
 GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
 
-New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) and [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space).
+New here? Start with [TEST-DRIVE.md](TEST-DRIVE.md). The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) and [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people).
 
 ## Install
 
@@ -14,7 +14,7 @@ docket init ~/docket        # creates a space; it may live in iCloud Drive
 cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 ```
 
-`init` writes the Claude skills into the space's `.claude/skills/`. After installing a new docket, run `docket init . --force` in each space to refresh its skills and `CLAUDE.md` (the old versions stay in git).
+`init` writes the Claude skills into the space's `.claude/skills/`. After installing a new docket, run `docket init . --force` in each space to refresh its skills, `AGENTS.md` and `CLAUDE.md` (the old versions stay in git). Put your own rules for a space in `local.md`, which it keeps.
 
 ## A space
 
@@ -22,7 +22,9 @@ cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 ~/docket/
   .docket/config.toml        marks the space; its name (for Claude sessions) and review settings
   .gitignore                 git keeps text; PDFs and images stay out
-  CLAUDE.md                  Claude's operating manual for this space (yours to edit)
+  AGENTS.md                  the agent's operating manual; init --force rewrites it
+  CLAUDE.md                  imports AGENTS.md and local.md for Claude Code; init --force rewrites it
+  local.md                   this space's own rules; init never rewrites it
   .claude/skills/docket*/    the docket skills; init --force refreshes them
   inbox/                     anything may drop files here; Claude files them
   _archive/                  closed projects
@@ -42,7 +44,7 @@ Commands find the space by walking up to `.docket/`, as git finds `.git`, or fro
 
 | Command | Does |
 |---|---|
-| `init <dir>` | Creates a space; `--force` on an existing one updates `CLAUDE.md` and the scaffold to the current template |
+| `init <dir>` | Creates a space; `--force` on an existing one updates `AGENTS.md`, `CLAUDE.md` and the scaffold to the current template |
 | `commit "<reason>"` | Validates the space, assigns IDs, refuses secrets, commits everything |
 | `today` | Deadlines near, started actions, decisions to revisit, then Anytime |
 | `upcoming` | Future dates, by date |

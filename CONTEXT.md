@@ -54,7 +54,7 @@ A single physical, visible next step. One file each.
 _Avoid_: Task, todo
 
 **Decision**:
-A recorded choice with Context, Options, Why and Revisit when. A newer decision on the same question links to the one it replaces, which is canceled.
+A recorded choice with Context, Options, Why and Revisit when, and Who decides when someone other than the user does. A newer decision on the same question links to the one it replaces, which is canceled.
 
 **Note**:
 A plain markdown file in a Project, Area or Resource. A changing claim about the world is a Note, edited in place; git keeps its history.
@@ -69,7 +69,15 @@ A Note's text that says what a Reference file is: its date, who it involves and 
 _Avoid_: Summary, transcript
 
 **Context file**:
-A plain file Claude reads when it bears on a task: `people/<name>.md` about a person, `about-me.md` about how the user works.
+A plain file Claude reads when it bears on a task: a Person file, or `about-me.md` about how the user works.
+
+**Person file**:
+A plain file `people/<name>.md`: who someone is to the user, how to reach them, what they decide, what they prefer, and dated notes. Its name is how every item names that person, `waiting_on` included. Not a tracked file.
+_Avoid_: Contact
+
+**Local rules**:
+`local.md` at the Space's root: rules, tools and skills particular to that Space, which the main thread adds to when the user sets one. `AGENTS.md`, the manual, points to it and `CLAUDE.md` imports it; `docket init --force` rewrites those two and never changes it.
+_Avoid_: Project-local memory
 
 ## Workflow (GTD)
 

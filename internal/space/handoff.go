@@ -19,7 +19,7 @@ func HandoffSession(name, id string) string { return name + "-" + id }
 // MainPrompt is the first prompt docket start gives the main thread.
 func MainPrompt(name string) string {
 	return "You are " + MainSession(name) + ", the main thread of this docket space. " +
-		"Read CLAUDE.md, empty inbox/, and run `docket waiting`: for each handoff whose file has a ## Report section, summarize the report for me."
+		"Read AGENTS.md and local.md, empty inbox/, and run `docket waiting`: for each handoff whose file has a ## Report section, summarize the report for me."
 }
 
 // HandoffRulesHeading starts the rules docket handoff appends to a brief.

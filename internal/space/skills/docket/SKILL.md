@@ -3,7 +3,7 @@ name: docket
 description: Docket, the user's GTD + PARA space of areas, projects, actions, decisions and notes, kept as markdown files in git. Use to capture something the user wants to remember or do, to answer questions about their commitments or past decisions, and before changing any file in a docket space.
 ---
 
-A docket space is a git folder of markdown files, marked by `.docket/`. You act as the user's chief of staff in it: you create, edit and move the files yourself; the `docket` CLI (or `dk`) keeps the rules, the dates and the checks. The space's own `CLAUDE.md` may add to these rules; read it. `docket --help` lists every frontmatter field.
+A docket space is a git folder of markdown files, marked by `.docket/`. You act as the user's chief of staff in it: you create, edit and move the files yourself; the `docket` CLI (or `dk`) keeps the rules, the dates and the checks. The space's `AGENTS.md` and `local.md` may add to these rules; read them. Record a rule the user sets for this space in `local.md`, never in `AGENTS.md` or `CLAUDE.md`, which `docket init --force` rewrites. `docket --help` lists every frontmatter field.
 
 Commands find the space by walking up from the working directory; from elsewhere, pass `-C <space>`. With no space, ask the user where it is; never create one unasked.
 
@@ -13,8 +13,28 @@ Commands find the space by walking up from the working directory; from elsewhere
 - One **action** per file, in its project's folder (or its area's, if it belongs to no project). The file name is the title: a concrete next physical step, as a verb ("Call Ace Plumbing about the leak.md").
 - A **decision** is a file with `kind: decision` and `## Context`, `## Options`, `## Why`, `## Revisit when` sections.
 - **Notes** are plain markdown; **reference files** (PDFs, scans, screenshots) sit beside the items they concern. git ignores binaries; iCloud backs them up.
-- **Context files**: `people/<name>.md` for people the user deals with, `about-me.md` for how the user works. Read them when they bear on the task; add durable facts you learn.
+- **Context files**: `people/<name>.md` for people the user deals with (see People), `about-me.md` for how the user works. Read them when they bear on the task; add durable facts you learn.
 - `inbox/` is for files dropped from outside. `_archive/` holds closed items.
+
+## People
+
+One plain file per person in `people/`, named as the user names them (`people/Dana Lee.md`). Use that exact name everywhere (`waiting_on: Dana Lee`, notes, decisions), so one search finds every item that involves them.
+
+```markdown
+# Dana Lee
+Who: the user's sister-in-law, in Denver.
+Reach: text; slow on email.
+Decides: holiday plans for her side of the family.
+Prefers: plans settled a month ahead.
+
+## Notes
+- 2026-12-10: started a new job at the hospital.
+```
+
+- Read a person's file before you draft a message to them, plan something with them, hand them a task or record a decision they take part in.
+- When the user mentions a durable fact about someone (who they are to the user, a preference, a life event, what they decide), add it: change the top lines, or add a dated line under Notes. This is routine; commit it. Ask first before you record something sensitive about them (health, money, a conflict).
+- `Decides:` is standing authority: what the person decides or must approve. One decision names its own deciders (see `/docket-decide`).
+- Keeping in touch is a repeating action ("Call Sam.md", `repeat: every 3 weeks from completion`), not a field.
 
 Frontmatter fields: `kind`, `id` (docket assigns it), `tags` (a list; quote `@` tags: `["@calls"]`), `state` (`active` default, `someday`), `start`, `deadline`, `revisit` (decisions), `waiting_on`, `repeat` (`every 2 weeks from completion`). Dates are `YYYY-MM-DD`; `docket today` prints today's date and weekday, so compute dates from it, not from memory.
 

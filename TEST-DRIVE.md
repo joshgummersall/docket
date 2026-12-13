@@ -36,7 +36,7 @@ docket today
 
 ## 3. The Claude loop (8 min)
 
-`init` already wrote the skills into `.claude/skills/`. Run `docket start` **in `/tmp/docket-try`**: it opens the main thread, `docket-try-main` (the `name` in `.docket/config.toml`). `docket start --resume` returns to it. The space's `CLAUDE.md` tells Claude its role.
+`init` already wrote the skills into `.claude/skills/`. Run `docket start` **in `/tmp/docket-try`**: it opens the main thread, `docket-try-main` (the `name` in `.docket/config.toml`). `docket start --resume` returns to it. The space's `AGENTS.md` (which `CLAUDE.md` imports) tells Claude its role.
 
 1. Tell Claude a few things on your mind. It files each one where it belongs and commits.
 2. Drop a file in `inbox/` (a PDF, a note), then `/docket-clarify`.

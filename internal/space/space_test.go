@@ -80,14 +80,17 @@ func home(t *testing.T) string {
 
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
-	for _, f := range []string{".docket/config.toml", ".gitignore", "CLAUDE.md", "inbox/.gitkeep", "_archive/.gitkeep",
+	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", "CLAUDE.md", "local.md", "inbox/.gitkeep", "_archive/.gitkeep",
 		".claude/skills/docket/SKILL.md", ".claude/skills/docket-clarify/SKILL.md", ".claude/skills/docket-review/SKILL.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
 		}
 	}
-	if !strings.Contains(read(t, root, "CLAUDE.md"), "chief of staff") {
-		t.Error("CLAUDE.md does not state the role")
+	if !strings.Contains(read(t, root, "AGENTS.md"), "chief of staff") {
+		t.Error("AGENTS.md does not state the role")
+	}
+	if !strings.Contains(read(t, root, "CLAUDE.md"), "\n@AGENTS.md\n\n@local.md\n") {
+		t.Error("CLAUDE.md does not import AGENTS.md and local.md")
 	}
 	if !strings.Contains(read(t, root, ".gitignore"), "*.pdf") {
 		t.Error(".gitignore does not ignore PDFs")
