@@ -1,18 +1,20 @@
 ---
 name: capture
-description: Add something to the docket inbox, with where it came from.
+description: File something the user wants to remember or do straight into the docket space.
 argument-hint: <what to capture>
 disable-model-invocation: true
 ---
 
 Load the `docket` skill first.
 
-Capture the argument as written, without clarifying it:
+Capture each distinct thing in the argument (or, with no argument, what the conversation just surfaced: a follow-up, a promise, an idea) as a file in the place it belongs:
 
-```sh
-docket capture '<text>' --actor claude --via claude --note '<one line: what the user is doing in this session>'
-```
+- Something to do: an action file, titled as the next physical step, in its project's folder. More than one step: a project folder with `project.md` and its first action.
+- Something to know: a Note in the project, area or resource it concerns.
+- A choice already made: use `/docket:decide`.
 
-With no argument, capture the thing the conversation just surfaced (a follow-up, a promise, an idea). Several things: one capture each. Use `--kind note` for information and `--kind decision` for a choice already made; the default kind is action.
+Decide the title, place, tags and dates on the spot. Ask only when you cannot tell where it goes or what the user meant; one question at a time. A deadline the user did not state is a question. With no time to decide, write it as a plain file in `inbox/`.
 
-Reply with the captured IDs and titles, in one line each. Done when every distinct thing is in the inbox.
+Then `docket commit "capture: <what, and where it came from: repo, branch, what the user was doing>" --actor claude`.
+
+Reply with one line per item: `[id] title · where`. Done when every distinct thing is filed and committed.

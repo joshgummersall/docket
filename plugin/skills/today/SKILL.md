@@ -5,14 +5,10 @@ argument-hint: [time, energy or place constraints]
 disable-model-invocation: true
 ---
 
-Load the `docket` skill first. Run `docket today`, `docket anytime` and `docket waiting`.
+Load the `docket` skill first. Run `docket today` and `docket upcoming`.
 
-Today already holds deadlines in the next few days and actions whose start date has arrived. Pick three to five more from Anytime that fit the day: the user's stated time, energy and place (from the argument or the conversation), deadlines coming up (`docket upcoming`), and projects with only one next action. Estimate each action's time and energy from its text.
+Today's list already holds deadlines in the next few days, actions whose start date has arrived and decisions to revisit. Pick three to five more from its Anytime section that fit the day: the user's stated time, energy and place (from the argument or the conversation), deadlines coming up, and projects with only one next action. Estimate each action's time and energy from its text.
 
-Propose the picks, one line each with a reason ("unblocks Kitchen repair, 10 minutes"). On approval, set each pick's start date to today in one batch:
+Propose the picks, one line each with a reason ("unblocks Kitchen repair, 10 minutes"). On approval, set each pick's `start:` to today and `docket commit "plan today" --actor claude`.
 
-```json
-{"reason": "plan today", "changes": [{"op": "update", "item": "k3f9", "set": {"start_date": "<today YYYY-MM-DD>"}}]}
-```
-
-Items left undone stay in Today; that is how they come back tomorrow. Done when the picks are applied and `docket today` shows them.
+Items left undone stay in Today; that is how they come back tomorrow. Done when the picks are committed and `docket today` shows them.

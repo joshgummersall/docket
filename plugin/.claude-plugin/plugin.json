@@ -1,5 +1,5 @@
 {
   "name": "docket",
-  "description": "Capture, clarify, review and plan the day with the docket CLI.",
-  "version": "0.1.0"
+  "description": "Run a docket space (markdown in git) as a chief of staff: capture, clarify, review and plan the day.",
+  "version": "0.2.0"
 }

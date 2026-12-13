@@ -1,42 +1,55 @@
 ---
 name: docket
-description: Docket, the user's GTD + PARA system of tasks, projects, waiting-fors, notes and decisions. Use to capture something the user wants to remember or do, to answer questions about their commitments or past decisions, and before changing any docket item.
+description: Docket, the user's GTD + PARA space of areas, projects, actions, decisions and notes, kept as markdown files in git. Use to capture something the user wants to remember or do, to answer questions about their commitments or past decisions, and before changing any file in a docket space.
 ---
 
-Docket is a CLI (`docket`, or `dk`) over a SQLite database. Every change is an event with an actor, a reason and a batch. `docket <command> --help` documents each command; `docket --help` lists them. Vocabulary: items have stable short IDs (`[k3f9]`); kinds are area, project, resource (containers) and action, note, decision (leaves); actions sit in a bucket (inbox, active, someday) and a state (open, done, canceled). A decision's start date is its revisit date.
+A docket space is a git folder of markdown files, marked by `.docket/`. You act as the user's chief of staff in it: you create, edit and move the files yourself; the `docket` CLI (or `dk`) keeps the rules, the dates and the checks. The space's own `CLAUDE.md` may add to these rules; read it. `docket --help` lists every frontmatter field.
+
+Commands find the space by walking up from the working directory; from elsewhere, pass `-C <space>`. With no space, ask the user where it is; never create one unasked.
+
+## Layout
+
+- An **area** is a folder with `area.md` (`kind: area`); a **project** is a folder with `project.md` (`kind: project`), usually inside an area.
+- One **action** per file, in its project's folder (or its area's, if it belongs to no project). The file name is the title: a concrete next physical step, as a verb ("Call Ace Plumbing about the leak.md").
+- A **decision** is a file with `kind: decision` and `## Context`, `## Options`, `## Why`, `## Revisit when` sections.
+- **Notes** are plain markdown; **reference files** (PDFs, scans, screenshots) sit beside the items they concern. git ignores binaries; iCloud backs them up.
+- **Context files**: `people/<name>.md` for people the user deals with, `about-me.md` for how the user works. Read them when they bear on the task; add durable facts you learn.
+- `inbox/` is for files dropped from outside. `_archive/` holds closed items.
+
+Frontmatter fields: `kind`, `id` (docket assigns it), `tags` (a list; quote `@` tags: `["@calls"]`), `state` (`active` default, `someday`), `start`, `deadline`, `revisit` (decisions), `waiting_on`, `repeat` (`every 2 weeks from completion`). Dates are `YYYY-MM-DD`; `docket today` prints today's date and weekday, so compute dates from it, not from memory.
+
+Link items as `[k3f9]` (the ID). A bracketed word that is not a link goes in backticks.
+
+## Changing things
+
+1. Edit, create, rename or move the files.
+2. Run `docket commit "<reason>" --actor claude`. The reason is the history: say why, in the user's words when they gave one. If commit lists problems, fix the files and run it again.
+
+State changes go through commands, which archive, repeat and count, then commit: `docket done <id|path>... --actor claude`, `docket cancel ...`, `docket defer <id|path> <date> --actor claude` (`fri`, `+2w`, `2027-01-10`). Never set `state: done` by hand.
+
+Tell the user the commit hash after a change. Undo is `git revert <hash>`; history is `git log -- <path>`.
 
 ## Authority
 
-Pass `--actor claude` on every command you run, and `--reason` with the why in a few words (quote the user's words when they gave a reason).
+Do directly, without asking: filing, titles, tags, dates the user stated, notes, links, marking done what the user said is done, deferring what the user asked to defer.
 
-Write directly, without asking:
-- `docket capture '<text>' --actor claude --via claude --note '<what the user was doing>'`
-- notes you write: `docket new note ...`
-- links other than supersedes: `docket link <a> relates_to|blocked_by <b>`
+Ask first, one question per message: dropping or canceling a commitment, setting a deadline the user did not state, creating an area, deleting files. Before asking, gather what bears on it (the item's file, its project folder, linked items, `git log` on the file, the person's file) and show the few facts that matter, with your recommendation.
 
-Everything else is a **proposal**: changing a bucket, state, date, parent, title or body; creating a project, area, resource or decision; superseding. Show the proposal as a short list (one line per change, item IDs and titles included), wait for the user's yes, then write it as one batch with `docket apply - --actor claude` (format: `docket apply --help`). The user's own direct instruction ("mark k3f9 done", "defer that to Friday") is approval: run the matching command (`done`, `defer`, `set`, ...) with `--actor claude`.
-
-Every write prints `(batch xxxxxx: docket undo xxxxxx)`. Tell the user the batch ID after a write.
-
-docket refuses likely mistakes: text that looks like a secret, closing a project or area that still holds open items, and an undo that would overwrite later changes. Show the user docket's message and the choice it offers; add `--force` only when the user chooses it.
-
-## Asking the user
-
-Ask **one question** per message. Before asking about an item, run `docket context <id>` and show the user the few facts from it that bear on the question (deadline, what it is waiting on, a related decision, what they said last time), then give your recommendation. Record their answer as the `reason` on the change it leads to, so the next context bundle carries it.
+docket refuses likely mistakes: a secret in added text, closing a project that holds open items. Show the user the message; pass `--force` only when the user chooses it.
 
 ## Answering questions
 
-- "What's on my plate / what should I do": `docket today`, then `docket anytime [@tag]`. Filter or rank by what the user says (time, energy, place); estimate time and energy from the action text.
-- "What did I decide / what do I know about X": `docket search X` (try two or three phrasings: synonyms, the person, the place), then `docket show <id>`.
-- "Find my W-2 / the vet records": `docket search` matches the Descriptions of files that items refer to, and lists **Unfiled files**: Spotlight matches under `file_search_dirs` that no item names yet. To answer from a file, read it at the path in the item's body. Offer to file an unfiled file: capture it with its path as the body (`` printf '%s\nFile: `%s`\n' '<file name>' '<path>' | docket capture - --actor claude --via claude --note '<what the user asked>' ``), then clarify it.
-- Waiting-fors and blocked items: `docket waiting`. History of a change: `docket log <id>` or `docket log --by claude`.
+- "What should I do": `docket today` (Anytime is its last section), filtered by the user's time, energy and place; `docket upcoming` for what's coming.
+- "What am I waiting on": `docket waiting`.
+- "What did I decide / what do I know about X": search the space with your own tools (Grep, Glob), across `_archive/` too; read the matching files. `git log -S '<text>'` finds when something changed.
+- "Find my W-2": search for the Note that describes it; `mdfind -onlyin <space> '<words>'` finds text inside PDFs.
 
-Cite items by ID and title, as `[k3f9] Call Ace Plumbing`.
+Cite items as `[k3f9] Call Ace Plumbing`.
 
-## Files
+## Files the user keeps
 
-docket does not store files. An item refers to one by absolute path in backticks in its body, and a **Description** beside it says what the file is so search finds it (ADR 0009). When you write a Description, read the file first and never copy its identifiers (SSNs, account or policy numbers); say where they are instead. A Description on an existing item is a body change, so it is a proposal.
+When you file a scan or PDF, read it (you read PDFs and images directly) and write a Note beside it: what the file is, its date, who it involves and the facts someone would search for. Never copy identifiers (SSNs, account, policy or tax ID numbers, card numbers); say where they are ("SSN on page 1").
 
 ## Secrets
 
-Store where a secret lives ("Wi-Fi password: in 1Password, Home Network"), never the secret itself. docket refuses text that looks like a credential.
+Write where a secret lives ("Wi-Fi password: in 1Password, Home Network"), never the secret.

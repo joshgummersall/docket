@@ -1,16 +1,20 @@
 ---
 name: decide
-description: Record a decision from this conversation in docket, superseding any earlier one.
+description: Record a decision from this conversation in the docket space.
 argument-hint: [the decision]
 disable-model-invocation: true
 ---
 
 Load the `docket` skill first.
 
-1. **Find what it touches.** Run `docket search` with two or three phrasings of the decision's subject, and `docket projects`. Note the project or area it belongs under, and any earlier decision on the same question.
-2. **Draft it** from the conversation, in the user's words where possible:
+1. **Find what it touches.** Search the space (Grep, two or three phrasings of the subject) for the project or area it belongs in and any earlier decision on the same question.
+2. **Draft it** from the conversation, in the user's words where possible. The file name is the choice itself ("Use Ace Plumbing, not Smith.md"):
 
    ```markdown
+   ---
+   kind: decision
+   revisit: 2027-06-01
+   ---
    ## Context
    <the situation and the question>
    ## Options
@@ -21,18 +25,8 @@ Load the `docket` skill first.
    <the condition or date that should reopen it>
    ```
 
-   The title is the choice itself ("Use Ace Plumbing, not Smith"). "Revisit when" with a date becomes the decision's start date; a condition stays in the body only.
-3. **Propose** the draft, its parent, the revisit date, and whether it supersedes an earlier decision (show that one's title and date). Ask one question: approve or change.
-4. **Apply** on approval, as one batch:
+   Set `revisit:` only for a date; a condition stays in the body. Link the actions it drives and, if it replaces one, the earlier decision: "Replaces [k3f9]".
+3. **Show** the draft, where it goes, and the earlier decision it replaces (its title and date). Ask one question: approve or change.
+4. **Write** it on approval and `docket commit "record decision: <title>" --actor claude`. If it replaces an earlier decision, then `docket cancel <old id> --actor claude --reason "replaced by <new title>"`.
 
-   ```json
-   {"reason": "record decision", "changes": [
-     {"op": "create", "ref": "$d", "kind": "decision", "bucket": "active", "title": "...", "body": "...",
-      "set": {"parent_id": "<id>", "start_date": "<revisit YYYY-MM-DD>"}},
-     {"op": "link", "from": "$d", "relation": "supersedes", "to": "<old id>"}
-   ]}
-   ```
-
-   Link actions the decision drives with `relates_to`.
-
-Done when the decision shows in `docket show <parent>` and the user has its ID.
+Done when the decision is committed and the user has its ID.
