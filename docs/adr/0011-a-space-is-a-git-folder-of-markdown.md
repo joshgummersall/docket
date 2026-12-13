@@ -4,7 +4,7 @@ Claude drives docket for the user almost entirely; the CLI exists for Claude to 
 
 The space exists so Claude can act as the user's chief of staff. Its structure serves Claude, not human browsing: when a choice trades Claude's effectiveness against how the folder looks to a person, favor Claude.
 
-Supersedes every earlier ADR (0001 to 0009).
+Supersedes every earlier ADR (0001 to 0009). ADR 0012 revises it: two more commands, `start` and `handoff`, and `init --force` to update an existing space's scaffold.
 
 ## A space is a folder
 
@@ -59,13 +59,13 @@ The message is the reason, a blank line, then an `Actor: user` or `Actor: claude
 
 Claude creates, edits, renames and moves files directly, then runs `docket commit "<reason>"`, which assigns missing IDs, validates frontmatter, dates and links, refuses text that looks like a secret, and commits. State changes that carry rules go through commands: `done` and `cancel` (archive the file; a repeating action spawns its next occurrence) and `defer` (counts deferrals for review).
 
-Commands: `init`, `commit`, `today`, `upcoming`, `waiting`, `review`, `done`, `cancel`, `defer`. There are no generated views: queries run on demand.
+Commands: `init`, `commit`, `today`, `upcoming`, `waiting`, `review`, `done`, `cancel`, `defer`, and since ADR 0012 `start` and `handoff`. There are no generated views: queries run on demand.
 
 `today` ends with an Anytime section (active actions with no start date, not waiting), since no other command lists them. `done`, `cancel` and `defer` refuse to run on an invalid space, then commit everything pending, as `commit` does. `cancel` and `done` refuse a project that still holds open items unless `--force`, and refuse areas: an area has no end, so retiring one is moving its folder into `_archive/` by hand.
 
 ## The space's CLAUDE.md
 
-`init` writes a `CLAUDE.md` at the space root: Claude's operating manual, read at the start of every session in the space. It is short and covers the role (chief of staff), the authority rule below, how to file items and use the nine commands, committing with a reason, emptying `inbox/` at session start, and the plain-file context folders Claude reads when relevant: `people/<name>.md` for the people the user deals with and `about-me.md` for how the user works. After `init` it is the user's to edit; `init` never overwrites an existing one.
+`init` writes a `CLAUDE.md` at the space root: Claude's operating manual, read at the start of every session in the space. It is short and covers the role (chief of staff), the authority rule below, how to file items and use the commands, committing with a reason, emptying `inbox/` at session start, and the plain-file context folders Claude reads when relevant: `people/<name>.md` for the people the user deals with and `about-me.md` for how the user works. After `init` it is the user's to edit; `init` never overwrites an existing one (ADR 0012: except `init --force` on an existing space, which rewrites it and keeps the old one in git history).
 
 ## Inbox and capture
 

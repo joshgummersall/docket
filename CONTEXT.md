@@ -118,6 +118,21 @@ A tag starting with `@` (`@calls`, `@errands`) that says where an Action can be 
 The weekly pass over the nine review checks.
 _Avoid_: Retro
 
+## Sessions
+
+**Main thread**:
+The one persistent Claude session that works in a Space for the user, named `<space>-main` and opened by `docket start`. The only session that commits in the Space.
+
+**Handoff**:
+A Waiting for on a named Claude session (`waiting_on: docket-x8w5`), made by `docket handoff`. The Action's body is the Brief.
+_Avoid_: Delegation, subtask
+
+**Brief**:
+A Handoff's body: the goal, context, what is settled and what done looks like, followed by the handoff rules docket appends.
+
+**Report**:
+The `## Report` section a handoff session appends to its Brief: what it did, where the work lives, what is open, and the decisions the user must make.
+
 ## History
 
 **Commit**:
