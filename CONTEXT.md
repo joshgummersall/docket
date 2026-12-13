@@ -42,7 +42,7 @@ _Avoid_: Fact, reference
 A recorded choice with Context, Options, Why and Revisit when.
 
 **Short ID**:
-The shortest unique prefix (4 or more characters) of an Item's ULID, shown in every view.
+A random 4-character code (longer only if 4 gets crowded) assigned at creation and stored, so it never changes. Shown in every view.
 
 **Body**:
 An Item's markdown text. Stored in SQLite; mirrored to a read-only file.

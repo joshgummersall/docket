@@ -1,0 +1,26 @@
+[tools]
+go = "1.26.11"
+
+[tasks.fmt]
+description = "Format Go code"
+run = "gofmt -w ./cmd ./internal"
+
+[tasks.test]
+description = "Run Go tests"
+run = "go test ./..."
+
+[tasks.vet]
+description = "Run go vet"
+run = "go vet ./..."
+
+[tasks.build]
+description = "Build the CLI into bin/"
+run = """
+mkdir -p bin
+go build -ldflags "-X github.com/joshgummersall/docket/internal/cli.version=$(git describe --tags --always --dirty)" -o bin/docket ./cmd/docket
+"""
+
+[tasks.install]
+description = "Build docket and install it to ~/.local/bin"
+depends = ["build"]
+run = "mkdir -p ~/.local/bin && cp bin/docket ~/.local/bin/docket"
