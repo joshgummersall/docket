@@ -63,7 +63,7 @@ func TestCaptureWritesItemAndEvent(t *testing.T) {
 	if err := json.Unmarshal(e.Payload, &p); err != nil {
 		t.Fatal(err)
 	}
-	if p.Title != "Call plumber" || p.Source.Branch != "main" || p.ShortID != it.ShortID {
+	if p.Item.Title != "Call plumber" || p.Source == nil || p.Source.Branch != "main" || p.Item.ShortID != it.ShortID {
 		t.Errorf("payload = %+v", p)
 	}
 }

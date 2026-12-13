@@ -2,7 +2,6 @@ package store
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -26,29 +25,87 @@ const (
 	ActorSystem = "system"
 )
 
+// Buckets and states.
+const (
+	BucketInbox   = "inbox"
+	BucketActive  = "active"
+	BucketSomeday = "someday"
+
+	StateOpen     = "open"
+	StateDone     = "done"
+	StateCanceled = "canceled"
+	StateArchived = "archived"
+)
+
 var kinds = map[string]bool{
 	KindArea: true, KindProject: true, KindResource: true,
 	KindAction: true, KindNote: true, KindDecision: true,
 }
 
-// leafKinds can be captured. Containers come from clarifying.
-var leafKinds = map[string]bool{KindAction: true, KindNote: true, KindDecision: true}
+// IsContainer reports whether kind holds other items.
+func IsContainer(kind string) bool {
+	return kind == KindArea || kind == KindProject || kind == KindResource
+}
 
 var actors = map[string]bool{ActorUser: true, ActorClaude: true, ActorSystem: true}
 
-// Item is one row of items, with its tags.
+// Item is one row of items, with its tags. Empty strings mean unset.
+// Dates are YYYY-MM-DD; CompletedAt is RFC 3339.
 type Item struct {
-	ID        string    `json:"id"`
-	ShortID   string    `json:"short_id"`
-	Kind      string    `json:"kind"`
-	Title     string    `json:"title"`
-	Body      string    `json:"body,omitempty"`
-	ParentID  string    `json:"parent_id,omitempty"`
-	Bucket    string    `json:"bucket"`
-	State     string    `json:"state"`
-	Tags      []string  `json:"tags,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID           string    `json:"id"`
+	ShortID      string    `json:"short_id"`
+	Kind         string    `json:"kind"`
+	Title        string    `json:"title"`
+	Body         string    `json:"body,omitempty"`
+	ParentID     string    `json:"parent_id,omitempty"`
+	Bucket       string    `json:"bucket"`
+	State        string    `json:"state"`
+	StartDate    string    `json:"start_date,omitempty"`
+	Deadline     string    `json:"deadline,omitempty"`
+	WaitingOn    string    `json:"waiting_on,omitempty"`
+	WaitingSince string    `json:"waiting_since,omitempty"`
+	Heading      string    `json:"heading,omitempty"`
+	RepeatRule   string    `json:"repeat_rule,omitempty"`
+	CompletedAt  string    `json:"completed_at,omitempty"`
+	Tags         []string  `json:"tags,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// Fields a patch may set, by column name.
+var settable = []string{
+	"title", "body", "parent_id", "bucket", "state", "start_date", "deadline",
+	"waiting_on", "waiting_since", "heading", "repeat_rule", "completed_at",
+}
+
+func (it *Item) field(name string) *string {
+	switch name {
+	case "title":
+		return &it.Title
+	case "body":
+		return &it.Body
+	case "parent_id":
+		return &it.ParentID
+	case "bucket":
+		return &it.Bucket
+	case "state":
+		return &it.State
+	case "start_date":
+		return &it.StartDate
+	case "deadline":
+		return &it.Deadline
+	case "waiting_on":
+		return &it.WaitingOn
+	case "waiting_since":
+		return &it.WaitingSince
+	case "heading":
+		return &it.Heading
+	case "repeat_rule":
+		return &it.RepeatRule
+	case "completed_at":
+		return &it.CompletedAt
+	}
+	return nil
 }
 
 // Source records where a capture came from.
@@ -58,10 +115,15 @@ type Source struct {
 	Repo   string `json:"repo,omitempty"`
 	Branch string `json:"branch,omitempty"`
 	URL    string `json:"url,omitempty"`
-	Note   string `json:"note,omitempty"` // free text, such as what the user was doing
+	File   string `json:"file,omitempty"` // drop file name
+	Note   string `json:"note,omitempty"` // what the user was doing
 }
 
-// Meta is who made a change, when, and why.
+// IsZero reports whether no field is set.
+func (s Source) IsZero() bool { return s == Source{} }
+
+// Meta is who made a change, when, and why. Batch groups the events of one
+// command or one applied proposal; the store assigns one when empty.
 type Meta struct {
 	Actor  string
 	Reason string
@@ -79,223 +141,14 @@ func (m Meta) validate() error {
 	return nil
 }
 
-// Capture is the input for a new inbox item.
-type Capture struct {
-	Kind   string
-	Title  string
-	Body   string
-	Tags   []string
-	Source Source
-}
+func (m Meta) today() string { return m.Now.Local().Format(DateLayout) }
 
-// createPayload is the item.create event body.
-type createPayload struct {
-	ShortID string   `json:"short_id"`
-	Kind    string   `json:"kind"`
-	Title   string   `json:"title"`
-	Body    string   `json:"body,omitempty"`
-	Bucket  string   `json:"bucket"`
-	State   string   `json:"state"`
-	Tags    []string `json:"tags,omitempty"`
-	Source  Source   `json:"source"`
-}
+// DateLayout is how dates are stored.
+const DateLayout = "2006-01-02"
 
-// CaptureItem adds an item to the inbox and records an item.create event.
-func (s *Store) CaptureItem(c Capture, m Meta) (Item, error) {
-	if err := m.validate(); err != nil {
-		return Item{}, err
-	}
-	if c.Kind == "" {
-		c.Kind = KindAction
-	}
-	if !kinds[c.Kind] {
-		return Item{}, invalid(fmt.Sprintf("unknown kind %q", c.Kind))
-	}
-	if !leafKinds[c.Kind] {
-		return Item{}, invalid(fmt.Sprintf("cannot capture a %s: capture an action, note or decision; clarify makes containers", c.Kind))
-	}
-	c.Title = strings.TrimSpace(c.Title)
-	if c.Title == "" {
-		return Item{}, invalid("title is empty")
-	}
-	tags, err := normalizeTags(c.Tags)
-	if err != nil {
-		return Item{}, err
-	}
-
-	it := Item{
-		ID:        newULID(m.Now),
-		Kind:      c.Kind,
-		Title:     c.Title,
-		Body:      c.Body,
-		Bucket:    "inbox",
-		State:     "open",
-		Tags:      tags,
-		CreatedAt: m.Now.UTC().Truncate(time.Second),
-		UpdatedAt: m.Now.UTC().Truncate(time.Second),
-	}
-	err = s.inTx(func(tx *sql.Tx) error {
-		short, err := uniqueShortID(tx)
-		if err != nil {
-			return err
-		}
-		it.ShortID = short
-		ts := formatTime(m.Now)
-		if _, err := tx.Exec(`INSERT INTO items (id, short_id, kind, title, body, bucket, state, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			it.ID, it.ShortID, it.Kind, it.Title, it.Body, it.Bucket, it.State, ts, ts); err != nil {
-			return fmt.Errorf("insert item: %w", err)
-		}
-		for _, t := range tags {
-			if _, err := tx.Exec(`INSERT INTO item_tags (item_id, tag) VALUES (?, ?)`, it.ID, t); err != nil {
-				return fmt.Errorf("insert tag: %w", err)
-			}
-		}
-		return appendEvent(tx, m, "item.create", it.ID, createPayload{
-			ShortID: it.ShortID, Kind: it.Kind, Title: it.Title, Body: it.Body,
-			Bucket: it.Bucket, State: it.State, Tags: tags, Source: c.Source,
-		})
-	})
-	if err != nil {
-		return Item{}, err
-	}
-	return it, nil
-}
-
-// uniqueShortID draws short IDs until one is free, growing the length if
-// the space gets crowded. At 4 characters there are about a million.
-func uniqueShortID(tx *sql.Tx) (string, error) {
-	for n := 4; n <= 8; n++ {
-		for try := 0; try < 8; try++ {
-			id := newShortID(n)
-			var exists int
-			err := tx.QueryRow(`SELECT 1 FROM items WHERE short_id = ?`, id).Scan(&exists)
-			if errors.Is(err, sql.ErrNoRows) {
-				return id, nil
-			}
-			if err != nil {
-				return "", err
-			}
-		}
-	}
-	return "", errors.New("could not find a free short id")
-}
-
-func normalizeTags(tags []string) ([]string, error) {
-	seen := map[string]bool{}
-	var out []string
-	for _, t := range tags {
-		t = strings.ToLower(strings.TrimSpace(t))
-		if t == "" {
-			continue
-		}
-		if strings.ContainsAny(t, " \t\n,") {
-			return nil, invalid(fmt.Sprintf("tag %q has spaces or commas", t))
-		}
-		if !seen[t] {
-			seen[t] = true
-			out = append(out, t)
-		}
-	}
-	return out, nil
-}
-
-// Event is one row of the history.
-type Event struct {
-	Seq     int64           `json:"seq"`
-	ID      string          `json:"id"`
-	TS      time.Time       `json:"ts"`
-	Type    string          `json:"type"`
-	ItemID  string          `json:"item_id"`
-	Actor   string          `json:"actor"`
-	Reason  string          `json:"reason,omitempty"`
-	Batch   string          `json:"batch,omitempty"`
-	Payload json.RawMessage `json:"payload"`
-}
-
-func appendEvent(tx *sql.Tx, m Meta, typ, itemID string, payload any) error {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(`INSERT INTO events (id, ts, type, item_id, actor, reason, batch_id, payload)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		newULID(m.Now), formatTime(m.Now), typ, itemID, m.Actor, m.Reason, nullString(m.Batch), string(body))
-	if err != nil {
-		return fmt.Errorf("append event: %w", err)
-	}
-	return nil
-}
-
-// Events returns an item's history, oldest first.
-func (s *Store) Events(itemID string) ([]Event, error) {
-	rows, err := s.db.Query(`SELECT seq, id, ts, type, item_id, actor, reason, batch_id, payload
-		FROM events WHERE item_id = ? ORDER BY seq`, itemID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Event
-	for rows.Next() {
-		var e Event
-		var ts string
-		var batch sql.NullString
-		var payload string
-		if err := rows.Scan(&e.Seq, &e.ID, &ts, &e.Type, &e.ItemID, &e.Actor, &e.Reason, &batch, &payload); err != nil {
-			return nil, err
-		}
-		if e.TS, err = time.Parse(time.RFC3339, ts); err != nil {
-			return nil, err
-		}
-		e.Batch = batch.String
-		e.Payload = json.RawMessage(payload)
-		out = append(out, e)
-	}
-	return out, rows.Err()
-}
-
-const itemColumns = `id, short_id, kind, title, body, COALESCE(parent_id, ''), bucket, state, created_at, updated_at`
-
-// Get finds an item by short ID or full ID, ignoring case.
-func (s *Store) Get(ref string) (Item, error) {
-	ref = strings.ToLower(strings.TrimSpace(ref))
-	row := s.db.QueryRow(`SELECT `+itemColumns+` FROM items WHERE short_id = ? OR lower(id) = ?`, ref, ref)
-	it, err := scanItem(row)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Item{}, fmt.Errorf("item %q: %w", ref, ErrNotFound)
-	}
-	if err != nil {
-		return Item{}, err
-	}
-	return it, s.loadTags(&it)
-}
-
-// Inbox lists open inbox items, oldest first.
-func (s *Store) Inbox() ([]Item, error) {
-	rows, err := s.db.Query(`SELECT ` + itemColumns + ` FROM items
-		WHERE bucket = 'inbox' AND state = 'open' ORDER BY created_at, rowid`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Item
-	for rows.Next() {
-		it, err := scanItem(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, it)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	for i := range out {
-		if err := s.loadTags(&out[i]); err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
-}
+const itemColumns = `id, short_id, kind, title, body, COALESCE(parent_id, ''), bucket, state,
+	COALESCE(start_date, ''), COALESCE(deadline, ''), COALESCE(waiting_on, ''), COALESCE(waiting_since, ''),
+	COALESCE(heading, ''), COALESCE(repeat_rule, ''), COALESCE(completed_at, ''), created_at, updated_at`
 
 type scanner interface{ Scan(...any) error }
 
@@ -303,7 +156,8 @@ func scanItem(r scanner) (Item, error) {
 	var it Item
 	var created, updated string
 	if err := r.Scan(&it.ID, &it.ShortID, &it.Kind, &it.Title, &it.Body, &it.ParentID,
-		&it.Bucket, &it.State, &created, &updated); err != nil {
+		&it.Bucket, &it.State, &it.StartDate, &it.Deadline, &it.WaitingOn, &it.WaitingSince,
+		&it.Heading, &it.RepeatRule, &it.CompletedAt, &created, &updated); err != nil {
 		return Item{}, err
 	}
 	var err error
@@ -316,32 +170,202 @@ func scanItem(r scanner) (Item, error) {
 	return it, nil
 }
 
-func (s *Store) loadTags(it *Item) error {
-	rows, err := s.db.Query(`SELECT tag FROM item_tags WHERE item_id = ? ORDER BY tag`, it.ID)
+type querier interface {
+	QueryRow(string, ...any) *sql.Row
+	Query(string, ...any) (*sql.Rows, error)
+}
+
+// getItem finds an item by short ID or full ID, ignoring case.
+func getItem(q querier, ref string) (Item, error) {
+	ref = strings.ToLower(strings.TrimSpace(strings.Trim(ref, "[]")))
+	row := q.QueryRow(`SELECT `+itemColumns+` FROM items WHERE short_id = ? OR lower(id) = ?`, ref, ref)
+	it, err := scanItem(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Item{}, fmt.Errorf("no item %q: %w", ref, ErrNotFound)
+	}
 	if err != nil {
-		return err
+		return Item{}, err
+	}
+	it.Tags, err = loadTags(q, it.ID)
+	return it, err
+}
+
+// Get finds an item by short ID or full ID, ignoring case and brackets.
+func (s *Store) Get(ref string) (Item, error) {
+	return getItem(s.db, ref)
+}
+
+func loadTags(q querier, id string) ([]string, error) {
+	rows, err := q.Query(`SELECT tag FROM item_tags WHERE item_id = ? ORDER BY tag`, id)
+	if err != nil {
+		return nil, err
 	}
 	defer rows.Close()
+	var out []string
 	for rows.Next() {
 		var t string
 		if err := rows.Scan(&t); err != nil {
-			return err
+			return nil, err
 		}
-		it.Tags = append(it.Tags, t)
+		out = append(out, t)
 	}
-	return rows.Err()
+	return out, rows.Err()
 }
 
-func (s *Store) inTx(fn func(*sql.Tx) error) error {
-	tx, err := s.db.Begin()
+// All returns every item with its tags, in creation order. Views and the
+// review work over this in memory: a personal system holds thousands of
+// items, not millions.
+func (s *Store) All() ([]Item, error) {
+	rows, err := s.db.Query(`SELECT ` + itemColumns + ` FROM items ORDER BY created_at, rowid`)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := fn(tx); err != nil {
-		tx.Rollback()
-		return err
+	var out []Item
+	idx := map[string]int{}
+	for rows.Next() {
+		it, err := scanItem(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+		idx[it.ID] = len(out)
+		out = append(out, it)
 	}
-	return tx.Commit()
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	trows, err := s.db.Query(`SELECT item_id, tag FROM item_tags ORDER BY tag`)
+	if err != nil {
+		return nil, err
+	}
+	defer trows.Close()
+	for trows.Next() {
+		var id, tag string
+		if err := trows.Scan(&id, &tag); err != nil {
+			return nil, err
+		}
+		if i, ok := idx[id]; ok {
+			out[i].Tags = append(out[i].Tags, tag)
+		}
+	}
+	return out, trows.Err()
+}
+
+// Inbox lists open inbox items, oldest first.
+func (s *Store) Inbox() ([]Item, error) {
+	all, err := s.All()
+	if err != nil {
+		return nil, err
+	}
+	var out []Item
+	for _, it := range all {
+		if it.Bucket == BucketInbox && it.State == StateOpen {
+			out = append(out, it)
+		}
+	}
+	return out, nil
+}
+
+// Link is a typed edge between two items.
+type Link struct {
+	FromID   string `json:"from_id"`
+	Relation string `json:"relation"`
+	ToID     string `json:"to_id"`
+}
+
+var relations = map[string]bool{"supersedes": true, "blocked_by": true, "relates_to": true}
+
+// Links returns every link.
+func (s *Store) Links() ([]Link, error) {
+	rows, err := s.db.Query(`SELECT from_id, relation, to_id FROM links ORDER BY created_at`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Link
+	for rows.Next() {
+		var l Link
+		if err := rows.Scan(&l.FromID, &l.Relation, &l.ToID); err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+// Search finds items whose title or body match every word of q, best
+// first. With any set, it matches items with any of the words instead.
+func (s *Store) Search(q string, any bool, limit int) ([]Item, error) {
+	terms := ftsTerms(q)
+	if len(terms) == 0 {
+		return nil, nil
+	}
+	sep := " "
+	if any {
+		sep = " OR "
+	}
+	rows, err := s.db.Query(`SELECT `+prefixed("i.", itemColumns)+` FROM items_fts f JOIN items i ON i.rowid = f.rowid
+		WHERE items_fts MATCH ? ORDER BY rank LIMIT ?`, strings.Join(terms, sep), limit)
+	if err != nil {
+		return nil, err
+	}
+	var out []Item
+	for rows.Next() {
+		it, err := scanItem(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+		out = append(out, it)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if out[i].Tags, err = loadTags(s.db, out[i].ID); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// ftsTerms quotes each word so FTS5 never reads user text as syntax. A
+// trailing * on a word keeps its prefix match.
+func ftsTerms(q string) []string {
+	var out []string
+	for _, w := range strings.Fields(q) {
+		star := strings.HasSuffix(w, "*")
+		w = strings.Trim(w, `*"'.,;:!?()[]{}`)
+		if w == "" {
+			continue
+		}
+		t := `"` + strings.ReplaceAll(w, `"`, `""`) + `"`
+		if star {
+			t += "*"
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// prefixed qualifies each column of a comma-separated list, including
+// those wrapped in COALESCE(col, '').
+func prefixed(p, cols string) string {
+	parts := strings.Split(cols, ",")
+	for i, c := range parts {
+		c = strings.TrimSpace(c)
+		switch {
+		case strings.HasPrefix(c, "COALESCE("):
+			parts[i] = "COALESCE(" + p + strings.TrimPrefix(c, "COALESCE(")
+		case c == "''" || c == "'')":
+			parts[i] = c
+		default:
+			parts[i] = p + c
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 // Times are stored as RFC 3339 in UTC so they sort as text.
