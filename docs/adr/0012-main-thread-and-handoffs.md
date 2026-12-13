@@ -60,4 +60,4 @@ ADR 0011 had `init` never overwrite an existing `CLAUDE.md`, so existing spaces 
 
 ## Revision: start opens with a briefing (2026-12-13)
 
-The first prompt no longer has the main thread file the inbox and summarize reports. It reads `AGENTS.md` and `local.md` and gives the briefing the manual describes: reports ready, what is due in the next three days, and the inbox listed with proposed places, filed only when the user says so. Then it waits. The user wanted "first, just a summary of what needs my attention"; the briefing lives in the manual, so `init --force` updates it and `start --resume` gives the same one.
+The first prompt no longer has the main thread file the inbox and summarize reports. It reads `AGENTS.md` and `local.md` and gives the briefing the manual describes: reports ready, what is due in the next three days, the inbox listed with proposed places (filed only when the user says so), and an executive summary of one line per area. Then it waits. The user wanted "first, just a summary of what needs my attention"; the briefing lives in the manual, so `init --force` updates it and `start --resume` gives the same one.
