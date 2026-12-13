@@ -14,7 +14,7 @@ docket init ~/docket        # creates a space; it may live in iCloud Drive
 cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 ```
 
-`init` writes the Claude skills into the space's `.claude/skills/`. After installing a new docket, run `docket init . --force` in each space to refresh its skills, `AGENTS.md` and `CLAUDE.md` (the old versions stay in git). Put your own rules for a space in `local.md`, which it keeps.
+`init` writes the Claude skills into the space's `.claude/skills/`. After installing a new docket, run `docket init . --force` in each space to refresh its skills and `AGENTS.md` (the old versions stay in git). Put your own rules for a space in `local.md`, which it keeps.
 
 ## A space
 
@@ -23,8 +23,7 @@ cd ~/docket && docket start # starts the space's main Claude thread, docket-main
   .docket/config.toml        marks the space; its name (for Claude sessions) and review settings
   .gitignore                 git keeps text; PDFs and images stay out
   AGENTS.md                  the agent's operating manual; init --force rewrites it
-  CLAUDE.md                  imports AGENTS.md and local.md for Claude Code; init --force rewrites it
-  local.md                   this space's own rules; init never rewrites it
+  local.md                   this space's own rules, imported by AGENTS.md; init never rewrites it
   .claude/skills/docket*/    the docket skills; init --force refreshes them
   inbox/                     anything may drop files here; Claude files them
   _archive/                  closed projects
@@ -44,7 +43,7 @@ Commands find the space by walking up to `.docket/`, as git finds `.git`, or fro
 
 | Command | Does |
 |---|---|
-| `init <dir>` | Creates a space; `--force` on an existing one updates `AGENTS.md`, `CLAUDE.md` and the scaffold to the current template |
+| `init <dir>` | Creates a space; `--force` on an existing one updates `AGENTS.md` and the scaffold to the current template |
 | `commit "<reason>"` | Validates the space, assigns IDs, refuses secrets, commits everything |
 | `today` | Deadlines near, started actions, decisions to revisit, then Anytime |
 | `upcoming` | Future dates, by date |

@@ -78,7 +78,7 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 2. Run ` + "`docket waiting`" + ` and read each handoff's file; a ` + "`## Report`" + ` section means its work is back (see Handoffs).
 3. Run ` + "`docket today`" + ` when the user asks what to do, and ` + "`docket review`" + ` for the weekly review.
 
-The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/docket-capture`, `/docket-clarify`, `/docket-decide`, `/docket-review`, `/docket-today`" + `. ` + "`docket init . --force`" + ` refreshes them, this file and ` + "`CLAUDE.md`" + `.
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/docket-capture`, `/docket-clarify`, `/docket-decide`, `/docket-review`, `/docket-today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
 
 ## Authority
 
@@ -110,31 +110,22 @@ The main thread hands specific work (research, a decision to prepare, sometimes 
 
 ## Local rules
 
-Read ` + "`local.md`" + ` at the start of every session (Claude Code imports it through ` + "`CLAUDE.md`" + `). It holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a handoff), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file or in ` + "`CLAUDE.md`" + `: ` + "`docket init --force`" + ` rewrites both and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + ` without the ` + "`docket`" + ` prefix; ` + "`init --force`" + ` leaves them alone too.
-`
-
-// claudeMD is the file Claude Code reads; it imports the manual and the local
-// rules. init --force rewrites it.
-const claudeMD = `# This docket space
-
-docket writes this file for Claude Code, and ` + "`docket init --force`" + ` rewrites it. The manual is ` + "`AGENTS.md`" + `; the space's own rules are in ` + "`local.md`" + `.
-
-@AGENTS.md
+` + "`local.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a handoff), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + ` without the ` + "`docket`" + ` prefix; ` + "`init --force`" + ` leaves them alone too.
 
 @local.md
 `
 
-// localMD holds the space's own rules (ADR 0014); AGENTS.md points to it and CLAUDE.md imports it.
+// localMD holds the space's own rules (ADR 0014); AGENTS.md imports it.
 // init writes it once; init --force never changes it.
 const localMD = "local.md"
 
 const localMDTemplate = `# Local rules
 
-What is particular to this space: rules the user set, the tools and skills to use here, and corrections that should stick. ` + "`AGENTS.md`" + ` points to this file and ` + "`CLAUDE.md`" + ` imports it; ` + "`docket init --force`" + ` never changes it.
+What is particular to this space: rules the user set, the tools and skills to use here, and corrections that should stick. ` + "`AGENTS.md`" + ` imports this file; ` + "`docket init --force`" + ` never changes it.
 `
 
 // Update brings an existing space's scaffold to the current template: it
-// rewrites AGENTS.md, CLAUDE.md and the docket skills, adds the template's .gitignore lines the space lacks,
+// rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks,
 // and writes missing scaffold files, local.md among them. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old versions stay in git. It returns the
@@ -143,10 +134,18 @@ func Update(root, actor string) (string, error) {
 	if actor != ActorUser && actor != ActorClaude {
 		return "", fmt.Errorf("actor %q: want user or claude", actor)
 	}
-	paths := []string{"AGENTS.md", "CLAUDE.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", SkillsDir + "/docket", SkillsDir + "/docket-*"}
+	paths := []string{"AGENTS.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", SkillsDir + "/docket", SkillsDir + "/docket-*"}
 	// local.md is the user's: commit it only when init creates it, so their pending edits stay pending.
 	if _, err := os.Stat(filepath.Join(root, localMD)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, localMD)
+	}
+	// CLAUDE.md was docket's manual (ADR 0012); AGENTS.md replaces it (ADR 0014).
+	// Remove it only when git tracks it, so the old one stays in history.
+	if tracked, _ := Git(root, "", "ls-files", "--", "CLAUDE.md"); tracked != "" {
+		if err := os.Remove(filepath.Join(root, "CLAUDE.md")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		paths = append(paths, "CLAUDE.md")
 	}
 	if err := writeScaffold(root, true); err != nil {
 		return "", err
@@ -166,7 +165,7 @@ func Update(root, actor string) (string, error) {
 }
 
 // writeScaffold writes the scaffold files that are missing. With update, it
-// also rewrites AGENTS.md, CLAUDE.md and the docket skills, appends the template's .gitignore lines that the
+// also rewrites AGENTS.md and the docket skills, appends the template's .gitignore lines that the
 // existing file lacks, keeping the user's own lines, and adds a name to a
 // config.toml without one, changing none of its values.
 func writeScaffold(root string, update bool) error {
@@ -176,7 +175,6 @@ func writeScaffold(root string, update bool) error {
 		filepath.Join(ArchiveDir, ".gitkeep"):   "",
 		".gitignore":                            gitignore,
 		"AGENTS.md":                             agentsMD,
-		"CLAUDE.md":                             claudeMD,
 		localMD:                                 localMDTemplate,
 	}
 	if update {
@@ -201,7 +199,7 @@ func writeScaffold(root string, update bool) error {
 			switch {
 			case !update:
 				continue
-			case rel == "AGENTS.md", rel == "CLAUDE.md", strings.HasPrefix(rel, SkillsDir+string(filepath.Separator)):
+			case rel == "AGENTS.md", strings.HasPrefix(rel, SkillsDir+string(filepath.Separator)):
 			case rel == ".gitignore":
 				content = mergeLines(string(old), gitignore)
 			case rel == filepath.Join(MarkerDir, "config.toml"):
@@ -268,14 +266,14 @@ func mergeLines(old, tmpl string) string {
 }
 
 // Init creates a space in dir: a git repo with .docket/, inbox/, _archive/,
-// .gitignore, AGENTS.md, CLAUDE.md, local.md and the docket skills, then commits them. Files that exist are kept.
+// .gitignore, AGENTS.md, local.md and the docket skills, then commits them. Files that exist are kept.
 func Init(dir string, actor string) (string, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
 		return "", err
 	}
 	if _, err := os.Stat(filepath.Join(root, MarkerDir)); err == nil {
-		return "", fmt.Errorf("%s is already a docket space; docket init --force updates its AGENTS.md, CLAUDE.md, skills and scaffold to the current template", root)
+		return "", fmt.Errorf("%s is already a docket space; docket init --force updates its AGENTS.md, skills and scaffold to the current template", root)
 	}
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return "", err

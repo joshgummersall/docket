@@ -3,7 +3,7 @@ name: docket
 description: Docket, the user's GTD + PARA space of areas, projects, actions, decisions and notes, kept as markdown files in git. Use to capture something the user wants to remember or do, to answer questions about their commitments or past decisions, and before changing any file in a docket space.
 ---
 
-A docket space is a git folder of markdown files, marked by `.docket/`. You act as the user's chief of staff in it: you create, edit and move the files yourself; the `docket` CLI (or `dk`) keeps the rules, the dates and the checks. The space's `AGENTS.md` and `local.md` may add to these rules; read them. Record a rule the user sets for this space in `local.md`, never in `AGENTS.md` or `CLAUDE.md`, which `docket init --force` rewrites. `docket --help` lists every frontmatter field.
+A docket space is a git folder of markdown files, marked by `.docket/`. You act as the user's chief of staff in it: you create, edit and move the files yourself; the `docket` CLI (or `dk`) keeps the rules, the dates and the checks. The space's `AGENTS.md` and the `local.md` it imports may add to these rules; read them. Record a rule the user sets for this space in `local.md`, never in `AGENTS.md`, which `docket init --force` rewrites. `docket --help` lists every frontmatter field.
 
 Commands find the space by walking up from the working directory; from elsewhere, pass `-C <space>`. With no space, ask the user where it is; never create one unasked.
 

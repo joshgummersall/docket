@@ -76,7 +76,7 @@ A plain file `people/<name>.md`: who someone is to the user, how to reach them, 
 _Avoid_: Contact
 
 **Local rules**:
-`local.md` at the Space's root: rules, tools and skills particular to that Space, which the main thread adds to when the user sets one. `AGENTS.md`, the manual, points to it and `CLAUDE.md` imports it; `docket init --force` rewrites those two and never changes it.
+`local.md` at the Space's root: rules, tools and skills particular to that Space, which the main thread adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket init --force` rewrites the manual and never changes it.
 _Avoid_: Project-local memory
 
 ## Workflow (GTD)

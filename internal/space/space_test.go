@@ -80,7 +80,7 @@ func home(t *testing.T) string {
 
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
-	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", "CLAUDE.md", "local.md", "inbox/.gitkeep", "_archive/.gitkeep",
+	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", "local.md", "inbox/.gitkeep", "_archive/.gitkeep",
 		".claude/skills/docket/SKILL.md", ".claude/skills/docket-clarify/SKILL.md", ".claude/skills/docket-review/SKILL.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
@@ -89,8 +89,11 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if !strings.Contains(read(t, root, "AGENTS.md"), "chief of staff") {
 		t.Error("AGENTS.md does not state the role")
 	}
-	if !strings.Contains(read(t, root, "CLAUDE.md"), "\n@AGENTS.md\n\n@local.md\n") {
-		t.Error("CLAUDE.md does not import AGENTS.md and local.md")
+	if !strings.HasSuffix(read(t, root, "AGENTS.md"), "\n@local.md\n") {
+		t.Error("AGENTS.md does not import local.md")
+	}
+	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); !os.IsNotExist(err) {
+		t.Error("init wrote CLAUDE.md")
 	}
 	if !strings.Contains(read(t, root, ".gitignore"), "*.pdf") {
 		t.Error(".gitignore does not ignore PDFs")
@@ -105,14 +108,18 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 		t.Error("init over an existing space succeeded")
 	}
 
-	// A folder with its own CLAUDE.md keeps it.
+	// A folder with its own CLAUDE.md or AGENTS.md keeps it.
 	dir := filepath.Join(t.TempDir(), "mine")
 	write(t, dir, "CLAUDE.md", "my rules\n")
+	write(t, dir, "AGENTS.md", "my agent rules\n")
 	if _, err := Init(dir, ActorUser); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, dir, "CLAUDE.md"); got != "my rules\n" {
 		t.Errorf("init overwrote CLAUDE.md: %q", got)
+	}
+	if got := read(t, dir, "AGENTS.md"); got != "my agent rules\n" {
+		t.Errorf("init overwrote AGENTS.md: %q", got)
 	}
 }
 

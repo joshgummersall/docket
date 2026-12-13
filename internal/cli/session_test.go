@@ -260,8 +260,8 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if !strings.Contains(readFile(t, root, "AGENTS.md"), "docket handoff") {
 		t.Error("AGENTS.md not rewritten")
 	}
-	if !strings.Contains(readFile(t, root, "CLAUDE.md"), "@AGENTS.md") {
-		t.Error("CLAUDE.md not rewritten")
+	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); !os.IsNotExist(err) {
+		t.Error("CLAUDE.md not removed")
 	}
 	gi := readFile(t, root, ".gitignore")
 	if !strings.HasPrefix(gi, "*.pdf\nmy-secret-dir/\n") || !strings.Contains(gi, "*.heic") || strings.Count(gi, "*.pdf\n") != 1 {
