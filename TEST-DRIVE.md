@@ -96,4 +96,5 @@ These are the places I am least sure about. Your reactions here decide what to c
 - Sequential projects (only the first action showing) are not built; every startable action shows in Anytime.
 - On-disk views refresh after each docket write and nightly; between those, `docket today` in a terminal is always current.
 - No Alfred workflow yet: `docket capture "{query}" --via alfred` in an Alfred Run Script action works today.
+- A monthly repeat on the 29th to 31st moves to the 28th after February and stays there, because each instance is dated from the one before.
 - Unattended Claude runs (overnight clarify) need the proposal queue from ADR 0003, deferred.
