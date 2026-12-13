@@ -423,3 +423,23 @@ func TestSearchSkipsSpotlightWhenOff(t *testing.T) {
 		t.Errorf("out = %q", out)
 	}
 }
+
+func TestReviewFlagsMissingFiles(t *testing.T) {
+	ta := newTestApp(t)
+	home, _ := ta.home()
+	os.MkdirAll(filepath.Join(home, "Tax"), 0o700)
+	os.WriteFile(filepath.Join(home, "Tax", "2025 W-2.pdf"), []byte("%PDF"), 0o600)
+	gone := filepath.Join(home, "gone.pdf")
+	ta.run(t, "new", "note", "Tax files", "--body",
+		"W-2: `~/Tax/2025 W-2.pdf`. Old scan: "+gone+". Moved: `~/Tax/1099 INT.pdf`")
+	ta.run(t, "new", "note", "Closed note", "--body", "`/nowhere/x.pdf`")
+	ta.run(t, "cancel", strings.TrimSpace(idRE.FindStringSubmatch(ta.run(t, "search", "closed"))[1]))
+
+	out := ta.run(t, "review")
+	contains(t, "review", out, "10. Missing files", "missing `"+gone+"`", "missing `~/Tax/1099 INT.pdf`")
+	for _, ok := range []string{"2025 W-2.pdf", "/nowhere/x.pdf"} {
+		if strings.Contains(out, ok) {
+			t.Errorf("%s flagged:\n%s", ok, out)
+		}
+	}
+}

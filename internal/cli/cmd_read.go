@@ -23,7 +23,9 @@ func (a *App) snapshot() (*views.Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	home, _ := a.home()
 	return views.Load(s, a.now(), views.Config{
+		Home:               home,
 		DeadlineWindowDays: cfg.DeadlineWindowDays,
 		StaleProjectDays:   cfg.StaleProjectDays,
 		WaitingDays:        cfg.WaitingDays,
@@ -90,10 +92,11 @@ func (a *App) printView(name, tag string) error {
 func (a *App) newReviewCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "review",
-		Short: "Run the nine weekly review checks",
+		Short: "Run the ten weekly review checks",
 		Long: `Print the weekly review checks: inbox, projects with no next action,
 long waits, deadlines, chronic deferrals, stale projects, decisions due for
-review, a Someday sample and each area. Thresholds come from config.toml.`,
+review, a Someday sample, each area, and file paths in open items that no
+longer exist. Thresholds come from config.toml.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return a.printView("review", "")

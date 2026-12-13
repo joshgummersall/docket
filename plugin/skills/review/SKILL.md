@@ -4,7 +4,7 @@ description: Walk the docket weekly review checks with the user, one finding at 
 disable-model-invocation: true
 ---
 
-Load the `docket` skill first. Run `docket review`: nine checks, each a list of findings.
+Load the `docket` skill first. Run `docket review`: ten checks, each a list of findings.
 
 Walk the checks in order. For each finding, run `docket context <id>`, show the facts that matter, recommend one move, and ask **one question**:
 
@@ -17,6 +17,7 @@ Walk the checks in order. For each finding, run `docket context <id>`, show the 
 7. **Decisions due for review**: show the decision body and what has happened since (`docket log` on its project); ask whether it holds. A changed decision becomes a new decision (Context, Options, Why, Revisit when) created and linked `supersedes` to the old one in one batch; a decision that holds gets its revisit date moved or cleared.
 8. **Someday sample**: one question for the whole sample: which to activate, which to cancel, the rest stay.
 9. **Areas**: for areas with nothing active, ask whether anything is missing; capture what the user names.
+10. **Missing files**: an open item names a path that no longer exists. Look for the file (`mdfind -name '<file name>'`); if found, propose the body edit that points to the new path; if not, ask whether the file is gone for good, then propose removing the reference.
 
 Apply each answer as its own batch with `docket apply - --actor claude`, with the user's words as the reason. Skip a check whose list is empty.
 

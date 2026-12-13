@@ -1,15 +1,20 @@
 package views
 
 import (
+	"errors"
 	"fmt"
 	"hash/fnv"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/joshgummersall/docket/internal/store"
 )
 
-// Review runs the nine weekly review checks. Each is deterministic; the
+// Review runs the ten weekly review checks. Each is deterministic; the
 // /review skill walks through them with the user one finding at a time.
 func (sn *Snapshot) Review() string {
 	var b strings.Builder
@@ -130,5 +135,50 @@ func (sn *Snapshot) Review() string {
 		areas = append(areas, l)
 	}
 	section(&b, "9. Areas: is anything missing?", areas, "No areas yet. Areas are your ongoing responsibilities: docket new area Home")
+
+	// 10. File references that no longer exist (ADR 0009).
+	var missing []string
+	for _, it := range sn.filter(open) {
+		for _, p := range FileRefs(it.Body) {
+			full := p
+			if strings.HasPrefix(p, "~/") {
+				if cfg.Home == "" {
+					continue
+				}
+				full = filepath.Join(cfg.Home, p[2:])
+			}
+			if _, err := os.Stat(full); errors.Is(err, fs.ErrNotExist) {
+				missing = append(missing, sn.Line(it, true)+" · missing `"+p+"`")
+			}
+		}
+	}
+	section(&b, "10. Missing files (moved or deleted?)", missing, "Every file an open item names exists.")
 	return b.String()
+}
+
+var (
+	quotedRef = regexp.MustCompile("`(~?/[^`\n]+)`")
+	bareRef   = regexp.MustCompile(`(?:^|[\s(])(~?/[^\s` + "`" + `()]+)`)
+)
+
+// FileRefs returns the absolute paths a body names: in backticks (which
+// may hold spaces), or as a bare word starting with / or ~/. Trailing
+// punctuation on a bare word is dropped.
+func FileRefs(body string) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(p string) {
+		if p != "/" && p != "~/" && !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	for _, m := range quotedRef.FindAllStringSubmatch(body, -1) {
+		add(m[1])
+	}
+	rest := quotedRef.ReplaceAllString(body, " ")
+	for _, m := range bareRef.FindAllStringSubmatch(rest, -1) {
+		add(strings.TrimRight(m[1], ".,;:!?'\""))
+	}
+	return out
 }

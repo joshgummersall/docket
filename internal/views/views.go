@@ -18,6 +18,8 @@ type Config struct {
 	StaleProjectDays   int
 	WaitingDays        int
 	ChronicDeferCount  int
+	// Home expands ~/ in file references; when empty, ~/ paths go unchecked.
+	Home string
 }
 
 // Snapshot is every item, link and activity summary at one moment.

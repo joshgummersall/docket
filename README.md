@@ -42,7 +42,7 @@ Every write prints a batch ID; `docket undo <batch>` reverses it.
 | `docket` (model-invoked) | Shared rules, loaded by the others and by Claude whenever you mention tasks or decisions: what Claude may write directly, how it proposes the rest, one question at a time with context |
 | `/docket:capture` | Adds to the inbox, recording the repo, branch and what you were doing |
 | `/docket:clarify` | Inbox to outcomes: one approval for the obvious items, then one question at a time |
-| `/docket:review` | Walks the nine review checks, one finding at a time |
+| `/docket:review` | Walks the ten review checks, one finding at a time |
 | `/docket:today` | Proposes 3 to 5 actions to start today |
 | `/docket:decide` | Records a decision (Context, Options, Why, Revisit when), superseding any earlier one |
 
