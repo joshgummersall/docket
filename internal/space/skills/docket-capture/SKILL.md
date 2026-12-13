@@ -1,8 +1,7 @@
 ---
 name: docket-capture
-description: File something the user wants to remember or do straight into the docket space.
+description: "File something the user wants to remember or do straight into the docket space. Use when the user mentions a task, promise, idea or fact to keep, or says to capture, note or remember something."
 argument-hint: <what to capture>
-disable-model-invocation: true
 ---
 
 Load the `docket` skill first.

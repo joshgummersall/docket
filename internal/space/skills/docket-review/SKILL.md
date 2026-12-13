@@ -1,7 +1,6 @@
 ---
 name: docket-review
-description: Walk the docket weekly review checks with the user, one finding at a time.
-disable-model-invocation: true
+description: "Walk the docket weekly review checks with the user, one finding at a time. Use when the user asks for the weekly review."
 ---
 
 Load the `docket` skill first. Run `docket review`: nine checks, each a list of findings. If it warns of uncommitted changes, find out what they are and commit them or ask first.

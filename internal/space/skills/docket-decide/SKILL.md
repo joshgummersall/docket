@@ -1,8 +1,7 @@
 ---
 name: docket-decide
-description: Record a decision from this conversation in the docket space.
+description: "Record a decision from this conversation in the docket space. Use when the user makes or states a choice worth keeping, or asks to record a decision."
 argument-hint: [the decision]
-disable-model-invocation: true
 ---
 
 Load the `docket` skill first.

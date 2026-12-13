@@ -1,7 +1,6 @@
 ---
 name: docket-clarify
-description: Empty the docket inbox/ folder into actions, projects, waiting-fors, someday, notes and decisions.
-disable-model-invocation: true
+description: "Empty the docket inbox/ folder into actions, projects, waiting-fors, someday, notes and decisions. Use when the user asks to file, process or clear the inbox, or drops files there."
 ---
 
 Load the `docket` skill first. Clarify turns every file in `inbox/` into exactly one outcome: trash, do now (under two minutes), action, waiting for, new project (with its first action), someday, note, or decision.

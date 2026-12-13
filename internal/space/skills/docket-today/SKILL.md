@@ -1,8 +1,7 @@
 ---
 name: docket-today
-description: Plan the day: pick three to five docket actions to start today.
+description: "Plan the day: pick three to five docket actions to start today. Use when the user asks what to do today, what needs their attention, or what is next."
 argument-hint: [time, energy or place constraints]
-disable-model-invocation: true
 ---
 
 Load the `docket` skill first. Run `docket today` and `docket upcoming`.

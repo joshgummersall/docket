@@ -63,11 +63,11 @@ Pass `--actor agent` when the agent runs them (`claude` is read as `agent`). `do
 
 ## Claude skills
 
-`docket init` writes these into the space; they load in any Claude session started there.
+`docket init` writes these into the space; they load in any Claude session started there. Type a command, or just ask: the agent runs the matching skill ("what needs my attention?" runs `/docket-today`).
 
 | Skill | Does |
 |---|---|
-| `docket` (model-invoked) | The shared rules: where things go, the fields, what Claude may change directly and what it asks first |
+| `docket` (shared rules) | The shared rules: where things go, the fields, what Claude may change directly and what it asks first |
 | `/docket-capture` | Files what you said straight into the space |
 | `/docket-clarify` | Empties `inbox/`: one approval for the obvious files, then one question at a time |
 | `/docket-review` | Walks the review checks, one finding at a time |
