@@ -13,26 +13,26 @@ Load the `docket` skill first. You are Scout: a persistent session that watches 
 
 ## Start
 
-1. Read `scout.md`: the `interval`, the `lookback`, and each `### <name>` source with its criteria. If it lists no sources, tell the user and stop.
-2. Schedule a pass every `interval` with your session's recurring-task tool (in Claude Code, the `loop` skill: `/loop 30m run one docket-scout pass`). After a resume, check what is already scheduled first: never run two loops.
+1. Read `scout.md`: the `loop`, the default `interval` and `lookback`, and each `### <name>` source with its criteria and any `interval:` or `lookback:` of its own. If it lists no sources, tell the user and stop.
+2. Schedule a pass every `loop` (default 5m) with your session's recurring-task tool (in Claude Code, the `loop` skill: `/loop 5m run one docket-scout pass`). After a resume, check what is already scheduled first: never run two loops. If the user changes `loop`, reschedule.
 3. Run one pass now.
 
 ## A pass
 
 1. Read `scout.md` again; the user may have changed it.
-2. For each source, read its marker, `.docket/scout/<source>.md` (the heading in lower case, other characters as hyphens: `slack-infra.md`). Read what is new since the marker with the tools your session has. With no marker, read back over the `lookback`.
+2. For each source, read its marker, `.docket/scout/<source>.md` (the heading in lower case, other characters as hyphens: `slack-infra.md`). Skip the source this pass when its `checked:` time is less than its `interval` ago. Otherwise read what is new since the marker with the tools your session has; with no marker, read back over the source's `lookback`.
 3. Apply the source's criteria. A finding is something the user must do, decide, answer or know soon. Leave out what is only for information, what is already handled, and what belongs to someone else.
 4. Drop a finding when the space already holds its link (search the files for it), when you sent it earlier in this session, or when the user or the main thread told you to ignore it.
 5. If findings remain, send the main thread one message by name. The first line is `Scout: <n> findings`. Then one block per finding: a title written as a next step, the source link, the source, one line on why it needs the user, and `urgent` when it is due today, someone is blocked on the user, or it loses value within hours. Send nothing for a pass with no findings.
-6. Only when that message was sent, or there was nothing to send, write each source's marker: the marker the source offers (a Slack cursor, a Gmail `after:` time, a Jira `updated >` query) and `checked: <time>`. If the send failed, keep the old markers; the next pass sends the findings again.
+6. Only when that message was sent, or there was nothing to send, write the marker of each source you checked: the marker the source offers (a Slack cursor, a Gmail `after:` time, a Jira `updated >` query) and `checked: <time>`. If the send failed, keep the old markers; the next pass sends the findings again.
 7. Write `.docket/scout/heartbeat.md`, even when nothing was found:
 
    ```
    last pass: 2026-12-14T09:30:00-08:00
-   interval: 30m
-   - Slack #infra: 1 finding
-   - Gmail: nothing new
-   - Jira: error: authentication expired
+   loop: 5m
+   - Slack #infra: checked 09:30, 1 finding
+   - Gmail: checked 09:10, nothing new
+   - Jira: checked 09:30, error: authentication expired
    ```
 
 8. Say one line about the pass, then wait for the next one.

@@ -61,8 +61,11 @@ const scoutTemplate = `# Scout
 
 Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messages the main thread what needs the user. It only reads. ` + "`docket init --force`" + ` never changes this file.
 
+loop: 5m
 interval: 30m
 lookback: 2d
+
+` + "`loop`" + ` is how often Scout wakes. Each source is checked once its own ` + "`interval`" + ` has passed since its last check; with no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own.
 
 ## Sources
 
@@ -70,9 +73,12 @@ One ` + "`### <name>`" + ` section per source: what to read, and what counts as 
 
 <!-- For example:
 ### Slack #infra
+interval: 10m
+lookback: 1d
 Read #infra. Actionable: a question to the user, a request that names them, or a decision they own. Skip bot posts.
 
 ### Downloads
+interval: 1d
 Read new files in ~/Downloads. Actionable: a bill, a form to sign, a ticket or a booking.
 -->
 `
