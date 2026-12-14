@@ -4,7 +4,7 @@
 
 GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
 
-The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands) [ADR 0017](docs/adr/0017-state-commands-commit-only-their-own-change.md) (state commands commit only their own change) [ADR 0018](docs/adr/0018-an-action-can-wait-on-an-item.md) (an action can wait on another item) and [ADR 0019](docs/adr/0019-reference-material.md) (reference material).
+The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands) [ADR 0017](docs/adr/0017-state-commands-commit-only-their-own-change.md) (state commands commit only their own change) [ADR 0018](docs/adr/0018-an-action-can-wait-on-an-item.md) (an action can wait on another item) [ADR 0019](docs/adr/0019-reference-material.md) (reference material) [ADR 0020](docs/adr/0020-init-hides-bash-diffs.md) (init hides Claude Code's Bash diffs) and [ADR 0021](docs/adr/0021-scout.md) (Scout).
 
 ## Install
 
@@ -26,9 +26,16 @@ docket init ~/docket        # creates a space; it may live in iCloud Drive
 cd ~/docket && docket start # starts the space's main Claude thread, docket-main
 ```
 
+To upgrade, update the cask, then refresh each space's skills and `AGENTS.md`:
+
+```
+brew update && brew upgrade --cask docket
+docket init ~/docket --force
+```
+
 Releases: push a `v*` tag; the Release workflow runs GoReleaser, which publishes the binaries and updates the cask in [homebrew-docket](https://github.com/joshgummersall/homebrew-docket).
 
-`init` writes the Claude skills into the space's `.claude/skills/`. After installing a new docket, run `docket init . --force` in each space to refresh its skills and `AGENTS.md` (the old versions stay in git). Put your own rules for a space in `local.md`, which it keeps.
+`init` writes the Claude skills into the space's `.claude/skills/`. `init --force` rewrites them and `AGENTS.md` (the old versions stay in git) and keeps `local.md`, where your own rules for a space go, and `scout.md`.
 
 ## A space
 
