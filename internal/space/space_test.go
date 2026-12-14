@@ -101,7 +101,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if !strings.Contains(read(t, root, ".claude/skills/docket-clarify/SKILL.md"), "name: docket-clarify\n") {
 		t.Error("the clarify skill is not named docket-clarify")
 	}
-	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "docket-today/SKILL.md") {
+	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "docket-today/SKILL.md") || !strings.Contains(out, "docket-agenda/SKILL.md") {
 		t.Errorf("init did not commit the skills: %q %v", out, err)
 	}
 	if _, err := Init(root, ActorUser); err == nil {

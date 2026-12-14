@@ -61,3 +61,7 @@ ADR 0011 had `init` never overwrite an existing `CLAUDE.md`, so existing spaces 
 ## Revision: start opens with a briefing (2026-12-13)
 
 The first prompt no longer has the main thread file the inbox and summarize reports. It reads `AGENTS.md` and `local.md` and gives the briefing the manual describes: reports ready, what is due in the next three days, the inbox listed with proposed places (filed only when the user says so), and an executive summary of one line per area. Then it waits. The user wanted "first, just a summary of what needs my attention"; the briefing lives in the manual, so `init --force` updates it and `start --resume` gives the same one.
+
+## Revision: the briefing is the docket-agenda skill (2026-12-14)
+
+The briefing moves from the manual into a read-only `docket-agenda` skill, and the first prompt and the manual name it. The user reached for `/docket-today` to see the agenda, but that skill plans the day and proposed new picks each run. Now the opening briefing and "what's my agenda" give the same output; `/docket-today` only plans. ADR 0013's skill list gains `docket-agenda`.

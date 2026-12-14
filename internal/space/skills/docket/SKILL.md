@@ -76,6 +76,7 @@ docket refuses likely mistakes: a secret in added text, closing a project that h
 
 ## Answering questions
 
+- "What's my agenda / what needs me": the `docket-agenda` skill.
 - "What should I do": `docket today` (Anytime is its last section), filtered by the user's time, energy and place; `docket upcoming` for what's coming.
 - "What am I waiting on": `docket waiting`. A wait on `<name>-<id>` is a handoff; its file's `## Report`, if any, says how it went.
 - "What did I decide / what do I know about X": search the space's files, across `_archive/` too; read the matching files. `git log -S '<text>'` finds when something changed.

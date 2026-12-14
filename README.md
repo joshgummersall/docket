@@ -78,7 +78,7 @@ Pass `--actor agent` when the agent runs them (`claude` is read as `agent`). `do
 
 ## Claude skills
 
-`docket init` writes these into the space; they load in any Claude session started there. Type a command, or just ask: the agent runs the matching skill ("what needs my attention?" runs `/docket-today`).
+`docket init` writes these into the space; they load in any Claude session started there. Type a command, or just ask: the agent runs the matching skill ("what needs my attention?" runs `/docket-agenda`).
 
 | Skill | Does |
 |---|---|
@@ -86,6 +86,7 @@ Pass `--actor agent` when the agent runs them (`claude` is read as `agent`). `do
 | `/docket-capture` | Files what you said straight into the space |
 | `/docket-clarify` | Empties `inbox/`: one approval for the obvious files, then one question at a time |
 | `/docket-review` | Walks the review checks, one finding at a time |
+| `/docket-agenda` | Shows what needs you and a line per area; read-only, the same form every run |
 | `/docket-today` | Proposes 3 to 5 actions to start today |
 | `/docket-decide` | Records a decision (Context, Options, Why, Revisit when) |
 

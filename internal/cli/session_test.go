@@ -173,7 +173,7 @@ func TestStartRunsTheMainThread(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-main" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "briefing"} {
+		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "docket-agenda"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
