@@ -144,6 +144,9 @@ func (a *App) newInitCommand() *cobra.Command {
 		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, Resources/, .gitignore, AGENTS.md, local.md and skills",
 		Long: `init creates a space and commits it, with the docket skills in
 .claude/skills/. A file that already exists in the folder is kept.
+init and --force add "bashEditDiffEnabled": false to .claude/settings.json,
+so Claude Code does not show a diff for each file a docket command moves;
+the file's other keys stay, and a key the user set is kept.
 
 On an existing space, init changes nothing unless --force: then it rewrites
 AGENTS.md and the docket skills (the folders named docket and docket-*) to

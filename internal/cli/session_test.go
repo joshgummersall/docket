@@ -249,6 +249,7 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	writeFile(t, root, "Pending.md", "---\nkind: action\n---\n")
 	writeFile(t, root, ".claude/skills/mine/SKILL.md", "the user's own skill\n")
 	writeFile(t, root, "local.md", "use cmux:agent-split for handoffs\npending rule\n")
+	writeFile(t, root, ".claude/settings.json", "{\n  \"model\": \"opus\"\n}\n")
 
 	// Without --force, nothing changes.
 	head := gitOut(t, root, "rev-parse", "HEAD")
@@ -290,6 +291,9 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	}
 	if readFile(t, root, ".claude/skills/mine/SKILL.md") != "the user's own skill\n" {
 		t.Error("the user's own skill changed")
+	}
+	if got := gitOut(t, root, "show", "HEAD:.claude/settings.json"); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}" {
+		t.Errorf("settings.json not merged and committed: %q", got)
 	}
 	if readFile(t, root, "local.md") != "use cmux:agent-split for handoffs\npending rule\n" {
 		t.Error("local.md changed")

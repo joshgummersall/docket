@@ -1,6 +1,7 @@
 package space
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -104,6 +105,9 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "docket-today/SKILL.md") || !strings.Contains(out, "docket-agenda/SKILL.md") {
 		t.Errorf("init did not commit the skills: %q %v", out, err)
 	}
+	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false\n}\n" {
+		t.Errorf("settings.json: %q", got)
+	}
 	if _, err := Init(root, ActorUser); err == nil {
 		t.Error("init over an existing space succeeded")
 	}
@@ -112,8 +116,12 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "mine")
 	write(t, dir, "CLAUDE.md", "my rules\n")
 	write(t, dir, "AGENTS.md", "my agent rules\n")
+	write(t, dir, ClaudeSettings, "{\n  \"model\": \"opus\"\n}\n")
 	if _, err := Init(dir, ActorUser); err != nil {
 		t.Fatal(err)
+	}
+	if got := read(t, dir, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}\n" {
+		t.Errorf("init did not merge settings.json: %q", got)
 	}
 	if got := read(t, dir, "CLAUDE.md"); got != "my rules\n" {
 		t.Errorf("init overwrote CLAUDE.md: %q", got)
@@ -448,5 +456,31 @@ func TestPlainFilesCarryTheirOwnFrontmatter(t *testing.T) {
 	write(t, root, "Work/Risk register.md", "---\nkind: live\n---\n")
 	if errs := strings.Join(load(t, root).Validate(), "\n"); !strings.Contains(errs, `kind "live"`) {
 		t.Errorf("kind: live was accepted: %s", errs)
+	}
+}
+
+func TestQuietSettings(t *testing.T) {
+	for _, c := range []struct {
+		old, want string
+		changed   bool
+	}{
+		{"", "{\n  \"bashEditDiffEnabled\": false\n}\n", true},
+		{"{}\n", "{\n  \"bashEditDiffEnabled\": false\n}\n", true},
+		{`{"a": 1}`, "{\n  \"bashEditDiffEnabled\": false,\"a\": 1}", true},
+		{`{"bashEditDiffEnabled": true}`, `{"bashEditDiffEnabled": true}`, false},
+		{"// mine\n{}", "// mine\n{}", false},
+		{"[]", "[]", false},
+		{"null", "null", false},
+	} {
+		got, changed := quietSettings(c.old)
+		if got != c.want || changed != c.changed {
+			t.Errorf("quietSettings(%q) = %q, %v; want %q, %v", c.old, got, changed, c.want, c.changed)
+		}
+		if changed {
+			var m map[string]any
+			if err := json.Unmarshal([]byte(got), &m); err != nil || m["bashEditDiffEnabled"] != false {
+				t.Errorf("quietSettings(%q) gave invalid JSON %q: %v", c.old, got, err)
+			}
+		}
 	}
 }

@@ -2,6 +2,7 @@ package space
 
 import (
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -20,6 +21,34 @@ var skills embed.FS
 
 // SkillsDir is where a space's docket skills live.
 const SkillsDir = ".claude/skills"
+
+// ClaudeSettings is the space's Claude Code project settings file. init adds
+// "bashEditDiffEnabled": false to it, so routine moves such as done's do not
+// show as diffs after each command; other keys are the user's (ADR 0020).
+const ClaudeSettings = ".claude/settings.json"
+
+const claudeSettings = "{\n  \"bashEditDiffEnabled\": false\n}\n"
+
+// quietSettings returns the settings file old with "bashEditDiffEnabled":
+// false added, and whether that changed it. A file that sets the key, or is
+// not a JSON object, is the user's and stays as it is.
+func quietSettings(old string) (string, bool) {
+	if strings.TrimSpace(old) == "" {
+		return claudeSettings, true
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(old), &m); err != nil || m == nil {
+		return old, false
+	}
+	if _, ok := m["bashEditDiffEnabled"]; ok {
+		return old, false
+	}
+	if len(m) == 0 {
+		return claudeSettings, true
+	}
+	i := strings.Index(old, "{") + 1
+	return old[:i] + "\n  \"bashEditDiffEnabled\": false," + old[i:], true
+}
 
 // gitignore keeps git to text: PDFs, images, media and office files stay in
 // the folder (iCloud backs them up) but out of history (ADR 0011).
@@ -130,7 +159,8 @@ What is particular to this space: rules the user set, the tools and skills to us
 `
 
 // Update brings an existing space's scaffold to the current template: it
-// rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks,
+// rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
+// and the settings.json key that hides Bash diffs (ADR 0020),
 // and writes missing scaffold files, local.md among them. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old versions stay in git. It returns the
@@ -143,6 +173,11 @@ func Update(root, actor string) (string, error) {
 	// local.md is the user's: commit it only when init creates it, so their pending edits stay pending.
 	if _, err := os.Stat(filepath.Join(root, localMD)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, localMD)
+	}
+	// The settings file is the user's: commit it only when init adds the key.
+	old, _ := os.ReadFile(filepath.Join(root, ClaudeSettings))
+	if _, add := quietSettings(string(old)); add {
+		paths = append(paths, ClaudeSettings)
 	}
 	// CLAUDE.md was docket's manual (ADR 0012); AGENTS.md replaces it (ADR 0014).
 	// Remove it only when git tracks it, so the old one stays in history.
@@ -182,6 +217,7 @@ func writeScaffold(root string, update bool) error {
 		".gitignore":                            gitignore,
 		"AGENTS.md":                             agentsMD,
 		localMD:                                 localMDTemplate,
+		ClaudeSettings:                          claudeSettings,
 	}
 	if update {
 		if err := removeSkills(root); err != nil {
@@ -203,6 +239,11 @@ func writeScaffold(root string, update bool) error {
 		p := filepath.Join(root, rel)
 		if old, err := os.ReadFile(p); err == nil {
 			switch {
+			case rel == ClaudeSettings:
+				var changed bool
+				if content, changed = quietSettings(string(old)); !changed {
+					continue
+				}
 			case !update:
 				continue
 			case rel == "AGENTS.md", strings.HasPrefix(rel, SkillsDir+string(filepath.Separator)):

@@ -39,6 +39,7 @@ Releases: push a `v*` tag; the Release workflow runs GoReleaser, which publishes
   AGENTS.md                  the agent's operating manual; init --force rewrites it
   local.md                   this space's own rules, imported by AGENTS.md; init never rewrites it
   .claude/skills/docket*/    the docket skills; init --force refreshes them
+  .claude/settings.json      init adds "bashEditDiffEnabled": false, so moves show no diffs; your keys stay
   inbox/                     anything may drop files here; the agent files them
   _archive/                  closed projects
   Resources/                 topics that are not commitments (Cooking/, Tax/)
