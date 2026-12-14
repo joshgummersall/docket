@@ -384,3 +384,30 @@ func TestInitForceAddsAMissingLocalMD(t *testing.T) {
 		t.Error("init --force did not write and commit local.md")
 	}
 }
+
+func TestInitWithNoDirUsesTheEnclosingSpace(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	os.MkdirAll(filepath.Join(root, "Home"), 0o755)
+	os.Remove(filepath.Join(root, "inbox/.gitkeep"))
+	if _, err := run(t, root, "commit", "drop gitkeep"); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := run(t, filepath.Join(root, "Home"), "init", "--force"); err != nil || !strings.Contains(out, "Committed") {
+		t.Fatalf("init --force from a subfolder: %v\n%s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
+		t.Error("init --force did not refresh the enclosing space")
+	}
+	if _, err := os.Stat(filepath.Join(root, "Home", ".docket")); !os.IsNotExist(err) {
+		t.Error("init made a space inside the space")
+	}
+
+	// Outside any space, it creates one in the current folder.
+	dir := t.TempDir()
+	if _, err := run(t, dir, "init"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".docket", "config.toml")); err != nil {
+		t.Error("init with no dir did not create a space in the current folder")
+	}
+}

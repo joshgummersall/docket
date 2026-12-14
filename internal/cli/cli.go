@@ -140,7 +140,7 @@ func (a *App) load() (*space.Space, string, error) {
 
 func (a *App) newInitCommand() *cobra.Command {
 	c := &cobra.Command{
-		Use:   "init <dir>",
+		Use:   "init [dir]",
 		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, Resources/, .gitignore, AGENTS.md, local.md, scout.md and skills",
 		Long: `init creates a space and commits it, with the docket skills in
 .claude/skills/. A file that already exists in the folder is kept.
@@ -154,16 +154,24 @@ the current templates, adds the template's .gitignore lines the space lacks,
 writes missing scaffold files, keeps .docket/config.toml, local.md (the
 space's own rules, which AGENTS.md imports) and scout.md (Scout's sources),
 removes CLAUDE.md, and commits only those files.
-The old versions stay in git history.`,
-		Args: cobra.ExactArgs(1),
+The old versions stay in git history.
+
+With no dir, init uses the space that holds the current folder (or -C),
+else the current folder itself, so docket init --force in a space
+refreshes it.`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := a.cwd()
 			if err != nil {
 				return err
 			}
-			dir := args[0]
-			if !filepath.IsAbs(dir) {
-				dir = filepath.Join(cwd, dir)
+			dir := cwd
+			if len(args) == 1 {
+				if dir = args[0]; !filepath.IsAbs(dir) {
+					dir = filepath.Join(cwd, dir)
+				}
+			} else if root, err := space.Find(cwd); err == nil {
+				dir = root
 			}
 			if fi, err := os.Stat(filepath.Join(dir, space.MarkerDir)); err == nil && fi.IsDir() && a.force {
 				hash, err := space.Update(dir, a.actor)
