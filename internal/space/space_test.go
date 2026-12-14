@@ -80,7 +80,7 @@ func home(t *testing.T) string {
 
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
-	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", "local.md", "inbox/.gitkeep", "_archive/.gitkeep",
+	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", "local.md", "inbox/.gitkeep", "_archive/.gitkeep", "Resources/.gitkeep",
 		".claude/skills/docket/SKILL.md", ".claude/skills/docket-clarify/SKILL.md", ".claude/skills/docket-review/SKILL.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
@@ -435,5 +435,18 @@ func TestWaitingOnAnItemIsChecked(t *testing.T) {
 	write(t, root, "Home/Paint the hall.md", "---\nkind: action\nid: h4wy\nwaiting_on: Dana\n---\n")
 	if errs := load(t, root).Validate(); len(errs) > 0 {
 		t.Errorf("waiting on a person: %v", errs)
+	}
+}
+
+func TestPlainFilesCarryTheirOwnFrontmatter(t *testing.T) {
+	root := newSpace(t)
+	write(t, root, "Work/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Work/Risk register.md", "---\ntype: live\nowner: me\n---\n# Risks\n")
+	if errs := load(t, root).Validate(); len(errs) > 0 {
+		t.Errorf("a plain file with its own labels: %v", errs)
+	}
+	write(t, root, "Work/Risk register.md", "---\nkind: live\n---\n")
+	if errs := strings.Join(load(t, root).Validate(), "\n"); !strings.Contains(errs, `kind "live"`) {
+		t.Errorf("kind: live was accepted: %s", errs)
 	}
 }

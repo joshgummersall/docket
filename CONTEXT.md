@@ -34,7 +34,7 @@ _Avoid_: Category
 An outcome that takes more than one action and has an end. May have a deadline. A folder with `project.md`, usually inside an Area.
 
 **Resource**:
-A topic of interest (Cooking, Tax): a plain folder of notes and files.
+A topic of interest that is not a commitment (Cooking, Tax): a plain folder `Resources/<topic>/` of notes and files. Reference material for one Area or Project sits in that folder instead.
 _Avoid_: Reference folder
 
 ## Items

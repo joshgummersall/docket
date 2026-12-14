@@ -99,7 +99,8 @@ Close a project when no real actions remain, even if its outcome is still ahead 
 
 - An area is a folder with ` + "`area.md`" + `; a project is a folder with ` + "`project.md`" + `, usually inside an area. One action per file, in its project's folder. The file name is the title: a concrete next step ("Call Ace Plumbing about the leak.md").
 - Frontmatter holds the fields (` + "`kind`, `state`, `start`, `deadline`, `tags`, `waiting_on`, `repeat`" + ` for actions; ` + "`revisit`" + ` for decisions). ` + "`docket commit`" + ` assigns IDs; link items as ` + "`[k3f9]`" + `. An action that cannot start until another item is closed waits on it (` + "`waiting_on: [m9eg]`" + `); closing that item clears it.
-- Notes, PDFs and screenshots sit beside the items they concern. A note that describes a scan says what it is and never copies its identifiers.
+- Notes, PDFs, screenshots and reference documents (a risk register, a tracker) sit beside the area or project they concern. ` + "`Resources/<topic>/`" + ` holds topics that are not commitments (Cooking, Tax). A note that describes a scan says what it is and never copies its identifiers.
+- A plain file may carry frontmatter for its own labels (` + "`type: live`" + `), but never ` + "`kind:`" + `, which makes a file tracked. To find stale reference files, list them by last change (` + "`git log -1 --format=%cs -- <file>`" + `), oldest first. When you check one and it is still accurate, add a dated line saying so; that commit is its new date.
 - Context that is not a commitment is plain files: ` + "`people/<name>.md`" + ` for the people the user deals with (who they are to the user, how to reach them, what they decide, what they prefer, dated notes), and ` + "`about-me.md`" + ` for how the user works and what they prefer. Use a person's file name everywhere you name them, ` + "`waiting_on`" + ` included. Read them when they bear on the task; add to them when you learn something durable. The ` + "`docket`" + ` skill has the details.
 
 ## Changing things
@@ -145,7 +146,7 @@ func Update(root, actor string) (string, error) {
 	if actor != ActorUser && actor != ActorAgent {
 		return "", fmt.Errorf("actor %q: want user or agent", actor)
 	}
-	paths := []string{"AGENTS.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", SkillsDir + "/docket", SkillsDir + "/docket-*"}
+	paths := []string{"AGENTS.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep", SkillsDir + "/docket", SkillsDir + "/docket-*"}
 	// local.md is the user's: commit it only when init creates it, so their pending edits stay pending.
 	if _, err := os.Stat(filepath.Join(root, localMD)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, localMD)
@@ -183,6 +184,7 @@ func writeScaffold(root string, update bool) error {
 	files := map[string]string{
 		filepath.Join(MarkerDir, "config.toml"): nameLine(DerivedName(root)) + configTemplate,
 		filepath.Join(InboxDir, ".gitkeep"):     "",
+		filepath.Join(ResourcesDir, ".gitkeep"): "",
 		filepath.Join(ArchiveDir, ".gitkeep"):   "",
 		".gitignore":                            gitignore,
 		"AGENTS.md":                             agentsMD,

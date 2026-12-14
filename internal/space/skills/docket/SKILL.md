@@ -12,7 +12,8 @@ Commands find the space by walking up from the working directory; from elsewhere
 - An **area** is a folder with `area.md` (`kind: area`); a **project** is a folder with `project.md` (`kind: project`), usually inside an area.
 - One **action** per file, in its project's folder (or its area's, if it belongs to no project). The file name is the title: a concrete next physical step, as a verb ("Call Ace Plumbing about the leak.md").
 - A **decision** is a file with `kind: decision` and `## Context`, `## Options`, `## Why`, `## Revisit when` sections.
-- **Notes** are plain markdown; **reference files** (PDFs, scans, screenshots) sit beside the items they concern. git ignores binaries; iCloud backs them up.
+- **Notes** are plain markdown; **reference files** (PDFs, scans, screenshots, and living documents such as a risk register or tracker) sit beside the area or project they concern. git ignores binaries; iCloud backs them up. `Resources/<topic>/` holds topics that are not commitments.
+- A plain file may carry its own frontmatter labels (`type: live`), but never `kind:`, which makes a file tracked. To find stale reference files, list them oldest-first by `git log -1 --format=%cs -- <file>`. When you check one and it is still accurate, add a dated line ("2026-12-13: checked, still accurate") and commit; that is its new date.
 - **Context files**: `people/<name>.md` for people the user deals with (see People), `about-me.md` for how the user works. Read them when they bear on the task; add durable facts you learn.
 - `inbox/` is for files dropped from outside. `_archive/` holds closed items.
 

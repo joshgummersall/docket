@@ -35,6 +35,8 @@ const (
 	MarkerDir  = ".docket"
 	InboxDir   = "inbox"
 	ArchiveDir = "_archive"
+	// ResourcesDir holds topics that are not commitments (ADR 0019).
+	ResourcesDir = "Resources"
 )
 
 // DateLayout is the only date format in frontmatter.
