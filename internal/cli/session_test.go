@@ -366,7 +366,7 @@ func TestInitForceKeepsAndAddsScoutMD(t *testing.T) {
 	if _, err := run(t, root, "init", ".", "--force"); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(gitOut(t, root, "show", "HEAD:scout.md"), "loop: 5m") {
+	if !strings.Contains(gitOut(t, root, "show", "HEAD:scout.md"), "interval: 30m") {
 		t.Error("init --force did not write and commit scout.md")
 	}
 }

@@ -8,7 +8,7 @@ Load the `docket` skill first. This skill changes nothing: no edits, no commits,
 Run `docket today`, `docket upcoming` and `docket waiting` (each line names the item's area and project), read the file of each handoff they list, and list `inbox/`. Show only the sections that have something, in this order, with these headings:
 
 1. **Reports ready**: each handoff whose file has a `## Report`, one line on what came back.
-2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If `scout.md` lists sources, read `.docket/scout/heartbeat.md`: when it is missing or its `last pass` is older than twice its `loop`, add "Scout down since <time>" (say "Scout starting" instead if you opened it in this session within one loop), and add any source whose line shows an error.
+2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If `scout.md` lists sources, read `.docket/scout/heartbeat.md`: when it is missing or its `last pass` is older than twice its `wake`, add "Scout down since <time>" (say "Scout starting" instead if you opened it in this session within one wake), and add any source whose line shows an error.
 3. **Inbox**: one line per file, with where you would file it. File nothing until the user says so.
 4. **Areas**: an executive summary, one line per area with open items: what is in motion (up to three projects by name, then "and N more"), the next date that matters, and what is waiting on someone. Skip areas with nothing open; name them in one closing line ("Quiet: Car, Finances").
 

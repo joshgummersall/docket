@@ -61,11 +61,10 @@ const scoutTemplate = `# Scout
 
 Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messages the main thread what needs the user. It only reads. ` + "`docket init --force`" + ` never changes this file.
 
-loop: 5m
 interval: 30m
 lookback: 2d
 
-` + "`loop`" + ` is how often Scout wakes. Each source is checked once its own ` + "`interval`" + ` has passed since its last check; with no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own.
+Each source is checked about every ` + "`interval`" + `, give or take a tenth so sources spread out; with no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own. Scout wakes at half the shortest interval.
 
 ## Sources
 
