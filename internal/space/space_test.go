@@ -90,6 +90,9 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if !strings.Contains(read(t, root, "AGENTS.md"), "chief of staff") {
 		t.Error("AGENTS.md does not state the role")
 	}
+	if !strings.Contains(read(t, root, "AGENTS.md"), "call the user by name") {
+		t.Error("AGENTS.md does not say to name the user")
+	}
 	if !strings.HasSuffix(read(t, root, "AGENTS.md"), "\n@local.md\n") {
 		t.Error("AGENTS.md does not import local.md")
 	}
