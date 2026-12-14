@@ -4,7 +4,7 @@
 
 GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
 
-The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands) [ADR 0017](docs/adr/0017-state-commands-commit-only-their-own-change.md) (state commands commit only their own change) [ADR 0018](docs/adr/0018-an-action-can-wait-on-an-item.md) (an action can wait on another item) [ADR 0019](docs/adr/0019-reference-material.md) (reference material) [ADR 0020](docs/adr/0020-init-hides-bash-diffs.md) (init hides Claude Code's Bash diffs) and [ADR 0021](docs/adr/0021-scout.md) (Scout).
+The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands) [ADR 0017](docs/adr/0017-state-commands-commit-only-their-own-change.md) (state commands commit only their own change) [ADR 0018](docs/adr/0018-an-action-can-wait-on-an-item.md) (an action can wait on another item) [ADR 0019](docs/adr/0019-reference-material.md) (reference material) [ADR 0020](docs/adr/0020-init-hides-bash-diffs.md) (init hides Claude Code's Bash diffs) [ADR 0021](docs/adr/0021-scout.md) (Scout) and [ADR 0022](docs/adr/0022-skills-drop-the-docket-prefix.md) (skill names without the `docket-` prefix).
 
 ## Install
 
@@ -92,18 +92,18 @@ Scout is a second persistent session, `<name>-scout`, that watches the sources y
 
 ## Claude skills
 
-`docket init` writes these into the space; they load in any Claude session started there. Type a command, or just ask: the agent runs the matching skill ("what needs my attention?" runs `/docket-agenda`).
+`docket init` writes these into the space; they load in any Claude session started there. Type a command, or just ask: the agent runs the matching skill ("what needs my attention?" runs `/agenda`).
 
 | Skill | Does |
 |---|---|
 | `docket` (shared rules) | The shared rules: where things go, the fields, what Claude may change directly and what it asks first |
-| `/docket-capture` | Files what you said straight into the space |
-| `/docket-clarify` | Empties `inbox/`: one approval for the obvious files, then one question at a time |
-| `/docket-review` | Walks the review checks, one finding at a time |
-| `/docket-agenda` | Shows what needs you and a line per area; read-only, the same form every run |
-| `/docket-today` | Proposes 3 to 5 actions to start today |
-| `/docket-scout` | Scout's loop: read the sources, send findings to the main thread, write the heartbeat |
-| `/docket-decide` | Records a decision (Context, Options, Why, Revisit when) |
+| `/capture` | Files what you said straight into the space |
+| `/clarify` | Empties `inbox/`: one approval for the obvious files, then one question at a time |
+| `/weekly-review` | Walks the review checks, one finding at a time |
+| `/agenda` | Shows what needs you and a line per area; read-only, the same form every run |
+| `/today` | Proposes 3 to 5 actions to start today |
+| `/scout` | Scout's loop: read the sources, send findings to the main thread, write the heartbeat |
+| `/decide` | Records a decision (Context, Options, Why, Revisit when) |
 
 ## Develop
 

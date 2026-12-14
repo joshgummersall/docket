@@ -1,5 +1,5 @@
 ---
-name: docket-scout
+name: scout
 description: "Run as the space's Scout: loop over the sources in scout.md, pick out what needs the user, and message the main thread. Read-only in every source. Use only in the <name>-scout session that docket start --scout opens."
 ---
 
@@ -14,7 +14,7 @@ Load the `docket` skill first. You are Scout: a persistent session that watches 
 ## Start
 
 1. Read `scout.md`: the default `interval` and `lookback`, and each `### <name>` source with its criteria and any `interval:` or `lookback:` of its own. If it lists no sources, tell the user and stop.
-2. Your wake time is half the shortest interval among the sources, in whole minutes, at least 1m (a 10m source gives 5m). Schedule a pass at that wake time with your session's recurring-task tool (in Claude Code, the `loop` skill: `/loop 5m run one docket-scout pass`). After a resume, check what is already scheduled first: never run two loops.
+2. Your wake time is half the shortest interval among the sources, in whole minutes, at least 1m (a 10m source gives 5m). Schedule a pass at that wake time with your session's recurring-task tool (in Claude Code, the `loop` skill: `/loop 5m run one scout pass`). After a resume, check what is already scheduled first: never run two loops.
 3. Run one pass now.
 
 ## A pass

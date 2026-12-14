@@ -28,13 +28,13 @@ func MainPrompt(name string, resume bool) string {
 	}
 	return "You are " + MainSession(name) + ", the main thread of this docket space. " +
 		"Read AGENTS.md and local.md. If " + ScoutFile + " lists sources, open Scout in a split by running `" + scout + "` there (AGENTS.md, Scout). " +
-		"Then give me the agenda (the docket-agenda skill, .claude/skills/docket-agenda/SKILL.md), and wait."
+		"Then give me the agenda (the agenda skill, .claude/skills/agenda/SKILL.md), and wait."
 }
 
 // ScoutPrompt is the first prompt docket start --scout gives Scout.
 func ScoutPrompt(name string) string {
 	return "You are " + ScoutSession(name) + ", the Scout of this docket space. " +
-		"Follow the docket-scout skill (.claude/skills/docket-scout/SKILL.md) and " + ScoutFile + ", and send findings to " + MainSession(name) + ". " +
+		"Follow the scout skill (.claude/skills/scout/SKILL.md) and " + ScoutFile + ", and send findings to " + MainSession(name) + ". " +
 		"Read only: never post, reply, react, mark read or change anything in a source, and in the space write only " + ScoutDir + "/."
 }
 

@@ -1,6 +1,6 @@
 ---
-name: docket-today
-description: "Plan the day: pick three to five docket actions to start today. Use when the user asks to plan the day, what to do today or what is next. For the agenda alone, use docket-agenda."
+name: today
+description: "Plan the day: pick three to five docket actions to start today. Use when the user asks to plan the day, what to do today or what is next. For the agenda alone, use the agenda skill."
 argument-hint: [time, energy or place constraints]
 ---
 

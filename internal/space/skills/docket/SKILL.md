@@ -35,7 +35,7 @@ Prefers: plans settled a month ahead.
 
 - Read a person's file before you draft a message to them, plan something with them, hand them a task or record a decision they take part in.
 - When the user mentions a durable fact about someone (who they are to the user, a preference, a life event, what they decide), add it: change the top lines, or add a dated line under Notes. This is routine; commit it. Ask first before you record something sensitive about them (health, money, a conflict).
-- `Decides:` is standing authority: what the person decides or must approve. One decision names its own deciders (see `/docket-decide`).
+- `Decides:` is standing authority: what the person decides or must approve. One decision names its own deciders (see `/decide`).
 - Keeping in touch is a repeating action ("Call Sam.md", `repeat: every 3 weeks from completion`), not a field.
 
 Frontmatter fields: `kind`, `id` (docket assigns it), `tags` (a list; quote `@` tags: `["@calls"]`), `state` (`active` default, `someday`), `start`, `deadline`, `revisit` (decisions), `waiting_on`, `repeat` (`every 2 weeks from completion`). Dates are `YYYY-MM-DD`; `docket today` prints today's date and weekday, so compute dates from it, not from memory.
@@ -77,7 +77,7 @@ docket refuses likely mistakes: a secret in added text, closing a project that h
 
 ## Answering questions
 
-- "What's my agenda / what needs me": the `docket-agenda` skill.
+- "What's my agenda / what needs me": the `agenda` skill.
 - "What should I do": `docket today` (Anytime is its last section), filtered by the user's time, energy and place; `docket upcoming` for what's coming.
 - "What am I waiting on": `docket waiting`. A wait on `<name>-<id>` is a handoff; its file's `## Report`, if any, says how it went.
 - "What did I decide / what do I know about X": search the space's files, across `_archive/` too; read the matching files. `git log -S '<text>'` finds when something changed.

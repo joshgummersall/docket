@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -14,13 +15,44 @@ import (
 )
 
 // skills are the Claude Code skills init writes to the space's .claude/skills/
-// (ADR 0013). Their names start with "docket", which docket reserves there.
+// (ADR 0013), one folder each, named without a prefix (ADR 0022).
 //
 //go:embed skills
 var skills embed.FS
 
 // SkillsDir is where a space's docket skills live.
 const SkillsDir = ".claude/skills"
+
+// retiredSkills are skill folders docket once wrote and no longer ships, as
+// path.Match patterns; init --force removes them. When a skill is dropped
+// from skills/, add its name here. docket-* are the names before ADR 0022.
+var retiredSkills = []string{"docket-*"}
+
+// skillNames lists the folders in skills/: the skills this binary ships.
+func skillNames() []string {
+	entries, _ := skills.ReadDir("skills")
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
+}
+
+// docketSkill reports whether a folder in SkillsDir is docket's: one it
+// ships or once shipped. Every other folder is the user's.
+func docketSkill(name string) bool {
+	for _, n := range skillNames() {
+		if name == n {
+			return true
+		}
+	}
+	for _, p := range retiredSkills {
+		if ok, _ := path.Match(p, name); ok {
+			return true
+		}
+	}
+	return false
+}
 
 // ClaudeSettings is the space's Claude Code project settings file. init adds
 // "bashEditDiffEnabled": false to it, so routine moves such as done's do not
@@ -137,9 +169,9 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 ` + "`docket start`" + ` opens a new main thread and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-main`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`local.md`" + `.
 
-Open the main thread with the agenda: follow the ` + "`docket-agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. Run ` + "`/docket-today`" + ` when the user wants to plan the day, and ` + "`/docket-review`" + ` for the weekly review.
+Open the main thread with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. Run ` + "`/today`" + ` when the user wants to plan the day, and ` + "`/weekly-review`" + ` for the weekly review.
 
-The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/docket-agenda`, `/docket-capture`, `/docket-clarify`, `/docket-decide`, `/docket-review`, `/docket-scout`, `/docket-today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/scout`, `/weekly-review`, `/today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
 
 ## Authority
 
@@ -187,7 +219,7 @@ When ` + "`scout.md`" + ` lists sources, Scout watches them: a separate session,
 
 ## Local rules
 
-` + "`local.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a handoff), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + ` without the ` + "`docket`" + ` prefix; ` + "`init --force`" + ` leaves them alone too.
+` + "`local.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a handoff), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`scout`" + `, ` + "`today`" + `, ` + "`weekly-review`" + `); ` + "`init --force`" + ` leaves them alone too.
 
 @local.md
 `
@@ -212,7 +244,20 @@ func Update(root, actor string) (string, error) {
 	if actor != ActorUser && actor != ActorAgent {
 		return "", fmt.Errorf("actor %q: want user or agent", actor)
 	}
-	paths := []string{"AGENTS.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep", SkillsDir + "/docket", SkillsDir + "/docket-*"}
+	paths := []string{"AGENTS.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep"}
+	// The skills it ships, and the docket skill folders there now, which a
+	// rewrite may remove; never a pattern that could match nothing.
+	skillDirs := skillNames()
+	if entries, err := os.ReadDir(filepath.Join(root, SkillsDir)); err == nil {
+		for _, e := range entries {
+			if docketSkill(e.Name()) {
+				skillDirs = append(skillDirs, e.Name())
+			}
+		}
+	}
+	for _, n := range skillDirs {
+		paths = append(paths, SkillsDir+"/"+n)
+	}
 	// local.md is the user's: commit it only when init creates it, so their pending edits stay pending.
 	if _, err := os.Stat(filepath.Join(root, localMD)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, localMD)
@@ -317,9 +362,9 @@ func writeScaffold(root string, update bool) error {
 	return nil
 }
 
-// removeSkills deletes the space's docket skills (the folders in SkillsDir
-// named docket or docket-*), so a skill dropped from the template leaves the
-// space. Other skills are the user's and stay.
+// removeSkills deletes the space's docket skills (see docketSkill), so a
+// skill dropped from the template leaves the space. Other skills are the
+// user's and stay.
 func removeSkills(root string) error {
 	entries, err := os.ReadDir(filepath.Join(root, SkillsDir))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -329,7 +374,7 @@ func removeSkills(root string) error {
 		return err
 	}
 	for _, e := range entries {
-		if n := e.Name(); n == "docket" || strings.HasPrefix(n, "docket-") {
+		if n := e.Name(); docketSkill(n) {
 			if err := os.RemoveAll(filepath.Join(root, SkillsDir, n)); err != nil {
 				return err
 			}

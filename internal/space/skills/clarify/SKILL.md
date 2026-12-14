@@ -1,5 +1,5 @@
 ---
-name: docket-clarify
+name: clarify
 description: "Empty the docket inbox/ folder into actions, projects, waiting-fors, someday, notes and decisions. Use when the user asks to file, process or clear the inbox, or drops files there."
 ---
 

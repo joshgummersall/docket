@@ -8,7 +8,7 @@ A personal commitment tracker that combines GTD's workflow with PARA's structure
 A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
 
 **Docket skill**:
-An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the `docket-*` workflows (`/docket-clarify`, `/docket-review`). `docket init --force` refreshes them.
+An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/clarify`, `/weekly-review`), each a folder named after it. `docket init --force` refreshes them.
 _Avoid_: Plugin
 
 **Tracked file**:

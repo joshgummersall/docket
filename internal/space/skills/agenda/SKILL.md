@@ -1,9 +1,9 @@
 ---
-name: docket-agenda
+name: agenda
 description: "Show the docket agenda: what needs the user now, then one line per area. Read-only, the same format every run. Use at the start of the main thread and when the user asks for the agenda, what needs their attention or what is on their plate."
 ---
 
-Load the `docket` skill first. This skill changes nothing: no edits, no commits, no proposals to plan the day (that is `/docket-today`).
+Load the `docket` skill first. This skill changes nothing: no edits, no commits, no proposals to plan the day (that is `/today`).
 
 Run `docket today`, `docket upcoming` and `docket waiting` (each line names the item's area and project), read the file of each handoff they list, and list `inbox/`. Show only the sections that have something, in this order, with these headings:
 

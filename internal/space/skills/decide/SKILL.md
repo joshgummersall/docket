@@ -1,5 +1,5 @@
 ---
-name: docket-decide
+name: decide
 description: "Record a decision from this conversation in the docket space. Use when the user makes or states a choice worth keeping, or asks to record a decision."
 argument-hint: [the decision]
 ---

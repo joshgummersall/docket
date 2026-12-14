@@ -173,7 +173,7 @@ func TestStartRunsTheMainThread(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-main" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "docket-agenda", "scout.md"} {
+		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "agenda skill", "scout.md"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
@@ -256,7 +256,7 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	}
 	writeFile(t, root, ".docket/config.toml", cfg)
 	os.Remove(filepath.Join(root, "inbox/.gitkeep"))
-	writeFile(t, root, ".claude/skills/docket-clarify/SKILL.md", "old skill\n")
+	writeFile(t, root, ".claude/skills/clarify/SKILL.md", "old skill\n")
 	writeFile(t, root, ".claude/skills/docket-dropped/SKILL.md", "a skill docket no longer ships\n")
 	if _, err := run(t, root, "commit", "my changes"); err != nil {
 		t.Fatal(err)
@@ -302,11 +302,17 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Update space scaffold to the current template|agent" {
 		t.Errorf("commit: %q", got)
 	}
-	if !strings.Contains(readFile(t, root, ".claude/skills/docket-clarify/SKILL.md"), "name: docket-clarify") {
-		t.Error("docket-clarify skill not refreshed")
+	if !strings.Contains(readFile(t, root, ".claude/skills/clarify/SKILL.md"), "name: clarify") {
+		t.Error("clarify skill not refreshed")
 	}
 	if _, err := os.Stat(filepath.Join(root, ".claude/skills/docket-dropped")); !os.IsNotExist(err) {
 		t.Error("a docket skill dropped from the template stayed")
+	}
+	if _, err := os.Stat(filepath.Join(root, ".claude/skills/docket-clarify")); !os.IsNotExist(err) {
+		t.Error("the old docket-clarify folder stayed beside clarify")
+	}
+	if got := gitOut(t, root, "ls-files", ".claude/skills/docket-clarify"); got != "" {
+		t.Errorf("the old docket-clarify folder's removal was not committed: %q", got)
 	}
 	if readFile(t, root, ".claude/skills/mine/SKILL.md") != "the user's own skill\n" {
 		t.Error("the user's own skill changed")
