@@ -271,7 +271,7 @@ func mergeLines(old, tmpl string) string {
 	return old + "# Added by docket init --force.\n" + strings.Join(add, "\n") + "\n"
 }
 
-// Init creates a space in dir: a git repo with .docket/, inbox/, _archive/,
+// Init creates a space in dir: a git repo with .docket/, inbox/, _archive/, Resources/,
 // .gitignore, AGENTS.md, local.md and the docket skills, then commits them. Files that exist are kept.
 func Init(dir string, actor string) (string, error) {
 	root, err := filepath.Abs(dir)
