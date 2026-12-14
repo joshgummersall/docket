@@ -1,0 +1,33 @@
+# Scout watches the user's sources and messages the main thread
+
+The user's work setup runs a loop that reads a Slack channel, Gmail and Jira through MCP tools and picks out what needs them. Docket had no place for this: the main thread waited for the user, and `inbox/` filled only when something dropped a file into it. Revises ADR 0011 and ADR 0012: `start` gains a flag, `init` writes `scout.md`, and a `docket-scout` skill joins the others; no new commands, kinds or fields.
+
+## Decision
+
+- **Scout** is a persistent agent session, `<name>-scout`, apart from the main thread. It loops by itself (the session's own recurring-task tool, such as Claude Code's `/loop`), reads the user's **sources**, picks out **findings** (what the user must do, decide, answer or know soon) and messages the main thread by name.
+- `docket start --scout` runs `claude --name <name>-scout` with Scout's first prompt; `--scout --resume` returns to it. At start, when `scout.md` lists sources, the main thread opens Scout in a split with the user's split skill, with `--resume` when it was itself resumed.
+- **Sources** live in `scout.md` at the space root: the loop interval (default 30 minutes), the look-back for a source with no marker (default 2 days), and one section per source in plain words: what to read (a Slack channel, Gmail, Jira, a local folder such as Downloads) and what counts as actionable. docket never parses or connects to a source; the agent uses the tools its session has. `init` writes a template; `init --force` adds it when missing and never changes it.
+- **Progress markers**: Scout keeps one file per source in `.docket/scout/` with whatever marker the source offers (a Slack cursor, a Gmail `after:` time, a Jira `updated >` query) and when it last checked. It advances a marker only after its message reaches the main thread. Without a marker it reads back over the look-back, and it skips a finding whose source link is already in the space. git ignores `.docket/scout/`; the template's `.gitignore` says so, and `init --force` adds the line.
+- **Heartbeat**: after every pass, even an empty one, Scout writes `.docket/scout/heartbeat.md`: the time, the interval and one line per source (new findings, or an error). The `docket-agenda` skill shows "Scout down since <time>" when `scout.md` lists sources and the heartbeat is missing or older than twice the interval, and a source that keeps failing.
+- **Messages**: one message per pass with findings, none for an empty pass. Each finding has a title, its source link, why it is actionable and whether it is urgent.
+- **The main thread** clarifies each finding itself, under ADR 0011's authority rule: routine ones it files and commits directly; urgent ones that need the user interrupt them; the rest go to `inbox/` with the link, Scout's reason and the question it would ask, committed, for the next clarify or agenda. Every filed item keeps its source link.
+- **Authority**: Scout only reads. It never posts, replies, reacts, marks read, labels, archives or changes a ticket in a source, and in the space it writes only `.docket/scout/`: it never edits other files or commits. Its first prompt and its skill say so; the user's Claude Code permissions, which ask before any mutation, are the hard limit. docket passes no permission flags. Scout runs in the main thread's permission mode, so messages between them are not held for approval.
+
+## Consequences
+
+- The main thread stays the only session that commits (ADR 0012).
+- Scout runs only while its session is open; the agenda reports when it is not. It checks only when the agenda runs, since the main thread has no timer.
+- Scout and the main thread must be the same agent to message each other (ADR 0016).
+- A dismissed finding is not recorded in the space, so after the markers are lost it can return once, within the look-back.
+
+## Considered options
+
+- **Scout writes findings to `inbox/` or a report file.** Rejected by the user: Scout decides what is relevant and messages the main thread, which clarifies.
+- **`inbox/` as one of Scout's sources.** Rejected: what is in `inbox/` was put there on purpose; Scout's value is filtering noisy streams.
+- **A fresh subagent per run, or a background subagent of the main thread.** Rejected: a persistent session can be seen, talked to and tuned, and keeps its tool output out of the main thread's context.
+- **An outside scheduler runs Scout headless.** Rejected: its findings could arrive with no main thread to take them, and docket ships no schedulers.
+- **A `docket scout` command.** Rejected: launching Scout is `start`'s job with another name and prompt; the command list stays at eleven.
+- **Sources in `local.md` or `config.toml`.** Rejected: `local.md` loads into every session, and criteria are prose, not TOML.
+- **Markers only in Scout's context.** Rejected: a fresh session would lose them; a git-ignored folder keeps them without a second committer.
+- **A heartbeat message each pass.** Rejected: it adds noise to the main thread's context, and a dead Scout sends nothing; a stale file reports itself.
+- **docket enforces read-only with a tool list.** Rejected: docket cannot know which MCP tools write, and the list would drift.

@@ -173,9 +173,28 @@ func TestStartRunsTheMainThread(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-main" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "docket-agenda"} {
+		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "docket-agenda", "scout.md"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
+			}
+		}
+		// A resumed main thread resumes Scout too.
+		if want := "docket start --scout --resume`"; strings.Contains(got[2], want) != (flag == "--resume") {
+			t.Errorf("start %v: Scout launch in prompt: %s", args, got[2])
+		}
+	}
+}
+
+func TestStartScoutRunsScout(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	for flag, args := range map[string][]string{"--name": {"--scout"}, "--resume": {"--scout", "--resume"}} {
+		dir, got := startWith(t, root, args...)
+		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-scout" {
+			t.Errorf("start %v: claude in %s with %q", args, dir, got)
+		}
+		for _, s := range []string{"docket-scout", "docket-main", "scout.md", "Read only", ".docket/scout/"} {
+			if !strings.Contains(got[2], s) {
+				t.Errorf("scout prompt lacks %q: %s", s, got[2])
 			}
 		}
 	}
@@ -322,6 +341,33 @@ func TestInitForceAddsAMissingName(t *testing.T) {
 	}
 	if got := readFile(t, root, ".docket/config.toml"); !strings.HasPrefix(got, `name = "docket"`) || !strings.HasSuffix(got, "# mine\nwaiting_days = 10\n") {
 		t.Errorf("config:\n%s", got)
+	}
+}
+
+func TestInitForceKeepsAndAddsScoutMD(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	if got := gitOut(t, root, "check-ignore", ".docket/scout/heartbeat.md"); got != ".docket/scout/heartbeat.md" {
+		t.Errorf("git does not ignore Scout's state: %q", got)
+	}
+	writeFile(t, root, "scout.md", "# Scout\n\n### Gmail\nmine\n")
+	if _, err := run(t, root, "commit", "my sources"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, root, "scout.md"); got != "# Scout\n\n### Gmail\nmine\n" {
+		t.Errorf("init --force changed scout.md: %q", got)
+	}
+	os.Remove(filepath.Join(root, "scout.md"))
+	if _, err := run(t, root, "commit", "drop sources"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(gitOut(t, root, "show", "HEAD:scout.md"), "interval: 30m") {
+		t.Error("init --force did not write and commit scout.md")
 	}
 }
 

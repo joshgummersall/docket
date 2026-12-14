@@ -16,10 +16,26 @@ func MainSession(name string) string { return name + "-main" }
 // HandoffSession names the session that works an item handed off.
 func HandoffSession(name, id string) string { return name + "-" + id }
 
-// MainPrompt is the first prompt docket start gives the main thread.
-func MainPrompt(name string) string {
+// ScoutSession names the space's Scout (ADR 0021).
+func ScoutSession(name string) string { return name + "-scout" }
+
+// MainPrompt is the first prompt docket start gives the main thread. A
+// resumed main thread resumes Scout too.
+func MainPrompt(name string, resume bool) string {
+	scout := "docket start --scout"
+	if resume {
+		scout += " --resume"
+	}
 	return "You are " + MainSession(name) + ", the main thread of this docket space. " +
-		"Read AGENTS.md and local.md, then give me the agenda (the docket-agenda skill, .claude/skills/docket-agenda/SKILL.md), and wait."
+		"Read AGENTS.md and local.md. If " + ScoutFile + " lists sources, open Scout in a split by running `" + scout + "` there (AGENTS.md, Scout). " +
+		"Then give me the agenda (the docket-agenda skill, .claude/skills/docket-agenda/SKILL.md), and wait."
+}
+
+// ScoutPrompt is the first prompt docket start --scout gives Scout.
+func ScoutPrompt(name string) string {
+	return "You are " + ScoutSession(name) + ", the Scout of this docket space. " +
+		"Follow the docket-scout skill (.claude/skills/docket-scout/SKILL.md) and " + ScoutFile + ", and send findings to " + MainSession(name) + ". " +
+		"Read only: never post, reply, react, mark read or change anything in a source, and in the space write only " + ScoutDir + "/."
 }
 
 // HandoffRulesHeading starts the rules docket handoff appends to a brief.

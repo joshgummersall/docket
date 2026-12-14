@@ -79,6 +79,16 @@ _Avoid_: Contact
 `local.md` at the Space's root: rules, tools and skills particular to that Space, which the main thread adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket init --force` rewrites the manual and never changes it.
 _Avoid_: Project-local memory
 
+**Scout**:
+A persistent agent session, `<name>-scout`, started by `docket start --scout`. It loops over the Sources, picks out Findings and messages the main thread. It only reads; in the Space it writes only `.docket/scout/`, which git ignores.
+_Avoid_: Watcher, poller
+
+**Source**:
+A stream Scout reads (a Slack channel, Gmail, Jira, a local folder), described with its criteria in plain words in `scout.md`.
+
+**Finding**:
+Something in a Source that the user must do, decide, answer or know soon, sent by Scout with its link, its reason and whether it is urgent. The main thread files it, raises it, or puts it in the Inbox.
+
 ## Workflow (GTD)
 
 **Capture**:

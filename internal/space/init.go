@@ -50,6 +50,33 @@ func quietSettings(old string) (string, bool) {
 	return old[:i] + "\n  \"bashEditDiffEnabled\": false," + old[i:], true
 }
 
+// ScoutFile holds Scout's sources (ADR 0021). init writes it once; init
+// --force adds it when missing and never changes it.
+const ScoutFile = "scout.md"
+
+// ScoutDir holds Scout's progress markers and heartbeat. git ignores it.
+const ScoutDir = MarkerDir + "/scout"
+
+const scoutTemplate = `# Scout
+
+Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messages the main thread what needs the user. It only reads. ` + "`docket init --force`" + ` never changes this file.
+
+interval: 30m
+lookback: 2d
+
+## Sources
+
+One ` + "`### <name>`" + ` section per source: what to read, and what counts as actionable, in plain words. With no sources, Scout does not start.
+
+<!-- For example:
+### Slack #infra
+Read #infra. Actionable: a question to the user, a request that names them, or a decision they own. Skip bot posts.
+
+### Downloads
+Read new files in ~/Downloads. Actionable: a bill, a form to sign, a ticket or a booking.
+-->
+`
+
 // gitignore keeps git to text: PDFs, images, media and office files stay in
 // the folder (iCloud backs them up) but out of history (ADR 0011).
 const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 0011).
@@ -91,6 +118,8 @@ const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 
 *.pages
 *.numbers
 *.key
+# Scout's progress markers and heartbeat are machine state (ADR 0021).
+.docket/scout/
 `
 
 // agentsMD is the space's operating manual for any coding agent (ADR 0014).
@@ -105,7 +134,7 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 Open the main thread with the agenda: follow the ` + "`docket-agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. Run ` + "`/docket-today`" + ` when the user wants to plan the day, and ` + "`/docket-review`" + ` for the weekly review.
 
-The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/docket-agenda`, `/docket-capture`, `/docket-clarify`, `/docket-decide`, `/docket-review`, `/docket-today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/docket-agenda`, `/docket-capture`, `/docket-clarify`, `/docket-decide`, `/docket-review`, `/docket-scout`, `/docket-today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
 
 ## Authority
 
@@ -142,6 +171,14 @@ The main thread hands specific work (research, a decision to prepare, sometimes 
 4. The session appends a ` + "`## Report`" + `, which is the signal: ` + "`docket waiting`" + ` shows it, and a session that can message you by name also sends ` + "`Report ready in [<id>]`" + `. Summarize the report for the user. You file its suggested next steps: routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When the user accepts the outcome, run ` + "`docket done <id> --actor agent`" + `, tell the session the item is closed (it stops without replying), and close its pane or tab.
 5. Commit any change the session made at the user's direct request; the session lists them in its report.
 
+## Scout
+
+When ` + "`scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own, only reads, and messages you what needs the user.
+
+1. At the start of the main thread, open Scout with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Note where it opened, as for a handoff.
+2. When Scout's findings arrive, clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known.
+3. Changes to what Scout reads go in ` + "`scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
+
 ## Local rules
 
 ` + "`local.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a handoff), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + ` without the ` + "`docket`" + ` prefix; ` + "`init --force`" + ` leaves them alone too.
@@ -161,7 +198,7 @@ What is particular to this space: rules the user set, the tools and skills to us
 // Update brings an existing space's scaffold to the current template: it
 // rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
 // and the settings.json key that hides Bash diffs (ADR 0020),
-// and writes missing scaffold files, local.md among them. It only adds a missing name to
+// and writes missing scaffold files, local.md and scout.md among them. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old versions stay in git. It returns the
 // commit hash, or "" when the scaffold was already current.
@@ -173,6 +210,9 @@ func Update(root, actor string) (string, error) {
 	// local.md is the user's: commit it only when init creates it, so their pending edits stay pending.
 	if _, err := os.Stat(filepath.Join(root, localMD)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, localMD)
+	}
+	if _, err := os.Stat(filepath.Join(root, ScoutFile)); errors.Is(err, fs.ErrNotExist) {
+		paths = append(paths, ScoutFile)
 	}
 	// The settings file is the user's: commit it only when init adds the key.
 	old, _ := os.ReadFile(filepath.Join(root, ClaudeSettings))
@@ -218,6 +258,7 @@ func writeScaffold(root string, update bool) error {
 		"AGENTS.md":                             agentsMD,
 		localMD:                                 localMDTemplate,
 		ClaudeSettings:                          claudeSettings,
+		ScoutFile:                               scoutTemplate,
 	}
 	if update {
 		if err := removeSkills(root); err != nil {
@@ -313,7 +354,7 @@ func mergeLines(old, tmpl string) string {
 }
 
 // Init creates a space in dir: a git repo with .docket/, inbox/, _archive/, Resources/,
-// .gitignore, AGENTS.md, local.md and the docket skills, then commits them. Files that exist are kept.
+// .gitignore, AGENTS.md, local.md, scout.md and the docket skills, then commits them. Files that exist are kept.
 func Init(dir string, actor string) (string, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {

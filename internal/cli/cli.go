@@ -141,7 +141,7 @@ func (a *App) load() (*space.Space, string, error) {
 func (a *App) newInitCommand() *cobra.Command {
 	c := &cobra.Command{
 		Use:   "init <dir>",
-		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, Resources/, .gitignore, AGENTS.md, local.md and skills",
+		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, Resources/, .gitignore, AGENTS.md, local.md, scout.md and skills",
 		Long: `init creates a space and commits it, with the docket skills in
 .claude/skills/. A file that already exists in the folder is kept.
 init and --force add "bashEditDiffEnabled": false to .claude/settings.json,
@@ -151,9 +151,9 @@ the file's other keys stay, and a key the user set is kept.
 On an existing space, init changes nothing unless --force: then it rewrites
 AGENTS.md and the docket skills (the folders named docket and docket-*) to
 the current templates, adds the template's .gitignore lines the space lacks,
-writes missing scaffold files, keeps .docket/config.toml and local.md (the
-space's own rules, which AGENTS.md imports), removes CLAUDE.md, and commits
-only those files.
+writes missing scaffold files, keeps .docket/config.toml, local.md (the
+space's own rules, which AGENTS.md imports) and scout.md (Scout's sources),
+removes CLAUDE.md, and commits only those files.
 The old versions stay in git history.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

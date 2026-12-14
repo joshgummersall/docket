@@ -24,17 +24,22 @@ func execClaude(dir string, args []string) error {
 }
 
 func (a *App) newStartCommand() *cobra.Command {
-	var resume bool
+	var resume, scout bool
 	c := &cobra.Command{
 		Use:   "start",
-		Short: "Start the space's main thread (<name>-main), a Claude Code session, in this terminal; --resume returns to it",
+		Short: "Start the space's main thread (<name>-main), or with --scout its Scout (<name>-scout), in this terminal; --resume returns to it",
 		Long: `start replaces docket with claude in the space folder, as a new session
 named <name>-main, where name is the name in .docket/config.toml (the
 folder name when it has none). Its first prompt has the agent read
 AGENTS.md and local.md and give the agenda (the docket-agenda skill):
 reports ready, what is due, the inbox, and a line per area. After a
 crash or restart, start --resume returns to the same thread, with the same
-prompt. docket does not check whether the thread exists.`,
+prompt. docket does not check whether the thread exists.
+
+start --scout starts Scout instead, a session named <name>-scout that
+loops over the sources in scout.md, reads only, and messages the main
+thread what needs the user (the docket-scout skill). The main thread opens
+it at start when scout.md lists sources; --scout --resume returns to it.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := a.cwd()
@@ -53,10 +58,14 @@ prompt. docket does not check whether the thread exists.`,
 			if resume {
 				flag = "--resume"
 			}
-			return a.claude(root, []string{flag, space.MainSession(cfg.Name), space.MainPrompt(cfg.Name)})
+			if scout {
+				return a.claude(root, []string{flag, space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name)})
+			}
+			return a.claude(root, []string{flag, space.MainSession(cfg.Name), space.MainPrompt(cfg.Name, resume)})
 		},
 	}
-	c.Flags().BoolVar(&resume, "resume", false, "resume the main thread instead of starting a new one")
+	c.Flags().BoolVar(&resume, "resume", false, "resume the session instead of starting a new one")
+	c.Flags().BoolVar(&scout, "scout", false, "start Scout (<name>-scout) instead of the main thread")
 	return c
 }
 
