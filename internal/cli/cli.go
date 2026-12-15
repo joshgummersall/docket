@@ -260,7 +260,7 @@ func (a *App) newListCommand(name, short string, render func(*space.View) string
 func (a *App) newReviewCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "review",
-		Short: "The weekly review checks, and a warning if changes are uncommitted",
+		Short: "The review checks, and a warning if changes are uncommitted",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sp, _, err := a.load()

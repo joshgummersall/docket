@@ -1,9 +1,11 @@
 ---
 name: agenda
-description: "Show the docket agenda: what needs the user now, then one line per area. Read-only, the same format every run. Use when Chief starts and when the user asks for the agenda, what needs their attention or what is on their plate."
+description: "Show the docket agenda: what needs the user now, then one line per area. Use when Chief starts and when the user asks for the agenda, what needs their attention or what is on their plate. Also suggests what to work on when the user asks to plan the day or what to do next."
 ---
 
-Load the `docket` skill first. This skill changes nothing: no edits, no commits, no proposals to plan the day (that is `/today`).
+Load the `docket` skill first. The agenda is read-only, with the same format every run: no edits, no commits, no proposals to plan the day. If the user asked what to work on, go straight to Plan the day.
+
+## The agenda
 
 Run `docket today`, `docket upcoming` and `docket waiting` (each line names the item's area and project), read the file of each delegate they list, and list `inbox/`. Show only the sections that have something, in this order, with these headings:
 
@@ -13,3 +15,11 @@ Run `docket today`, `docket upcoming` and `docket waiting` (each line names the 
 4. **Areas**: an executive summary, one line per area with open items: what is in motion (up to three projects by name, then "and N more"), the next date that matters, and what is waiting on someone. Skip areas with nothing open; name them in one closing line ("Quiet: Car, Finances").
 
 Cite items as `[k3f9] Call Ace Plumbing`. If the first three sections are empty, open with "Nothing needs you right now." Do not describe what you read or ran. Keep it under about 25 lines, ask no question, and wait for the user.
+
+## Plan the day
+
+Only when the user asks ("plan my day", "what should I do next", "I have an hour and low energy"). Never offer it with the agenda.
+
+Run `docket today` and `docket upcoming`. Suggest three to five actions, one line each with a reason ("unblocks Kitchen repair, 10 minutes"): what is due or has started first, then the Anytime actions that fit the user's time, energy and place, deadlines coming up, and projects with only one next action. Estimate each action's time and energy from its text.
+
+The picks are suggestions: change nothing. Only if the user asks to put them on today, set each pick's `start:` to today and run `docket commit "plan today" --actor agent`. They then stay in `docket today` until they are done or deferred.

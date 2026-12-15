@@ -258,6 +258,8 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	os.Remove(filepath.Join(root, "inbox/.gitkeep"))
 	writeFile(t, root, ".claude/skills/clarify/SKILL.md", "old skill\n")
 	writeFile(t, root, ".claude/skills/docket-dropped/SKILL.md", "a skill docket no longer ships\n")
+	writeFile(t, root, ".claude/skills/weekly-review/SKILL.md", "its name before ADR 0026\n")
+	writeFile(t, root, ".claude/skills/today/SKILL.md", "folded into agenda by ADR 0026\n")
 	if _, err := run(t, root, "commit", "my changes"); err != nil {
 		t.Fatal(err)
 	}
@@ -310,6 +312,9 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, ".claude/skills/docket-clarify")); !os.IsNotExist(err) {
 		t.Error("the old docket-clarify folder stayed beside clarify")
+	}
+	if got := gitOut(t, root, "ls-files", ".claude/skills/weekly-review", ".claude/skills/today"); got != "" {
+		t.Errorf("retired skills stayed: %q", got)
 	}
 	if got := gitOut(t, root, "ls-files", ".claude/skills/docket-clarify"); got != "" {
 		t.Errorf("the old docket-clarify folder's removal was not committed: %q", got)

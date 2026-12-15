@@ -82,7 +82,7 @@ func home(t *testing.T) string {
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
 	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", ".docket/space.md", "inbox/.gitkeep", "_archive/.gitkeep", "Resources/.gitkeep",
-		".claude/skills/docket/SKILL.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/weekly-review/SKILL.md", ".claude/skills/scout/SKILL.md", ".docket/scout.md"} {
+		".claude/skills/docket/SKILL.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/review/SKILL.md", ".claude/skills/scout/SKILL.md", ".docket/scout.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
 		}
@@ -105,7 +105,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if !strings.Contains(read(t, root, ".claude/skills/clarify/SKILL.md"), "name: clarify\n") {
 		t.Error("the clarify skill is not named clarify")
 	}
-	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "today/SKILL.md") || !strings.Contains(out, "agenda/SKILL.md") {
+	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "review/SKILL.md") || !strings.Contains(out, "agenda/SKILL.md") {
 		t.Errorf("init did not commit the skills: %q %v", out, err)
 	}
 	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false\n}\n" {

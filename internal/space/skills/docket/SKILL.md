@@ -80,7 +80,7 @@ docket refuses likely mistakes: a secret in added text, closing a project that h
 ## Answering questions
 
 - "What's my agenda / what needs me": the `agenda` skill.
-- "What should I do": `docket today` (Anytime is its last section), filtered by the user's time, energy and place; `docket upcoming` for what's coming.
+- "What should I do": the `agenda` skill, Plan the day. `docket upcoming` for what's coming.
 - "What am I waiting on": `docket waiting`. A wait on `<name>-delegate-<id>` is a delegate; its file's `## Report`, if any, says how it went.
 - "What did I decide / what do I know about X": search the space's files, across `_archive/` too; read the matching files. `git log -S '<text>'` finds when something changed.
 - "Find my W-2": search for the Note that describes it; `mdfind -onlyin <space> '<words>'` finds text inside PDFs.

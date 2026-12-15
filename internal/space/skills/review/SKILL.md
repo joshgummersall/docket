@@ -1,6 +1,6 @@
 ---
-name: weekly-review
-description: "Walk the docket weekly review checks with the user, one finding at a time. Use when the user asks for the weekly review."
+name: review
+description: "Walk the docket review checks with the user, one finding at a time. Use when the user asks for a review of their space, or agrees to one Chief suggested. Not for reviewing code."
 ---
 
 Load the `docket` skill first. Run `docket review`: nine checks, each a list of findings. If it warns of uncommitted changes, find out what they are and commit them or ask first.
@@ -19,4 +19,4 @@ Walk the checks in order. For each finding, read the item's file, its folder and
 
 Apply each answer and commit it with the user's words as the reason. Skip a check whose list is empty.
 
-Done when every finding has an answer or the user stops. Finish with what changed (commit hashes) and anything left open.
+Done when every finding has an answer or the user stops. Then write today's date (`YYYY-MM-DD`, from `docket today`) as the only line of `.docket/last-review` and run `docket commit "review done" --actor agent` (say "review stopped at check <n>" if the user stopped early); Scout suggests the next review from that date. Finish with what changed (commit hashes) and anything left open.

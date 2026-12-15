@@ -25,8 +25,9 @@ const SkillsDir = ".claude/skills"
 
 // retiredSkills are skill folders docket once wrote and no longer ships, as
 // path.Match patterns; init --force removes them. When a skill is dropped
-// from skills/, add its name here. docket-* are the names before ADR 0022.
-var retiredSkills = []string{"docket-*"}
+// from skills/, add its name here. docket-* are the names before ADR 0022,
+// today and weekly-review those before ADR 0026.
+var retiredSkills = []string{"docket-*", "today", "weekly-review"}
 
 // skillNames lists the folders in skills/: the skills this binary ships.
 func skillNames() []string {
@@ -95,8 +96,11 @@ Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messa
 
 interval: 30m
 lookback: 2d
+review: 14d
 
 Each source is checked about every ` + "`interval`" + `, give or take a tenth so sources spread out; with no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own. Scout wakes at half the shortest interval.
+
+Scout suggests a review when ` + "`review`" + ` has passed since the last one; ` + "`review: off`" + ` stops that.
 
 ## Sources
 
@@ -169,9 +173,9 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 ` + "`docket start`" + ` opens a new Chief session and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-chief`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`.docket/space.md`" + `.
 
-Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. Run ` + "`/today`" + ` when the user wants to plan the day, and ` + "`/weekly-review`" + ` for the weekly review.
+Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. The same skill plans the day, only when the user asks. Run ` + "`/review`" + ` when the user asks for a review; there is no set schedule.
 
-The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/scout`, `/weekly-review`, `/today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/review`, `/scout`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
 
 ## Authority
 
@@ -227,12 +231,12 @@ Chief hands specific work (research, a decision to prepare, sometimes code) to a
 When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own and only reads. It messages you urgent findings and queues the rest as files in ` + "`.docket/scout/findings/`" + `, so it does not interrupt your work.
 
 1. When Chief starts, open Scout with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Note where it opened, as for a delegate.
-2. Handle Scout's findings. Sort the queue at a break in the user's work (see Sessions), and when an urgent message arrives while no piece of work is in progress. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit.
+2. Handle Scout's findings. Sort the queue at a break in the user's work (see Sessions), and when an urgent message arrives while no piece of work is in progress. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit. When a finding suggests a review, do not file it: offer the user ` + "`/review`" + ` in one line at the break, and drop it if they decline.
 3. Changes to what Scout reads go in ` + "`.docket/scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
 
 ## Space rules
 
-` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a delegate), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`scout`" + `, ` + "`today`" + `, ` + "`weekly-review`" + `); ` + "`init --force`" + ` leaves them alone too.
+` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a delegate), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`review`" + `, ` + "`scout`" + `); ` + "`init --force`" + ` leaves them alone too.
 
 @.docket/space.md
 `

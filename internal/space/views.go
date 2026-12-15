@@ -242,12 +242,12 @@ func (v *View) Waiting() string {
 	return b.String()
 }
 
-// Review runs the weekly review checks. Each is deterministic; the review
+// Review runs the review checks. Each is deterministic; the review
 // skill walks them with the user one finding at a time. lastChange returns
 // the date of the last commit touching a folder ("" if none).
 func (v *View) Review(lastChange func(dir string) string) string {
 	var b strings.Builder
-	b.WriteString(v.header("Weekly review"))
+	b.WriteString(v.header("Review"))
 	cfg := v.Sp.Cfg
 
 	// 1. Inbox: any file, tracked or not.

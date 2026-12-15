@@ -8,7 +8,7 @@ A personal commitment tracker that combines GTD's workflow with PARA's structure
 A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
 
 **Docket skill**:
-An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/clarify`, `/weekly-review`), each a folder named after it. `docket init --force` refreshes them.
+An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/clarify`, `/review`), each a folder named after it. `docket init --force` refreshes them.
 _Avoid_: Plugin
 
 **Tracked file**:
@@ -137,8 +137,8 @@ A tag starting with `@` (`@calls`, `@errands`) that says where an Action can be 
 `every N day|week|month|year`, anchored on schedule or on completion. `docket done` writes the next occurrence.
 
 **Review**:
-The weekly pass over the nine review checks.
-_Avoid_: Retro
+A pass over the nine review checks, whenever the user wants one. Scout suggests one when `review:` in `.docket/scout.md` (14 days by default) has passed since the last, whose date is in `.docket/last-review`.
+_Avoid_: Weekly review, retro
 
 ## Sessions
 
