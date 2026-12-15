@@ -37,7 +37,7 @@ func TestExactlyElevenCommands(t *testing.T) {
 		names = append(names, c.Name())
 	}
 	sort.Strings(names)
-	if got := strings.Join(names, " "); got != "cancel commit defer done handoff init review start today upcoming waiting" {
+	if got := strings.Join(names, " "); got != "cancel commit defer delegate done init review start today upcoming waiting" {
 		t.Errorf("commands: %s", got)
 	}
 }

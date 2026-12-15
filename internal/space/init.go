@@ -91,7 +91,7 @@ const ScoutDir = MarkerDir + "/scout"
 
 const scoutTemplate = `# Scout
 
-Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messages the main thread what needs the user. It only reads. ` + "`docket init --force`" + ` never changes this file.
+Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messages Chief what needs the user. It only reads. ` + "`docket init --force`" + ` never changes this file.
 
 interval: 30m
 lookback: 2d
@@ -167,9 +167,9 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 ## Start of a session
 
-` + "`docket start`" + ` opens a new main thread and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-main`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`local.md`" + `.
+` + "`docket start`" + ` opens a new Chief session and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-chief`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`local.md`" + `.
 
-Open the main thread with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. Run ` + "`/today`" + ` when the user wants to plan the day, and ` + "`/weekly-review`" + ` for the weekly review.
+Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. Run ` + "`/today`" + ` when the user wants to plan the day, and ` + "`/weekly-review`" + ` for the weekly review.
 
 The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/scout`, `/weekly-review`, `/today`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
 
@@ -193,18 +193,28 @@ Close a project when no real actions remain, even if its outcome is still ahead 
 
 ## Changing things
 
-- Edit, create, rename and move files yourself, then run ` + "`docket commit \"<reason>\" --actor agent`" + `. The reason is the history: say why, in the user's words when they gave one. Commit each change when you make it: ` + "`done`" + `, ` + "`cancel`" + `, ` + "`defer`" + ` and ` + "`handoff`" + ` refuse while other files have uncommitted changes.
+- Edit, create, rename and move files yourself, then run ` + "`docket commit \"<reason>\" --actor agent`" + `. The reason is the history: say why, in the user's words when they gave one. Commit each change when you make it: ` + "`done`" + `, ` + "`cancel`" + `, ` + "`defer`" + ` and ` + "`delegate`" + ` refuse while other files have uncommitted changes.
 - Use ` + "`docket done`, `docket cancel`" + ` and ` + "`docket defer`" + ` for state changes: they archive files, start the next repeat and count deferrals. Pass ` + "`--actor agent`" + `.
 - In what you write here (notes, people files, decisions, commit reasons), call the user by name, never "the user": "Josh agreed", not "the user agreed". The name is the ` + "`Name:`" + ` line at the top of ` + "`about-me.md`" + `; if it is missing, ask once and add it.
 - Never write a secret; write where it lives ("in 1Password: Home Wi-Fi").
 - Undo is ` + "`git revert`" + `; history is ` + "`git log`" + `.
 
-## Handoffs
+## Sessions
 
-The main thread hands specific work (research, a decision to prepare, sometimes code) to another agent session, and stays the only session that commits here.
+Three kinds of agent session work in this space, each named after the space's ` + "`name`" + `:
+
+- **Chief**, ` + "`<name>-chief`" + `: the one session that works with the user and the only one that commits.
+- **Scout**, ` + "`<name>-scout`" + `: watches the sources in ` + "`scout.md`" + ` and reports findings to Chief (see Scout).
+- **Delegates**, ` + "`<name>-delegate-<id>`" + `: each works one delegated action's brief (see Delegates).
+
+When the user says "message chief", "tell scout" or "ask the x8w5 delegate", send to that exact session name.
+
+## Delegates
+
+Chief hands specific work (research, a decision to prepare, sometimes code) to another agent session, and stays the only session that commits here.
 
 1. Write an action whose body is the brief: the goal, the context, what is settled, and what done looks like. For code work, create a git worktree first and put its path in the brief. Commit it.
-2. Run ` + "`docket handoff <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-<id>`" + `), appends the handoff rules to the brief, commits, and prints the name and a one-line prompt.
+2. Run ` + "`docket delegate <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-delegate-<id>`" + `), appends the delegate rules to the brief, commits, and prints the name and a one-line prompt.
 3. Open the session with the user's cmux split or workspace skill, passing that name and that prompt, in this folder. Note in the brief where it opened (the pane or tab the launch skill reports), so you can close it when the item closes; ` + "`local.md`" + ` says how.
 4. The session appends a ` + "`## Report`" + `, which is the signal: ` + "`docket waiting`" + ` shows it, and a session that can message you by name also sends ` + "`Report ready in [<id>]`" + `. Summarize the report for the user. You file its suggested next steps: routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When the user accepts the outcome, run ` + "`docket done <id> --actor agent`" + `, tell the session the item is closed (it stops without replying), and close its pane or tab.
 5. Commit any change the session made at the user's direct request; the session lists them in its report.
@@ -213,13 +223,13 @@ The main thread hands specific work (research, a decision to prepare, sometimes 
 
 When ` + "`scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own and only reads. It messages you urgent findings and queues the rest as files in ` + "`.docket/scout/findings/`" + `, so it does not interrupt your work.
 
-1. At the start of the main thread, open Scout with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Note where it opened, as for a handoff.
+1. When Chief starts, open Scout with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Note where it opened, as for a delegate.
 2. Handle Scout's findings. Sort the queue at a break in the user's work: when the piece of work you are doing with them is over (a request done, a clarify, review or capture session ended), after the agenda, when they ask, and when an urgent message arrives while no piece of work is in progress. Never sort it between your questions or between the steps of one piece of work: a turn that ends waiting on the user is not a break. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit.
 3. Changes to what Scout reads go in ` + "`scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
 
 ## Local rules
 
-` + "`local.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a handoff), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`scout`" + `, ` + "`today`" + `, ` + "`weekly-review`" + `); ` + "`init --force`" + ` leaves them alone too.
+` + "`local.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a delegate), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`scout`" + `, ` + "`today`" + `, ` + "`weekly-review`" + `); ` + "`init --force`" + ` leaves them alone too.
 
 @local.md
 `

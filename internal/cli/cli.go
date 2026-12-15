@@ -69,8 +69,8 @@ Edit files, then run docket commit "<reason>". Use done, cancel and defer
 for state changes: they archive files into _archive/, start the next
 repeat and count deferrals. History is git log; undo is git revert.
 
-docket start opens the space's main thread, a Claude Code session; docket
-handoff <id> hands an action's brief to a named agent session.
+docket start opens the space's Chief, a Claude Code session; docket
+delegate <id> hands an action's brief to a named agent session.
 
 docket finds the space by walking up from the working directory to
 .docket/, or from -C <path>.`
@@ -106,7 +106,7 @@ func (a *App) newRootCommand() *cobra.Command {
 		a.newCloseCommand("cancel", space.StateCanceled),
 		a.newDeferCommand(),
 		a.newStartCommand(),
-		a.newHandoffCommand(),
+		a.newDelegateCommand(),
 	)
 	return root
 }

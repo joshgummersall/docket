@@ -76,18 +76,18 @@ A plain file `people/<name>.md`: who someone is to the user, how to reach them, 
 _Avoid_: Contact
 
 **Local rules**:
-`local.md` at the Space's root: rules, tools and skills particular to that Space, which the main thread adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket init --force` rewrites the manual and never changes it.
+`local.md` at the Space's root: rules, tools and skills particular to that Space, which Chief adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket init --force` rewrites the manual and never changes it.
 _Avoid_: Project-local memory
 
 **Scout**:
-A persistent agent session, `<name>-scout`, started by `docket start --scout`. It loops over the Sources, picks out Findings and messages the main thread. It only reads; in the Space it writes only `.docket/scout/`, which git ignores.
+A persistent agent session, `<name>-scout`, started by `docket start --scout`. It loops over the Sources, picks out Findings and messages Chief. It only reads; in the Space it writes only `.docket/scout/`, which git ignores.
 _Avoid_: Watcher, poller
 
 **Source**:
 A stream Scout reads (a Slack channel, Gmail, Jira, a local folder), described with its criteria in plain words in `scout.md`.
 
 **Finding**:
-Something in a Source that the user must do, decide, answer or know soon, with its link and its reason. Scout messages the main thread an urgent one at once and queues the rest as files in `.docket/scout/findings/`, which the main thread sorts at a break in the user's work. The main thread files it, raises it, or puts it in the Inbox.
+Something in a Source that the user must do, decide, answer or know soon, with its link and its reason. Scout messages Chief an urgent one at once and queues the rest as files in `.docket/scout/findings/`, which Chief sorts at a break in the user's work. Chief files it, raises it, or puts it in the Inbox.
 
 ## Workflow (GTD)
 
@@ -117,7 +117,7 @@ _Avoid_: Due date
 The date a Decision comes back up (`revisit:`). It surfaces the Decision like a Start date.
 
 **Waiting for**:
-An Action blocked on a named person, a handoff session, or another Item (`waiting_on: [m9eg]`). Closing that Item with `done` or `cancel` clears `waiting_on`, and the Action becomes a next action.
+An Action blocked on a named person, a delegate, or another Item (`waiting_on: [m9eg]`). Closing that Item with `done` or `cancel` clears `waiting_on`, and the Action becomes a next action.
 _Avoid_: Delegated, blocked
 
 **Defer**:
@@ -142,18 +142,19 @@ _Avoid_: Retro
 
 ## Sessions
 
-**Main thread**:
-The one persistent agent session (today, Claude Code) that works in a Space for the user, named `<name>-main` after the Space's `name` in `.docket/config.toml`, started by `docket start` and reopened by `docket start --resume`. The only session that commits in the Space.
+**Chief**:
+The one persistent agent session (today, Claude Code) that works in a Space for the user, named `<name>-chief` after the Space's `name` in `.docket/config.toml`, started by `docket start` and reopened by `docket start --resume`. The only session that commits in the Space.
+_Avoid_: Main thread
 
-**Handoff**:
-A Waiting for on a named agent session (`waiting_on: docket-x8w5`), made by `docket handoff`. The Action's body is the Brief.
-_Avoid_: Delegation, subtask
+**Delegate**:
+An agent session, `<name>-delegate-<id>`, that works one Action's Brief and appends a Report. `docket delegate` makes the Action a Waiting for on it (`waiting_on: docket-delegate-x8w5`). A delegate never commits.
+_Avoid_: Handoff, helper
 
 **Brief**:
-A Handoff's body: the goal, context, what is settled and what done looks like, followed by the handoff rules docket appends.
+A delegated Action's body: the goal, context, what is settled and what done looks like, followed by the delegate rules docket appends.
 
 **Report**:
-The `## Report` section a handoff session appends to its Brief: what it did, where the work lives, what is open, the next steps it suggests, and the decisions the user must make. It is the signal that the work is back: `docket waiting` shows it, and a message to the Main thread, where the agent can send one, only points to it.
+The `## Report` section a delegate appends to its Brief: what it did, where the work lives, what is open, the next steps it suggests, and the decisions the user must make. It is the signal that the work is back: `docket waiting` shows it, and a message to Chief, where the agent can send one, only points to it.
 
 ## History
 

@@ -27,9 +27,9 @@ func (a *App) newStartCommand() *cobra.Command {
 	var resume, scout bool
 	c := &cobra.Command{
 		Use:   "start",
-		Short: "Start the space's main thread (<name>-main), or with --scout its Scout (<name>-scout), in this terminal; --resume returns to it",
+		Short: "Start the space's Chief (<name>-chief), or with --scout its Scout (<name>-scout), in this terminal; --resume returns to it",
 		Long: `start replaces docket with claude in the space folder, as a new session
-named <name>-main, where name is the name in .docket/config.toml (the
+named <name>-chief, where name is the name in .docket/config.toml (the
 folder name when it has none). Its first prompt has the agent read
 AGENTS.md and local.md and give the agenda (the agenda skill):
 reports ready, what is due, the inbox, and a line per area. After a
@@ -38,7 +38,7 @@ prompt. docket does not check whether the thread exists.
 
 start --scout starts Scout instead, a session named <name>-scout that
 loops over the sources in scout.md, reads only, and messages the main
-thread what needs the user (the scout skill). The main thread opens
+thread what needs the user (the scout skill). Chief opens
 it at start when scout.md lists sources; --scout --resume returns to it.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -61,22 +61,23 @@ it at start when scout.md lists sources; --scout --resume returns to it.`,
 			if scout {
 				return a.claude(root, []string{flag, space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name)})
 			}
-			return a.claude(root, []string{flag, space.MainSession(cfg.Name), space.MainPrompt(cfg.Name, resume)})
+			return a.claude(root, []string{flag, space.ChiefSession(cfg.Name), space.ChiefPrompt(cfg.Name, resume)})
 		},
 	}
 	c.Flags().BoolVar(&resume, "resume", false, "resume the session instead of starting a new one")
-	c.Flags().BoolVar(&scout, "scout", false, "start Scout (<name>-scout) instead of the main thread")
+	c.Flags().BoolVar(&scout, "scout", false, "start Scout (<name>-scout) instead of Chief")
 	return c
 }
 
-func (a *App) newHandoffCommand() *cobra.Command {
+func (a *App) newDelegateCommand() *cobra.Command {
 	var reason string
 	c := &cobra.Command{
-		Use:   "handoff <id|path>",
-		Short: "Hand an action's brief to a named agent session: set waiting_on, append the rules, commit, print the name and prompt",
+		Use:     "delegate <id|path>",
+		Aliases: []string{"handoff"},
+		Short:   "Hand an action's brief to a named agent session: set waiting_on, append the rules, commit, print the name and prompt",
 		Long: `The action's body is the brief: the goal, the context, what is settled,
-and what done looks like. handoff names the session <name>-<id>, sets
-waiting_on to that name, appends the handoff rules to the body and commits.
+and what done looks like. delegate names the session <name>-delegate-<id>, sets
+waiting_on to that name, appends the delegate rules to the body and commits.
 It prints the session name and a one-line prompt for a cmux split or
 workspace skill to start the session with (claude --name <session>). It
 never starts an agent itself. Run it again to print them again.`,
@@ -96,20 +97,20 @@ never starts an agent itself. Run it again to print them again.`,
 			if err := refusePending(sp, it); err != nil {
 				return err
 			}
-			session, err := sp.Handoff(it, a.now().Local())
+			session, err := sp.Delegate(it, a.now().Local())
 			if err != nil {
 				return err
 			}
 			if reason == "" {
-				reason = "handoff: " + it.Title + " to " + session
+				reason = "delegate: " + it.Title + " to " + session
 			}
 			if err := a.reloadAndCommit(sp.Root, reason); err != nil {
 				return err
 			}
-			fmt.Fprintf(a.stdout, "Session: %s\nPrompt: %s\n", session, sp.HandoffPrompt(it))
+			fmt.Fprintf(a.stdout, "Session: %s\nPrompt: %s\n", session, sp.DelegatePrompt(it))
 			return nil
 		},
 	}
-	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: handoff: <title> to <session>)")
+	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: delegate: <title> to <session>)")
 	return c
 }

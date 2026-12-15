@@ -4,7 +4,7 @@
 
 GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
 
-The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (the main thread and handoffs) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands) [ADR 0017](docs/adr/0017-state-commands-commit-only-their-own-change.md) (state commands commit only their own change) [ADR 0018](docs/adr/0018-an-action-can-wait-on-an-item.md) (an action can wait on another item) [ADR 0019](docs/adr/0019-reference-material.md) (reference material) [ADR 0020](docs/adr/0020-init-hides-bash-diffs.md) (init hides Claude Code's Bash diffs) [ADR 0021](docs/adr/0021-scout.md) (Scout) and [ADR 0022](docs/adr/0022-skills-drop-the-docket-prefix.md) (skill names without the `docket-` prefix).
+The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (Chief and delegates) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands) [ADR 0017](docs/adr/0017-state-commands-commit-only-their-own-change.md) (state commands commit only their own change) [ADR 0018](docs/adr/0018-an-action-can-wait-on-an-item.md) (an action can wait on another item) [ADR 0019](docs/adr/0019-reference-material.md) (reference material) [ADR 0020](docs/adr/0020-init-hides-bash-diffs.md) (init hides Claude Code's Bash diffs) [ADR 0021](docs/adr/0021-scout.md) (Scout) [ADR 0022](docs/adr/0022-skills-drop-the-docket-prefix.md) (skill names without the `docket-` prefix) and [ADR 0023](docs/adr/0023-chief-scout-and-delegates.md) (Chief, Scout and delegates).
 
 ## Install
 
@@ -23,7 +23,7 @@ Then:
 
 ```
 docket init ~/docket        # creates a space; it may live in iCloud Drive
-cd ~/docket && docket start # starts the space's main Claude thread, docket-main
+cd ~/docket && docket start # starts the space's Chief session, docket-chief
 ```
 
 To upgrade, update the cask, then refresh each space's skills and `AGENTS.md`:
@@ -77,18 +77,18 @@ Commands find the space by walking up to `.docket/`, as git finds `.git`, or fro
 | `done <id\|path>...` | Archives; a repeating action gets its next occurrence |
 | `cancel <id\|path>...` | Archives |
 | `defer <id\|path> <date>` | Moves a start or revisit date and counts it |
-| `start` | Starts a new main Claude thread (`<name>-main`) in this terminal; `--scout` starts Scout (`<name>-scout`) instead; `--resume` returns to either |
-| `handoff <id\|path>` | Makes an action's brief a Waiting for on session `<name>-<id>`, appends the handoff rules, commits, prints the name and prompt |
+| `start` | Starts a new Chief session (`<name>-chief`) in this terminal; `--scout` starts Scout (`<name>-scout`) instead; `--resume` returns to either |
+| `delegate <id\|path>` | Makes an action's brief a Waiting for on session `<name>-delegate-<id>`, appends the delegate rules, commits, prints the name and prompt |
 
-Pass `--actor agent` when the agent runs them (`claude` is read as `agent`). `done`, `cancel`, `defer` and `handoff` refuse while other files have uncommitted changes: commit those with their own reason first. History is `git log`; undo is `git revert`.
+Pass `--actor agent` when the agent runs them (`claude` is read as `agent`). `done`, `cancel`, `defer` and `delegate` refuse while other files have uncommitted changes: commit those with their own reason first. History is `git log`; undo is `git revert`.
 
-## The main thread and handoffs
+## Chief and delegates
 
-`docket start` runs Claude as the space's main thread, named after `name` in `.docket/config.toml`; after a crash or restart, `docket start --resume` returns to it. To hand off research, a decision or code work, the main thread writes an action whose body is the brief and runs `docket handoff <id>`; you open the printed session name and prompt with your cmux split or workspace skill. The session appends a `## Report` to the brief and messages the main thread, which brings it to you and closes the item with `docket done`. Only the main thread commits. See [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md).
+`docket start` runs Claude as the space's Chief, named after `name` in `.docket/config.toml`; after a crash or restart, `docket start --resume` returns to it. To delegate research, a decision or code work, Chief writes an action whose body is the brief and runs `docket delegate <id>`; you open the printed session name and prompt with your cmux split or workspace skill. The session appends a `## Report` to the brief and messages Chief, which brings it to you and closes the item with `docket done`. Only Chief commits. See [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md).
 
 ## Scout
 
-Scout is a second persistent session, `<name>-scout`, that watches the sources you list in `scout.md`: a Slack channel, Gmail, Jira or a local folder, each with what counts as actionable in plain words. It checks each source at that source's own interval (30 minutes by default, with a little jitter so sources spread out), only reads, messages the main thread urgent findings, and queues the rest in `.docket/scout/findings/` so they do not interrupt it mid-task. At a break in your work (a request done, a clarify session ended, after the agenda), the main thread files routine findings and puts the rest in `inbox/` with the question it would ask; it interrupts you only for urgent ones. The main thread opens Scout at `docket start` when `scout.md` lists sources; `docket start --scout` opens it by hand. Scout writes progress markers and a heartbeat to `.docket/scout/`, and the agenda says when Scout is down. Scout uses the connectors your Claude session has; your Claude Code permissions are the hard limit on what it may change. See [ADR 0021](docs/adr/0021-scout.md).
+Scout is a second persistent session, `<name>-scout`, that watches the sources you list in `scout.md`: a Slack channel, Gmail, Jira or a local folder, each with what counts as actionable in plain words. It checks each source at that source's own interval (30 minutes by default, with a little jitter so sources spread out), only reads, messages Chief urgent findings, and queues the rest in `.docket/scout/findings/` so they do not interrupt it mid-task. At a break in your work (a request done, a clarify session ended, after the agenda), Chief files routine findings and puts the rest in `inbox/` with the question it would ask; it interrupts you only for urgent ones. Chief opens Scout at `docket start` when `scout.md` lists sources; `docket start --scout` opens it by hand. Scout writes progress markers and a heartbeat to `.docket/scout/`, and the agenda says when Scout is down. Scout uses the connectors your Claude session has; your Claude Code permissions are the hard limit on what it may change. See [ADR 0021](docs/adr/0021-scout.md).
 
 ## Claude skills
 
@@ -102,7 +102,7 @@ Scout is a second persistent session, `<name>-scout`, that watches the sources y
 | `/weekly-review` | Walks the review checks, one finding at a time |
 | `/agenda` | Shows what needs you and a line per area; read-only, the same form every run |
 | `/today` | Proposes 3 to 5 actions to start today |
-| `/scout` | Scout's loop: read the sources, send findings to the main thread, write the heartbeat |
+| `/scout` | Scout's loop: read the sources, send findings to Chief, write the heartbeat |
 | `/decide` | Records a decision (Context, Options, Why, Revisit when) |
 
 ## Develop

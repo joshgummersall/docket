@@ -9,7 +9,7 @@ Walk the checks in order. For each finding, read the item's file, its folder and
 
 1. **Inbox**: follow `/clarify` for the files.
 2. **Projects with no next action**: propose the next physical action, or ask whether the project should be someday, done or canceled.
-3. **Waiting too long**: draft the follow-up message to the person, and propose keeping the wait or a new action ("Email Dana about the quote"). For a handoff (waiting on `<name>-<id>`), read its `## Report`: with one, bring it to the user; without one, message the session by name and ask where it stands.
+3. **Waiting too long**: draft the follow-up message to the person, and propose keeping the wait or a new action ("Email Dana about the quote"). For a delegate (waiting on `<name>-delegate-<id>`), read its `## Report`: with one, bring it to the user; without one, message the session by name and ask where it stands.
 4. **Deadlines**: confirm each is on track; propose breaking down or renegotiating ones at risk. Moving a deadline is the user's call.
 5. **Deferred 3+ times**: ask whether to drop it, break it into a smaller first step, or record a decision about it.
 6. **Stale projects**: ask whether the project is still live; propose someday, done, or a next action.

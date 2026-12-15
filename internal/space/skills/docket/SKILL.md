@@ -47,19 +47,19 @@ Link items as `[k3f9]` (the ID). A bracketed word that is not a link goes in bac
 ## Changing things
 
 1. Edit, create, rename or move the files.
-2. Run `docket commit "<reason>" --actor agent`. The reason is the history: say why, in the user's words when they gave one. Commit each change when you make it: `done`, `cancel`, `defer` and `handoff` refuse while other files have uncommitted changes, so their reasons are not lost. If commit lists problems, fix the files and run it again.
+2. Run `docket commit "<reason>" --actor agent`. The reason is the history: say why, in the user's words when they gave one. Commit each change when you make it: `done`, `cancel`, `defer` and `delegate` refuse while other files have uncommitted changes, so their reasons are not lost. If commit lists problems, fix the files and run it again.
 
 State changes go through commands, which archive, repeat and count, then commit: `docket done <id|path>... --actor agent`, `docket cancel ...`, `docket defer <id|path> <date> --actor agent` (`fri`, `+2w`, `2027-01-10`). Never set `state: done` by hand.
 
 Tell the user the commit hash after a change. Undo is `git revert <hash>`; history is `git log -- <path>`.
 
-## Main thread and handoffs
+## Chief and delegates
 
-`docket start` opens a new main thread and `docket start --resume` returns to it; it is named `<name>-main` after `name` in `.docket/config.toml`. It is the only session that commits in the space.
+`docket start` opens a new Chief session and `docket start --resume` returns to it; it is named `<name>-chief` after `name` in `.docket/config.toml`. It is the only session that commits in the space. Scout is `<name>-scout` and each delegate is `<name>-delegate-<id>`; "message chief" means `<name>-chief`.
 
-To hand work to another session: write an action whose body is the brief (the goal, the context, what is settled, what done looks like; for code, a git worktree you created and its path), commit it, then run `docket handoff <id> --actor agent`. It prints a session name and a one-line prompt; open the session with the user's cmux split or workspace skill, passing the name as `--name` and the prompt. The `## Report` in the brief is the signal: `docket waiting` shows it, and a session that can message you by name also sends `Report ready in [<id>]`. Summarize the report, file its suggested next steps yourself (routine ones directly, judgment calls one at a time; the session never files or commits), then `docket done <id> --actor agent` once the user accepts the outcome and tell the session the item is closed; it stops without replying.
+To hand work to another session: write an action whose body is the brief (the goal, the context, what is settled, what done looks like; for code, a git worktree you created and its path), commit it, then run `docket delegate <id> --actor agent`. It prints a session name and a one-line prompt; open the session with the user's cmux split or workspace skill, passing the name as `--name` and the prompt. The `## Report` in the brief is the signal: `docket waiting` shows it, and a session that can message you by name also sends `Report ready in [<id>]`. Summarize the report, file its suggested next steps yourself (routine ones directly, judgment calls one at a time; the session never files or commits), then `docket done <id> --actor agent` once the user accepts the outcome and tell the session the item is closed; it stops without replying.
 
-If you are a handoff session (your prompt names a brief), follow the handoff rules at the end of the brief instead: change only that file, never commit, and report to the main thread.
+If you are a delegate (your prompt names a brief), follow the delegate rules at the end of the brief instead: change only that file, never commit, and report to Chief.
 
 ## Authority
 
@@ -79,7 +79,7 @@ docket refuses likely mistakes: a secret in added text, closing a project that h
 
 - "What's my agenda / what needs me": the `agenda` skill.
 - "What should I do": `docket today` (Anytime is its last section), filtered by the user's time, energy and place; `docket upcoming` for what's coming.
-- "What am I waiting on": `docket waiting`. A wait on `<name>-<id>` is a handoff; its file's `## Report`, if any, says how it went.
+- "What am I waiting on": `docket waiting`. A wait on `<name>-delegate-<id>` is a delegate; its file's `## Report`, if any, says how it went.
 - "What did I decide / what do I know about X": search the space's files, across `_archive/` too; read the matching files. `git log -S '<text>'` finds when something changed.
 - "Find my W-2": search for the Note that describes it; `mdfind -onlyin <space> '<words>'` finds text inside PDFs.
 

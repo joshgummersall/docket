@@ -49,55 +49,55 @@ func gitOut(t *testing.T, root string, args ...string) string {
 
 const brief = "---\nkind: action\nid: x8w5\n---\nGoal: compare three plumbers.\nDone: a recommendation.\n"
 
-func TestHandoffWritesTheRulesCommitsAndPrints(t *testing.T) {
+func TestDelegateWritesTheRulesCommitsAndPrints(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	writeFile(t, root, "Home/Research plumbers.md", brief)
 	if _, err := run(t, root, "commit", "brief"); err != nil {
 		t.Fatal(err)
 	}
 
-	out, err := run(t, root, "handoff", "x8w5", "--actor", "claude")
+	out, err := run(t, root, "delegate", "x8w5", "--actor", "claude")
 	if err != nil {
-		t.Fatalf("handoff: %v\n%s", err, out)
+		t.Fatalf("delegate: %v\n%s", err, out)
 	}
 	abs := filepath.Join(root, "Home/Research plumbers.md")
-	want := "Session: docket-x8w5\nPrompt: Your brief is docket item [x8w5] at " + abs +
-		". Follow the handoff rules at its end; report to docket-main.\n"
+	want := "Session: docket-delegate-x8w5\nPrompt: Your brief is docket item [x8w5] at " + abs +
+		". Follow the delegate rules at its end; report to docket-chief.\n"
 	if !strings.HasSuffix(out, want) {
 		t.Errorf("output:\n%s\nwant suffix:\n%s", out, want)
 	}
 	text := readFile(t, root, "Home/Research plumbers.md")
-	for _, s := range []string{"waiting_on: docket-x8w5", "waiting_since: 2026-12-13", "Goal: compare three plumbers.",
-		"## Handoff rules", "`docket-main`", "`Report ready in [x8w5]`", "Never commit, merge or push", "docket waiting", "stop without replying"} {
+	for _, s := range []string{"waiting_on: docket-delegate-x8w5", "waiting_since: 2026-12-13", "Goal: compare three plumbers.",
+		"## Delegate rules", "`docket-chief`", "`Report ready in [x8w5]`", "Never commit, merge or push", "docket waiting", "stop without replying"} {
 		if !strings.Contains(text, s) {
 			t.Errorf("file lacks %q:\n%s", s, text)
 		}
 	}
-	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "handoff: Research plumbers to docket-x8w5|agent" {
+	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "delegate: Research plumbers to docket-delegate-x8w5|agent" {
 		t.Errorf("commit: %q", got)
 	}
 	if _, err := run(t, root, "today", "--actor", "robot"); err == nil {
 		t.Error("an unknown actor was accepted")
 	}
 	if out, _ := run(t, root, "waiting"); !strings.Contains(out, "Research plumbers") {
-		t.Errorf("waiting lacks the handoff:\n%s", out)
+		t.Errorf("waiting lacks the delegate:\n%s", out)
 	}
 
 	// A rerun prints the same name and prompt and changes nothing.
 	head := gitOut(t, root, "rev-parse", "HEAD")
-	again, err := run(t, root, "handoff", "Home/Research plumbers.md")
+	again, err := run(t, root, "delegate", "Home/Research plumbers.md")
 	if err != nil || !strings.HasSuffix(again, want) {
 		t.Fatalf("rerun: %v\n%s", err, again)
 	}
-	if gitOut(t, root, "rev-parse", "HEAD") != head || strings.Count(readFile(t, root, "Home/Research plumbers.md"), "## Handoff rules") != 1 {
+	if gitOut(t, root, "rev-parse", "HEAD") != head || strings.Count(readFile(t, root, "Home/Research plumbers.md"), "## Delegate rules") != 1 {
 		t.Error("rerun changed the space")
 	}
 }
 
-func TestHandoffAssignsAMissingID(t *testing.T) {
+func TestDelegateAssignsAMissingID(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	writeFile(t, root, "Ask about the roof.md", "---\nkind: action\n---\nFind out who fixed the roof in 2019.\n")
-	out, err := run(t, root, "handoff", "Ask about the roof.md")
+	out, err := run(t, root, "delegate", "Ask about the roof.md")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -106,7 +106,7 @@ func TestHandoffAssignsAMissingID(t *testing.T) {
 	}
 }
 
-func TestHandoffRefuses(t *testing.T) {
+func TestDelegateRefuses(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	writeFile(t, root, "Empty.md", "---\nkind: action\n---\n\n")
 	writeFile(t, root, "Later.md", "---\nkind: action\nstate: someday\n---\nA brief.\n")
@@ -127,24 +127,24 @@ func TestHandoffRefuses(t *testing.T) {
 		"_archive/Old.md": "_archive/",
 	} {
 		head := gitOut(t, root, "rev-parse", "HEAD")
-		_, err := run(t, root, "handoff", ref)
+		_, err := run(t, root, "delegate", ref)
 		if err == nil || !strings.Contains(err.Error(), msg) {
-			t.Errorf("handoff %s: %v, want %q", ref, err, msg)
+			t.Errorf("delegate %s: %v, want %q", ref, err, msg)
 		}
 		if gitOut(t, root, "rev-parse", "HEAD") != head || gitOut(t, root, "status", "--porcelain") != "" {
-			t.Errorf("handoff %s changed the space", ref)
+			t.Errorf("delegate %s changed the space", ref)
 		}
 	}
 }
 
-func TestHandoffPromptAvoidsUnsafePaths(t *testing.T) {
+func TestDelegatePromptAvoidsUnsafePaths(t *testing.T) {
 	root := newTestSpace(t, "Josh's space")
 	writeFile(t, root, "Plan.md", brief)
-	out, err := run(t, root, "handoff", "x8w5")
+	out, err := run(t, root, "delegate", "x8w5")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	want := "Session: josh-s-space-x8w5\nPrompt: Your brief is docket item [x8w5] in this space: the file whose frontmatter has id: x8w5. Follow the handoff rules at its end; report to josh-s-space-main.\n"
+	want := "Session: josh-s-space-delegate-x8w5\nPrompt: Your brief is docket item [x8w5] in this space: the file whose frontmatter has id: x8w5. Follow the delegate rules at its end; report to josh-s-space-chief.\n"
 	if !strings.HasSuffix(out, want) {
 		t.Errorf("output:\n%s", out)
 	}
@@ -170,15 +170,15 @@ func TestStartRunsTheMainThread(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, "Home"), 0o755)
 	for flag, args := range map[string][]string{"--name": nil, "--resume": {"--resume"}} {
 		dir, got := startWith(t, filepath.Join(root, "Home"), args...)
-		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-main" {
+		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-chief" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-main", "AGENTS.md", "local.md", "agenda skill", "scout.md"} {
+		for _, s := range []string{"docket-chief", "AGENTS.md", "local.md", "agenda skill", "scout.md"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
 		}
-		// A resumed main thread resumes Scout too.
+		// A resumed Chief resumes Scout too.
 		if want := "docket start --scout --resume`"; strings.Contains(got[2], want) != (flag == "--resume") {
 			t.Errorf("start %v: Scout launch in prompt: %s", args, got[2])
 		}
@@ -192,7 +192,7 @@ func TestStartScoutRunsScout(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-scout" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-scout", "docket-main", "scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
+		for _, s := range []string{"docket-scout", "docket-chief", "scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("scout prompt lacks %q: %s", s, got[2])
 			}
@@ -212,28 +212,28 @@ func TestTheNameComesFromConfig(t *testing.T) {
 	if err := os.Rename(root, moved); err != nil {
 		t.Fatal(err)
 	}
-	if _, got := startWith(t, moved, "--resume"); got[1] != "my-docket-main" {
+	if _, got := startWith(t, moved, "--resume"); got[1] != "my-docket-chief" {
 		t.Errorf("after a rename: %q", got)
 	}
 
-	// The user's name wins, in start and in handoff.
+	// The user's name wins, in start and in delegate.
 	writeFile(t, moved, ".docket/config.toml", strings.Replace(cfg, `"my-docket"`, `"home"`, 1))
-	if _, got := startWith(t, moved); got[1] != "home-main" {
+	if _, got := startWith(t, moved); got[1] != "home-chief" {
 		t.Errorf("edited name: %q", got)
 	}
 	if _, err := run(t, moved, "commit", "rename the space"); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, moved, "Plan.md", brief)
-	out, err := run(t, moved, "handoff", "x8w5")
-	if err != nil || !strings.Contains(out, "Session: home-x8w5\n") || !strings.Contains(out, "report to home-main.") ||
-		!strings.Contains(readFile(t, moved, "Plan.md"), "`home-main`") {
-		t.Errorf("handoff: %v\n%s", err, out)
+	out, err := run(t, moved, "delegate", "x8w5")
+	if err != nil || !strings.Contains(out, "Session: home-delegate-x8w5\n") || !strings.Contains(out, "report to home-chief.") ||
+		!strings.Contains(readFile(t, moved, "Plan.md"), "`home-chief`") {
+		t.Errorf("delegate: %v\n%s", err, out)
 	}
 
 	// No name: the folder's. A bad name: refused.
 	writeFile(t, moved, ".docket/config.toml", "waiting_days = 7\n")
-	if _, got := startWith(t, moved); got[1] != "elsewhere-main" {
+	if _, got := startWith(t, moved); got[1] != "elsewhere-chief" {
 		t.Errorf("no name: %q", got)
 	}
 	writeFile(t, moved, ".docket/config.toml", "name = \"a b\"\n")
@@ -283,7 +283,7 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if err != nil || !strings.Contains(out, "Committed") {
 		t.Fatalf("init --force: %v\n%s", err, out)
 	}
-	if !strings.Contains(readFile(t, root, "AGENTS.md"), "docket handoff") {
+	if !strings.Contains(readFile(t, root, "AGENTS.md"), "docket delegate") {
 		t.Error("AGENTS.md not rewritten")
 	}
 	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); !os.IsNotExist(err) {
@@ -415,5 +415,22 @@ func TestInitWithNoDirUsesTheEnclosingSpace(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".docket", "config.toml")); err != nil {
 		t.Error("init with no dir did not create a space in the current folder")
+	}
+}
+
+func TestDelegateKeepsAnItemDelegatedBeforeTheRename(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	writeFile(t, root, "Plan.md", "---\nkind: action\nid: x8w5\nwaiting_on: docket-x8w5\n---\nGoal: a plan.\n\n## Handoff rules\n\n- old rules\n")
+	if _, err := run(t, root, "commit", "an old handoff"); err != nil {
+		t.Fatal(err)
+	}
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	// The old command name still works, and the old session keeps its name.
+	out, err := run(t, root, "handoff", "x8w5")
+	if err != nil || !strings.Contains(out, "Session: docket-x8w5\n") {
+		t.Errorf("handoff on an old item: %v\n%s", err, out)
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head || strings.Contains(readFile(t, root, "Plan.md"), "## Delegate rules") {
+		t.Error("delegate changed an item delegated before the rename")
 	}
 }
