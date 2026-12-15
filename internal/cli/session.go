@@ -31,15 +31,15 @@ func (a *App) newStartCommand() *cobra.Command {
 		Long: `start replaces docket with claude in the space folder, as a new session
 named <name>-chief, where name is the name in .docket/config.toml (the
 folder name when it has none). Its first prompt has the agent read
-AGENTS.md and local.md and give the agenda (the agenda skill):
+AGENTS.md and .docket/space.md and give the agenda (the agenda skill):
 reports ready, what is due, the inbox, and a line per area. After a
 crash or restart, start --resume returns to the same thread, with the same
 prompt. docket does not check whether the thread exists.
 
 start --scout starts Scout instead, a session named <name>-scout that
-loops over the sources in scout.md, reads only, and messages the main
+loops over the sources in .docket/scout.md, reads only, and messages the main
 thread what needs the user (the scout skill). Chief opens
-it at start when scout.md lists sources; --scout --resume returns to it.`,
+it at start when .docket/scout.md lists sources; --scout --resume returns to it.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := a.cwd()

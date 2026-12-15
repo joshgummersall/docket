@@ -81,8 +81,8 @@ func home(t *testing.T) string {
 
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
-	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", "local.md", "inbox/.gitkeep", "_archive/.gitkeep", "Resources/.gitkeep",
-		".claude/skills/docket/SKILL.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/weekly-review/SKILL.md", ".claude/skills/scout/SKILL.md", "scout.md"} {
+	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", ".docket/space.md", "inbox/.gitkeep", "_archive/.gitkeep", "Resources/.gitkeep",
+		".claude/skills/docket/SKILL.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/weekly-review/SKILL.md", ".claude/skills/scout/SKILL.md", ".docket/scout.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
 		}
@@ -93,8 +93,8 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if !strings.Contains(read(t, root, "AGENTS.md"), "call the user by name") {
 		t.Error("AGENTS.md does not say to name the user")
 	}
-	if !strings.HasSuffix(read(t, root, "AGENTS.md"), "\n@local.md\n") {
-		t.Error("AGENTS.md does not import local.md")
+	if !strings.HasSuffix(read(t, root, "AGENTS.md"), "\n@.docket/space.md\n") {
+		t.Error("AGENTS.md does not import .docket/space.md")
 	}
 	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); !os.IsNotExist(err) {
 		t.Error("init wrote CLAUDE.md")

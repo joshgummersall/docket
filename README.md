@@ -1,119 +1,165 @@
 # docket
 
-**A personal GTD + PARA system that Claude runs as your chief of staff: a git folder of markdown files, with a small CLI that keeps the rules, the dates and the checks.**
+**Tell Claude what is on your mind. It keeps track of your commitments, shows you what needs attention, and remembers why you decided what you did.**
 
-GTD supplies the workflow (capture, clarify, organize, review, engage). PARA supplies the structure (Projects, Areas, Resources, Archive). Claude files, edits and moves the files directly; `docket` validates them, assigns IDs, answers date questions and commits every change to git with a reason and an actor.
+docket turns Claude Code into a personal chief of staff. You talk; Claude files your tasks, projects, decisions and notes as markdown in a folder you own. A small command-line tool checks its work and saves every change to git.
 
-The language is in [CONTEXT.md](CONTEXT.md) and the design in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), which supersedes every earlier ADR, as revised by [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) (Chief and delegates) [ADR 0013](docs/adr/0013-skills-live-in-each-space.md) (the skills live in each space) [ADR 0014](docs/adr/0014-agents-md-and-local-rules.md) (the manual in `AGENTS.md`, the space's own rules in `local.md`) [ADR 0015](docs/adr/0015-people-are-plain-files.md) (people) [ADR 0016](docs/adr/0016-agent-neutral-commands.md) (agent-neutral commands) [ADR 0017](docs/adr/0017-state-commands-commit-only-their-own-change.md) (state commands commit only their own change) [ADR 0018](docs/adr/0018-an-action-can-wait-on-an-item.md) (an action can wait on another item) [ADR 0019](docs/adr/0019-reference-material.md) (reference material) [ADR 0020](docs/adr/0020-init-hides-bash-diffs.md) (init hides Claude Code's Bash diffs) [ADR 0021](docs/adr/0021-scout.md) (Scout) [ADR 0022](docs/adr/0022-skills-drop-the-docket-prefix.md) (skill names without the `docket-` prefix) [ADR 0023](docs/adr/0023-chief-scout-and-delegates.md) (Chief, Scout and delegates) and [ADR 0024](docs/adr/0024-reports-wait-for-a-break.md) (reports wait for a break).
+```
+You:    The sink is leaking again. Dana knows a plumber, I'll ask her. Oh, and the
+        water bill is due on the 20th.
 
-## Install
+Claude: [k3f9] Ask Dana for her plumber's number · Home/Kitchen repair
+        [m9eg] Pay the water bill · Home · deadline 2026-12-20
+```
+
+## Why use it
+
+Task apps fail when keeping them up becomes a chore. docket gives that chore to Claude.
+
+- **You don't do the filing.** Claude picks the title, the place and the dates you stated. It asks only when it cannot tell, one question at a time.
+- **Context stays with the work.** The quote, the notes, the decision and the next step for a project sit in one folder, so Claude can use them when it helps you.
+- **Dates and rules don't depend on Claude's memory.** The `docket` tool works out what is due, repeats what repeats, and rejects invalid changes.
+- **You can see and undo changes.** Each change to your text files is a git commit with a reason. There is no database and no docket account.
+
+It combines two known methods: [Getting Things Done](https://gettingthingsdone.com/) for the workflow (capture, clarify, review) and [PARA](https://fortelabs.com/blog/para/) for the folders (projects, areas, resources, archive). You don't need to know either one.
+
+**It is a good fit if** you already use Claude Code and are happy to run your day from a terminal. **It is not** a team tool or a phone app, it sends no reminders, and only one computer should write to a given space.
+
+## Get started
+
+You need macOS or Linux, git, and [Claude Code](https://code.claude.com/docs). The Homebrew cask is the simplest install:
 
 ```
 brew install --cask joshgummersall/docket/docket
-alias dk=docket             # optional short name; add it to your shell profile
+docket init ~/docket
+cd ~/docket && docket start
 ```
 
-Or from source, with [mise](https://mise.jdx.dev/):
+`init` creates your **space**, the folder that holds everything. `start` opens **Chief**, the Claude session you talk to. Next time, `docket start --resume` returns to the same conversation.
+
+For your first session:
+
+1. **Empty your head.** Say everything you owe, plan or worry about, in any order: "I need to renew my passport, plan Mom's birthday, and find out why the car is making that noise."
+2. **Agree on your areas.** These are the parts of life you keep up, such as Home, Health and Work. Claude asks before it creates one.
+3. **Tell it how you work.** "Never suggest calls before 10." Claude saves such rules in `.docket/space.md` and follows them in later sessions.
+
+## Use it day to day
+
+Just talk. Claude matches what you say to a workflow, or you can type its command.
+
+| When | Say | Or type |
+|---|---|---|
+| You sit down | "What needs my attention?" | `/agenda` |
+| You plan the day | "I have an hour and low energy. What should I do?" | `/today` |
+| Something comes up | "I promised to send Sam the photos" | `/capture` |
+| You finish something | "I paid the water bill" | |
+| You settle a question | "We're going with Ace Plumbing because they can come this week" | `/decide` |
+| Files pile up in `inbox/` | "Clear my inbox" | `/clarify` |
+| Once a week | "Let's do the weekly review" | `/weekly-review` |
+
+You can also ask about the past: "What am I waiting on?", "Why did we choose Ace?", "Where is my W-2?"
+
+### Habits that make it work
+
+- **Capture at once, even if it is vague.** Claude turns it into a next step.
+- **Do the weekly review.** It finds projects with no next step, people who have not replied, and things you keep putting off. Without it, the lists go stale and you stop trusting them.
+- **Give a deadline only when the date is real.** Claude never invents one, so a deadline in your agenda means something.
+- **Say why.** Your reason goes into the history, where you can find it months later.
+- **Use `inbox/` as a drop box.** Save scans, PDFs and notes there from any app, then have Claude file them.
+- **Correct Claude once.** If the correction should last, ask it to add the rule to `.docket/space.md`.
+
+### What Claude does without asking
+
+Claude files, renames, tags, and closes what you say is done. It asks before it drops a commitment, creates an area or deletes a file. If it gets something wrong, say "undo that".
+
+## When you want more
+
+### Hand off bigger work
+
+Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief and runs `docket delegate`, which prints a session name and a first prompt. Use them to open another Claude session, or let Chief open it if you have a skill for that, such as one for [cmux](https://cmux.com/).
+
+The delegate writes its report in the brief and tells you there, without interrupting Chief. When you are satisfied, tell it "let chief know we're done". Chief then files the next steps and closes the item.
+
+### Watch Slack, email and more
+
+**Scout** is a second Claude session that checks your sources and picks out what needs you. Describe each source in `.docket/scout.md`, in plain words:
 
 ```
-mise run install            # builds bin/docket, copies it to ~/.local/bin, adds the dk alias
+### Slack #infra
+interval: 10m
+Read #infra. Actionable: a question to me, or a decision I own. Skip bot posts.
 ```
 
-Then:
+Then run `docket start --scout` in another terminal. With a skill that opens terminal splits, Chief starts Scout for you. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open.
+
+## Your files
 
 ```
-docket init ~/docket        # creates a space; it may live in iCloud Drive
-cd ~/docket && docket start # starts the space's Chief session, docket-chief
+~/docket/
+  inbox/                     drop anything here
+  Home/
+    area.md                  an area: something you keep up
+    Kitchen repair/
+      project.md             a project: an outcome with an end
+      Call Ace Plumbing.md   an action: one next step
+      quote.pdf              a file, beside what it concerns
+  people/Dana Lee.md         what Claude should know about Dana
+  Resources/                 topics you keep notes on
+  about-me.md                how you work
+  _archive/                  closed projects
+  AGENTS.md                  docket's instructions to Claude; upgrades rewrite it
+  .docket/
+    space.md                 your rules for Claude in this space
+    scout.md                 what Scout watches
+    config.toml              settings
 ```
 
-To upgrade, update the cask, then refresh each space's skills and `AGENTS.md`:
+You can open and edit any of it yourself, except `AGENTS.md`: put your own rules in `.docket/space.md`. Finder hides `.docket/`; press Cmd+Shift+. to show it, or ask Claude to make the change. After you edit, run `docket commit "<reason>"`.
+
+- **Privacy:** the files stay on your computer, but Claude reads them to help you, so their contents go to your model provider. Don't store passwords; write where they live instead. `docket commit` refuses text that looks like a secret, but do not rely on it to catch every one.
+- **Backup:** git here is local history, not a backup, and it skips PDFs, images and office files. Keep the space in a backed-up folder, such as iCloud Drive.
+
+## Commands
+
+Claude runs most of these for you. They also work by hand, from anywhere in the space or with `-C <space>`.
+
+| Command | Does |
+|---|---|
+| `docket today` | Shows what is due, what has started, and what you could do next |
+| `docket upcoming` | Shows future dates |
+| `docket waiting` | Shows what you are waiting on, longest first |
+| `docket review` | Runs the weekly review checks |
+| `docket done <id>` | Closes an item; a repeating action gets its next date |
+| `docket cancel <id>` | Drops an item and archives it |
+| `docket defer <id> <date>` | Moves a start date: `fri`, `+2w`, `2027-01-10` |
+| `docket commit "<reason>"` | Checks and saves your edits |
+| `docket start` | Opens Chief; `--resume` returns to it, `--scout` opens Scout |
+| `docket delegate <id>` | Prepares an action for another Claude session |
+| `docket init [dir]` | Creates a space; `--force` updates an existing one |
+
+`docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`.
+
+## Upgrade
 
 ```
 brew update && brew upgrade --cask docket
 docket init ~/docket --force
 ```
 
-Releases: push a `v*` tag; the Release workflow runs GoReleaser, which publishes the binaries and updates the cask in [homebrew-docket](https://github.com/joshgummersall/homebrew-docket).
+The second command updates Claude's instructions in your space: `AGENTS.md` and docket's skills. It keeps `.docket/space.md`, `.docket/scout.md` and your own skills.
 
-`init` writes the Claude skills into the space's `.claude/skills/`. `init --force` rewrites them and `AGENTS.md` (the old versions stay in git) and keeps `local.md`, where your own rules for a space go, and `scout.md`.
-
-## A space
-
-```
-~/docket/
-  .docket/config.toml        marks the space; its name (for agent sessions) and review settings
-  .gitignore                 git keeps text; PDFs and images stay out
-  AGENTS.md                  the agent's operating manual; init --force rewrites it
-  local.md                   this space's own rules, imported by AGENTS.md; init never rewrites it
-  scout.md                   the sources Scout watches; init never rewrites it
-  .docket/scout/             Scout's progress markers and heartbeat; git ignores it
-  .claude/skills/docket*/    the docket skills; init --force refreshes them
-  .claude/settings.json      init adds "bashEditDiffEnabled": false, so moves show no diffs; your keys stay
-  inbox/                     anything may drop files here; the agent files them
-  _archive/                  closed projects
-  Resources/                 topics that are not commitments (Cooking/, Tax/)
-  Home/
-    area.md                  kind: area
-    Kitchen repair/
-      project.md             kind: project, deadline: 2027-01-10
-      Call Ace Plumbing.md   kind: action, tags: ["@calls"], start: 2026-12-15
-      quote.pdf              a reference file, beside what it concerns
-      _archive/              closed actions
-  people/Dana.md             plain context files
-```
-
-Commands find the space by walking up to `.docket/`, as git finds `.git`, or from `-C <path>`. `docket --help` lists every frontmatter field.
-
-## Commands
-
-| Command | Does |
-|---|---|
-| `init <dir>` | Creates a space; `--force` on an existing one updates `AGENTS.md` and the scaffold to the current template |
-| `commit "<reason>"` | Validates the space, assigns IDs, refuses secrets, commits everything |
-| `today` | Deadlines near, started actions, decisions to revisit, then Anytime |
-| `upcoming` | Future dates, by date |
-| `waiting` | Actions waiting on someone, longest first |
-| `review` | The nine weekly review checks |
-| `done <id\|path>...` | Archives; a repeating action gets its next occurrence |
-| `cancel <id\|path>...` | Archives |
-| `defer <id\|path> <date>` | Moves a start or revisit date and counts it |
-| `start` | Starts a new Chief session (`<name>-chief`) in this terminal; `--scout` starts Scout (`<name>-scout`) instead; `--resume` returns to either |
-| `delegate <id\|path>` | Makes an action's brief a Waiting for on session `<name>-delegate-<id>`, appends the delegate rules, commits, prints the name and prompt |
-
-Pass `--actor agent` when the agent runs them (`claude` is read as `agent`). `done`, `cancel`, `defer` and `delegate` refuse while other files have uncommitted changes: commit those with their own reason first. History is `git log`; undo is `git revert`.
-
-## Chief and delegates
-
-`docket start` runs Claude as the space's Chief, named after `name` in `.docket/config.toml`; after a crash or restart, `docket start --resume` returns to it. To delegate research, a decision or code work, Chief writes an action whose body is the brief and runs `docket delegate <id>`; you open the printed session name and prompt with your cmux split or workspace skill. The session appends a `## Report` to the brief and tells you there; Chief is not interrupted and brings the report up at a break in your work. When you are satisfied, tell the session "let chief know we're done" (or tell Chief yourself): Chief files the next steps, closes the item with `docket done` and closes the session. Only Chief commits. See [ADR 0012](docs/adr/0012-main-thread-and-handoffs.md) and [ADR 0024](docs/adr/0024-reports-wait-for-a-break.md).
-
-## Scout
-
-Scout is a second persistent session, `<name>-scout`, that watches the sources you list in `scout.md`: a Slack channel, Gmail, Jira or a local folder, each with what counts as actionable in plain words. It checks each source at that source's own interval (30 minutes by default, with a little jitter so sources spread out), only reads, messages Chief urgent findings, and queues the rest in `.docket/scout/findings/` so they do not interrupt it mid-task. At a break in your work (a request done, a clarify session ended, after the agenda), Chief files routine findings and puts the rest in `inbox/` with the question it would ask; it interrupts you only for urgent ones. Chief opens Scout at `docket start` when `scout.md` lists sources; `docket start --scout` opens it by hand. Scout writes progress markers and a heartbeat to `.docket/scout/`, and the agenda says when Scout is down. Scout uses the connectors your Claude session has; your Claude Code permissions are the hard limit on what it may change. See [ADR 0021](docs/adr/0021-scout.md).
-
-## Claude skills
-
-`docket init` writes these into the space; they load in any Claude session started there. Type a command, or just ask: the agent runs the matching skill ("what needs my attention?" runs `/agenda`).
-
-| Skill | Does |
-|---|---|
-| `docket` (shared rules) | The shared rules: where things go, the fields, what Claude may change directly and what it asks first |
-| `/capture` | Files what you said straight into the space |
-| `/clarify` | Empties `inbox/`: one approval for the obvious files, then one question at a time |
-| `/weekly-review` | Walks the review checks, one finding at a time |
-| `/agenda` | Shows what needs you and a line per area; read-only, the same form every run |
-| `/today` | Proposes 3 to 5 actions to start today |
-| `/scout` | Scout's loop: read the sources, send findings to Chief, write the heartbeat |
-| `/decide` | Records a decision (Context, Options, Why, Revisit when) |
+Spaces made before v0.9.0 kept `local.md` and `scout.md` at the top level. The same command moves them to `.docket/space.md` and `.docket/scout.md` with your text unchanged. Then restart Chief and Scout, with `docket start --resume` and `docket start --scout --resume`, so they use the new paths.
 
 ## Develop
+
+With [mise](https://mise.jdx.dev/):
 
 ```
 mise run test
 mise run build
+mise run install            # copies docket to ~/.local/bin and adds a dk alias
 ```
 
-Tests make temporary spaces with git isolated from your config.
+[CONTEXT.md](CONTEXT.md) defines the terms. The design is in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), as revised by the [later ADRs](docs/adr/).
 
-## Not built yet
-
-Scheduled runs, connectors (mail, calendar), sequential projects.
+To release, push a `v*` tag. The Release workflow publishes the binaries and updates the cask in [homebrew-docket](https://github.com/joshgummersall/homebrew-docket).

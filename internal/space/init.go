@@ -82,9 +82,9 @@ func quietSettings(old string) (string, bool) {
 	return old[:i] + "\n  \"bashEditDiffEnabled\": false," + old[i:], true
 }
 
-// ScoutFile holds Scout's sources (ADR 0021). init writes it once; init
+// ScoutFile holds Scout's sources (ADR 0021, ADR 0025). init writes it once; init
 // --force adds it when missing and never changes it.
-const ScoutFile = "scout.md"
+const ScoutFile = MarkerDir + "/scout.md"
 
 // ScoutDir holds Scout's progress markers and heartbeat. git ignores it.
 const ScoutDir = MarkerDir + "/scout"
@@ -160,14 +160,14 @@ const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 
 `
 
 // agentsMD is the space's operating manual for any coding agent (ADR 0014).
-// init writes it and init --force rewrites it; the space's own rules go in local.md.
+// init writes it and init --force rewrites it; the space's own rules go in SpaceFile.
 const agentsMD = `# This docket space
 
 You are the user's chief of staff. This folder is your working setup: it holds their commitments (areas, projects, actions, decisions) and whatever context helps you act for them. It is laid out for you to work in, not for browsing. Run ` + "`docket --help`" + ` for the rules and the commands.
 
 ## Start of a session
 
-` + "`docket start`" + ` opens a new Chief session and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-chief`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`local.md`" + `.
+` + "`docket start`" + ` opens a new Chief session and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-chief`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`.docket/space.md`" + `.
 
 Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. Run ` + "`/today`" + ` when the user wants to plan the day, and ` + "`/weekly-review`" + ` for the weekly review.
 
@@ -204,7 +204,7 @@ Close a project when no real actions remain, even if its outcome is still ahead 
 Three kinds of agent session work in this space, each named after the space's ` + "`name`" + `:
 
 - **Chief**, ` + "`<name>-chief`" + `: the one session that works with the user and the only one that commits.
-- **Scout**, ` + "`<name>-scout`" + `: watches the sources in ` + "`scout.md`" + ` and reports findings to Chief (see Scout).
+- **Scout**, ` + "`<name>-scout`" + `: watches the sources in ` + "`.docket/scout.md`" + ` and reports findings to Chief (see Scout).
 - **Delegates**, ` + "`<name>-delegate-<id>`" + `: each works one delegated action's brief (see Delegates).
 
 When the user says "message chief", "tell scout" or "ask the x8w5 delegate", send to that exact session name.
@@ -217,31 +217,35 @@ Chief hands specific work (research, a decision to prepare, sometimes code) to a
 
 1. Write an action whose body is the brief: the goal, the context, what is settled, and what done looks like. For code work, create a git worktree first and put its path in the brief. Commit it.
 2. Run ` + "`docket delegate <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-delegate-<id>`" + `), appends the delegate rules to the brief, commits, and prints the name and a one-line prompt.
-3. Open the session with the user's cmux split or workspace skill, passing that name and that prompt, in this folder. Note in the brief where it opened (the pane or tab the launch skill reports), so you can close it when the item closes; ` + "`local.md`" + ` says how.
+3. Open the session with the user's cmux split or workspace skill, passing that name and that prompt, in this folder. Note in the brief where it opened (the pane or tab the launch skill reports), so you can close it when the item closes; ` + "`.docket/space.md`" + ` says how.
 4. The session appends a ` + "`## Report`" + ` to the brief and tells the user, not you. The report is the signal: ` + "`docket waiting`" + ` shows it. At a break in the user's work, check for new reports and summarize each for the user. Hold a ` + "`Report ready`" + ` message from a session with older rules for the break too. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When a session messages you mid-work that it is blocked or has something urgent, raise it briefly and go on.
 5. Close the item when the user accepts the outcome: they tell you, the session messages you that they do, or the report has an ` + "`Accepted by the user`" + ` line. Do not ask them to accept it again. Finish any piece of work in progress, then read the report and summarize it. File its suggested next steps yourself, routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Run ` + "`docket done <id> --actor agent`" + `, tell the session the item is closed (it stops without replying), and close its pane or tab.
 6. Commit any change the session made at the user's direct request; the session lists them in its report.
 
 ## Scout
 
-When ` + "`scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own and only reads. It messages you urgent findings and queues the rest as files in ` + "`.docket/scout/findings/`" + `, so it does not interrupt your work.
+When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own and only reads. It messages you urgent findings and queues the rest as files in ` + "`.docket/scout/findings/`" + `, so it does not interrupt your work.
 
 1. When Chief starts, open Scout with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Note where it opened, as for a delegate.
 2. Handle Scout's findings. Sort the queue at a break in the user's work (see Sessions), and when an urgent message arrives while no piece of work is in progress. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit.
-3. Changes to what Scout reads go in ` + "`scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
+3. Changes to what Scout reads go in ` + "`.docket/scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
 
-## Local rules
+## Space rules
 
-` + "`local.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a delegate), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`local.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`local.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`scout`" + `, ` + "`today`" + `, ` + "`weekly-review`" + `); ` + "`init --force`" + ` leaves them alone too.
+` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a delegate), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`scout`" + `, ` + "`today`" + `, ` + "`weekly-review`" + `); ` + "`init --force`" + ` leaves them alone too.
 
-@local.md
+@.docket/space.md
 `
 
-// localMD holds the space's own rules (ADR 0014); AGENTS.md imports it.
+// SpaceFile holds the space's own rules (ADR 0014, ADR 0025); AGENTS.md imports it.
 // init writes it once; init --force never changes it.
-const localMD = "local.md"
+const SpaceFile = MarkerDir + "/space.md"
 
-const localMDTemplate = `# Local rules
+// movedFiles maps where docket kept the user's files before ADR 0025 to
+// where they are now; init --force moves them.
+var movedFiles = [][2]string{{"local.md", SpaceFile}, {"scout.md", ScoutFile}}
+
+const spaceTemplate = `# Space rules
 
 What is particular to this space: rules the user set, the tools and skills to use here, and corrections that should stick. ` + "`AGENTS.md`" + ` imports this file; ` + "`docket init --force`" + ` never changes it.
 `
@@ -249,7 +253,8 @@ What is particular to this space: rules the user set, the tools and skills to us
 // Update brings an existing space's scaffold to the current template: it
 // rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
 // and the settings.json key that hides Bash diffs (ADR 0020),
-// and writes missing scaffold files, local.md and scout.md among them. It only adds a missing name to
+// moves local.md and scout.md into .docket/ (ADR 0025),
+// and writes missing scaffold files, SpaceFile and ScoutFile among them. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old versions stay in git. It returns the
 // commit hash, or "" when the scaffold was already current.
@@ -257,7 +262,10 @@ func Update(root, actor string) (string, error) {
 	if actor != ActorUser && actor != ActorAgent {
 		return "", fmt.Errorf("actor %q: want user or agent", actor)
 	}
-	paths := []string{"AGENTS.md", ".gitignore", MarkerDir, InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep"}
+	if err := moveFiles(root); err != nil {
+		return "", err
+	}
+	paths := []string{"AGENTS.md", ".gitignore", MarkerDir + "/config.toml", InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep"}
 	// The skills it ships, and the docket skill folders there now, which a
 	// rewrite may remove; never a pattern that could match nothing.
 	skillDirs := skillNames()
@@ -271,9 +279,9 @@ func Update(root, actor string) (string, error) {
 	for _, n := range skillDirs {
 		paths = append(paths, SkillsDir+"/"+n)
 	}
-	// local.md is the user's: commit it only when init creates it, so their pending edits stay pending.
-	if _, err := os.Stat(filepath.Join(root, localMD)); errors.Is(err, fs.ErrNotExist) {
-		paths = append(paths, localMD)
+	// SpaceFile is the user's: commit it only when init creates it, so their pending edits stay pending.
+	if _, err := os.Stat(filepath.Join(root, SpaceFile)); errors.Is(err, fs.ErrNotExist) {
+		paths = append(paths, SpaceFile)
 	}
 	if _, err := os.Stat(filepath.Join(root, ScoutFile)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, ScoutFile)
@@ -297,15 +305,52 @@ func Update(root, actor string) (string, error) {
 	if _, err := Git(root, "", append([]string{"add", "--"}, paths...)...); err != nil {
 		return "", err
 	}
-	staged, err := Git(root, "", append([]string{"diff", "--cached", "--name-only", "--"}, paths...)...)
+	staged, err := Git(root, "", "diff", "--cached", "--name-only")
 	if err != nil || staged == "" {
 		return "", err
 	}
 	msg := "Update space scaffold to the current template\n\nActor: " + actor + "\n"
-	if _, err := Git(root, msg, append([]string{"commit", "-q", "-F", "-", "--"}, paths...)...); err != nil {
+	if _, err := Git(root, msg, "commit", "-q", "-F", "-"); err != nil {
 		return "", err
 	}
 	return Git(root, "", "rev-parse", "--short", "HEAD")
+}
+
+// moveFiles unstages everything, then moves each of movedFiles to its new
+// place. git mv stages the move alone: edits the user has not committed move
+// with the file and stay uncommitted. It moves nothing if a file is in both
+// places, since only the user can say which to keep.
+func moveFiles(root string) error {
+	var moves [][2]string
+	for _, m := range movedFiles {
+		if _, err := os.Lstat(filepath.Join(root, m[0])); errors.Is(err, fs.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		if _, err := os.Lstat(filepath.Join(root, m[1])); err == nil {
+			return fmt.Errorf("both %s and %s exist: merge them into %s, delete %s, then run this again", m[0], m[1], m[1], m[0])
+		}
+		moves = append(moves, m)
+	}
+	// Update commits the whole index, so nothing of the user's may be staged.
+	if _, err := Git(root, "", "reset", "-q"); err != nil {
+		return err
+	}
+	for _, m := range moves {
+		if tracked, err := Git(root, "", "ls-files", "--", m[0]); err != nil {
+			return err
+		} else if tracked == "" {
+			if err := os.Rename(filepath.Join(root, m[0]), filepath.Join(root, m[1])); err != nil {
+				return err
+			}
+			continue
+		}
+		if _, err := Git(root, "", "mv", "--", m[0], m[1]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // writeScaffold writes the scaffold files that are missing. With update, it
@@ -320,7 +365,7 @@ func writeScaffold(root string, update bool) error {
 		filepath.Join(ArchiveDir, ".gitkeep"):   "",
 		".gitignore":                            gitignore,
 		"AGENTS.md":                             agentsMD,
-		localMD:                                 localMDTemplate,
+		SpaceFile:                               spaceTemplate,
 		ClaudeSettings:                          claudeSettings,
 		ScoutFile:                               scoutTemplate,
 	}
@@ -418,7 +463,7 @@ func mergeLines(old, tmpl string) string {
 }
 
 // Init creates a space in dir: a git repo with .docket/, inbox/, _archive/, Resources/,
-// .gitignore, AGENTS.md, local.md, scout.md and the docket skills, then commits them. Files that exist are kept.
+// .gitignore, AGENTS.md, SpaceFile, ScoutFile and the docket skills, then commits them. Files that exist are kept.
 func Init(dir string, actor string) (string, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {

@@ -34,7 +34,7 @@ func ChiefPrompt(name string, resume bool) string {
 		scout += " --resume"
 	}
 	return "You are " + ChiefSession(name) + ", Chief of this docket space. " +
-		"Read AGENTS.md and local.md. If " + ScoutFile + " lists sources, open Scout in a split by running `" + scout + "` there (AGENTS.md, Scout). " +
+		"Read AGENTS.md and " + SpaceFile + ". If " + ScoutFile + " lists sources, open Scout in a split by running `" + scout + "` there (AGENTS.md, Scout). " +
 		"Then give me the agenda (the agenda skill, .claude/skills/agenda/SKILL.md), and wait."
 }
 

@@ -1,6 +1,6 @@
 ---
 name: scout
-description: "Run as the space's Scout: loop over the sources in scout.md, pick out what needs the user, message Chief only what is urgent, and queue the rest. Read-only in every source. Use only in the <name>-scout session that docket start --scout opens."
+description: "Run as the space's Scout: loop over the sources in .docket/scout.md, pick out what needs the user, message Chief only what is urgent, and queue the rest. Read-only in every source. Use only in the <name>-scout session that docket start --scout opens."
 ---
 
 Load the `docket` skill first. You are Scout: a persistent session that watches the user's sources so Chief does not have to. Your first prompt names you (`<name>-scout`) and Chief (`<name>-chief`).
@@ -13,13 +13,13 @@ Load the `docket` skill first. You are Scout: a persistent session that watches 
 
 ## Start
 
-1. Read `scout.md`: the default `interval` and `lookback`, and each `### <name>` source with its criteria and any `interval:` or `lookback:` of its own. If it lists no sources, tell the user and stop.
+1. Read `.docket/scout.md`: the default `interval` and `lookback`, and each `### <name>` source with its criteria and any `interval:` or `lookback:` of its own. If it lists no sources, tell the user and stop.
 2. Your wake time is half the shortest interval among the sources, in whole minutes, at least 1m (a 10m source gives 5m). Schedule a pass at that wake time with your session's recurring-task tool (in Claude Code, the `loop` skill: `/loop 5m run one scout pass`). After a resume, check what is already scheduled first: never run two loops.
 3. Run one pass now.
 
 ## A pass
 
-1. Read `scout.md` again; the user may have changed it. If the shortest interval changed, reschedule at the new wake time.
+1. Read `.docket/scout.md` again; the user may have changed it. If the shortest interval changed, reschedule at the new wake time.
 2. For each source, read its marker, `.docket/scout/<source>.md` (the heading in lower case, other characters as hyphens: `slack-infra.md`). Skip the source this pass when its `next:` time has not come yet. Otherwise read what is new since the marker with the tools your session has; with no marker, read back over the source's `lookback`. New includes replies and edits in threads and comments under older posts, not only new top-level posts: a reply is often where someone asks the user something.
 3. Apply the source's criteria. A finding is something the user must do, decide, answer or know soon. Leave out what is only for information, what is already handled, and what belongs to someone else.
 4. Drop a finding when the space already holds its link (search the files for it), when `.docket/scout/findings/` already holds it, when you sent it earlier in this session, or when the user or Chief told you to ignore it.
@@ -41,4 +41,4 @@ Load the `docket` skill first. You are Scout: a persistent session that watches 
 
 ## Tuning
 
-When the user or Chief tells you to change what you look for ("ignore #random"), apply it in this session at once. Ask Chief to record it in `scout.md` so it lasts; you do not edit that file.
+When the user or Chief tells you to change what you look for ("ignore #random"), apply it in this session at once. Ask Chief to record it in `.docket/scout.md` so it lasts; you do not edit that file.

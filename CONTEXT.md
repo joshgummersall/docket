@@ -75,16 +75,16 @@ A plain file the agent reads when it bears on a task: a Person file, or `about-m
 A plain file `people/<name>.md`: who someone is to the user, how to reach them, what they decide, what they prefer, and dated notes. Its name is how every item names that person, `waiting_on` included. Not a tracked file.
 _Avoid_: Contact
 
-**Local rules**:
-`local.md` at the Space's root: rules, tools and skills particular to that Space, which Chief adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket init --force` rewrites the manual and never changes it.
-_Avoid_: Project-local memory
+**Space rules**:
+`.docket/space.md`: rules, tools and skills particular to that Space, which Chief adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket init --force` rewrites the manual and never changes it.
+_Avoid_: Local rules, project-local memory
 
 **Scout**:
 A persistent agent session, `<name>-scout`, started by `docket start --scout`. It loops over the Sources, picks out Findings and messages Chief. It only reads; in the Space it writes only `.docket/scout/`, which git ignores.
 _Avoid_: Watcher, poller
 
 **Source**:
-A stream Scout reads (a Slack channel, Gmail, Jira, a local folder), described with its criteria in plain words in `scout.md`.
+A stream Scout reads (a Slack channel, Gmail, Jira, a local folder), described with its criteria in plain words in `.docket/scout.md`.
 
 **Finding**:
 Something in a Source that the user must do, decide, answer or know soon, with its link and its reason. Scout messages Chief an urgent one at once and queues the rest as files in `.docket/scout/findings/`, which Chief sorts at a break in the user's work. Chief files it, raises it, or puts it in the Inbox.

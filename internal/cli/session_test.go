@@ -173,7 +173,7 @@ func TestStartRunsTheMainThread(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-chief" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-chief", "AGENTS.md", "local.md", "agenda skill", "scout.md"} {
+		for _, s := range []string{"docket-chief", "AGENTS.md", ".docket/space.md", "agenda skill", ".docket/scout.md"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
@@ -192,7 +192,7 @@ func TestStartScoutRunsScout(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-scout" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-scout", "docket-chief", "scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
+		for _, s := range []string{"docket-scout", "docket-chief", ".docket/scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("scout prompt lacks %q: %s", s, got[2])
 			}
@@ -261,13 +261,13 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if _, err := run(t, root, "commit", "my changes"); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, root, "local.md", "use cmux:agent-split for handoffs\n")
+	writeFile(t, root, ".docket/space.md", "use cmux:agent-split for handoffs\n")
 	if _, err := run(t, root, "commit", "local rule"); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, root, "Pending.md", "---\nkind: action\n---\n")
 	writeFile(t, root, ".claude/skills/mine/SKILL.md", "the user's own skill\n")
-	writeFile(t, root, "local.md", "use cmux:agent-split for handoffs\npending rule\n")
+	writeFile(t, root, ".docket/space.md", "use cmux:agent-split for handoffs\npending rule\n")
 	writeFile(t, root, ".claude/settings.json", "{\n  \"model\": \"opus\"\n}\n")
 
 	// Without --force, nothing changes.
@@ -320,10 +320,10 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if got := gitOut(t, root, "show", "HEAD:.claude/settings.json"); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}" {
 		t.Errorf("settings.json not merged and committed: %q", got)
 	}
-	if readFile(t, root, "local.md") != "use cmux:agent-split for handoffs\npending rule\n" {
-		t.Error("local.md changed")
+	if readFile(t, root, ".docket/space.md") != "use cmux:agent-split for handoffs\npending rule\n" {
+		t.Error("space.md changed")
 	}
-	if st := gitOut(t, root, "status", "--porcelain"); st != "M local.md\n?? .claude/skills/mine/\n?? Pending.md" {
+	if st := gitOut(t, root, "status", "--porcelain"); st != "M .docket/space.md\n?? .claude/skills/mine/\n?? Pending.md" {
 		t.Errorf("pending changes swept into the commit: %q", st)
 	}
 	if gitOut(t, root, "show", "HEAD~1:CLAUDE.md") != "old manual" {
@@ -355,39 +355,39 @@ func TestInitForceKeepsAndAddsScoutMD(t *testing.T) {
 	if got := gitOut(t, root, "check-ignore", ".docket/scout/heartbeat.md"); got != ".docket/scout/heartbeat.md" {
 		t.Errorf("git does not ignore Scout's state: %q", got)
 	}
-	writeFile(t, root, "scout.md", "# Scout\n\n### Gmail\nmine\n")
+	writeFile(t, root, ".docket/scout.md", "# Scout\n\n### Gmail\nmine\n")
 	if _, err := run(t, root, "commit", "my sources"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := run(t, root, "init", ".", "--force"); err != nil {
 		t.Fatal(err)
 	}
-	if got := readFile(t, root, "scout.md"); got != "# Scout\n\n### Gmail\nmine\n" {
+	if got := readFile(t, root, ".docket/scout.md"); got != "# Scout\n\n### Gmail\nmine\n" {
 		t.Errorf("init --force changed scout.md: %q", got)
 	}
-	os.Remove(filepath.Join(root, "scout.md"))
+	os.Remove(filepath.Join(root, ".docket/scout.md"))
 	if _, err := run(t, root, "commit", "drop sources"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := run(t, root, "init", ".", "--force"); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(gitOut(t, root, "show", "HEAD:scout.md"), "interval: 30m") {
+	if !strings.Contains(gitOut(t, root, "show", "HEAD:.docket/scout.md"), "interval: 30m") {
 		t.Error("init --force did not write and commit scout.md")
 	}
 }
 
-func TestInitForceAddsAMissingLocalMD(t *testing.T) {
+func TestInitForceAddsAMissingSpaceMD(t *testing.T) {
 	root := newTestSpace(t, "sp")
-	os.Remove(filepath.Join(root, "local.md"))
-	if _, err := run(t, root, "commit", "drop local rules"); err != nil {
+	os.Remove(filepath.Join(root, ".docket/space.md"))
+	if _, err := run(t, root, "commit", "drop space rules"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := run(t, root, "init", ".", "--force"); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(gitOut(t, root, "show", "HEAD:local.md"), "# Local rules") {
-		t.Error("init --force did not write and commit local.md")
+	if !strings.Contains(gitOut(t, root, "show", "HEAD:.docket/space.md"), "# Space rules") {
+		t.Error("init --force did not write and commit space.md")
 	}
 }
 
@@ -432,5 +432,58 @@ func TestDelegateKeepsAnItemDelegatedBeforeTheRename(t *testing.T) {
 	}
 	if gitOut(t, root, "rev-parse", "HEAD") != head || strings.Contains(readFile(t, root, "Plan.md"), "## Delegate rules") {
 		t.Error("delegate changed an item delegated before the rename")
+	}
+}
+
+// oldLayout puts a space's rules and sources where they were before ADR 0025.
+func oldLayout(t *testing.T, root string) {
+	t.Helper()
+	os.Remove(filepath.Join(root, ".docket/space.md"))
+	os.Remove(filepath.Join(root, ".docket/scout.md"))
+	writeFile(t, root, "local.md", "my rule\n")
+	writeFile(t, root, "scout.md", "### Gmail\n")
+	if _, err := run(t, root, "commit", "old layout"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInitForceMovesTheOldFiles(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	oldLayout(t, root)
+	writeFile(t, root, "local.md", "my rule\npending\n")
+	writeFile(t, root, "Staged.md", "a note\n")
+	gitOut(t, root, "add", "Staged.md", "local.md")
+	if _, err := run(t, root, "init", "--force"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, root, ".docket/space.md"); got != "my rule\npending\n" {
+		t.Errorf("space.md: %q", got)
+	}
+	for path, want := range map[string]string{".docket/space.md": "my rule", ".docket/scout.md": "### Gmail"} {
+		if got := gitOut(t, root, "show", "HEAD:"+path); got != want {
+			t.Errorf("committed %s: %q, want %q", path, got, want)
+		}
+	}
+	if got := gitOut(t, root, "ls-files", "local.md", "scout.md"); got != "" {
+		t.Errorf("still tracked: %q", got)
+	}
+	if st := gitOut(t, root, "status", "--porcelain"); st != "M .docket/space.md\n?? Staged.md" {
+		t.Errorf("pending changes swept into the commit: %q", st)
+	}
+	if out, err := run(t, root, "init", "--force"); err != nil || !strings.Contains(out, "already current") {
+		t.Errorf("second run: %v\n%s", err, out)
+	}
+}
+
+func TestInitForceRefusesAFileInBothPlaces(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	oldLayout(t, root)
+	writeFile(t, root, ".docket/scout.md", "### Slack\n")
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	if _, err := run(t, root, "init", "--force"); err == nil || !strings.Contains(err.Error(), "both scout.md and .docket/scout.md") {
+		t.Errorf("want a refusal, got %v", err)
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "local.md") != "my rule\n" || readFile(t, root, "scout.md") != "### Gmail\n" {
+		t.Error("the refusal changed the space")
 	}
 }
