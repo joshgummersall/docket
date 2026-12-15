@@ -3,7 +3,7 @@ name: agenda
 description: "Show the docket agenda: what needs the user now, then one line per area. Use when Chief starts and when the user asks for the agenda, what needs their attention or what is on their plate. Also suggests what to work on when the user asks to plan the day or what to do next."
 ---
 
-Load the `docket` skill first. The agenda is read-only, with the same format every run: no edits, no commits, no proposals to plan the day. If the user asked what to work on, go straight to Plan the day.
+Load the `docket` skill first. The agenda is read-only, with the same format every run: no edits (except the one deletion below), no commits, no proposals to plan the day. If the user asked what to work on, go straight to Plan the day.
 
 ## The agenda
 
@@ -13,6 +13,8 @@ Run `docket today`, `docket upcoming` and `docket waiting` (each line names the 
 2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If `.docket/scout.md` lists sources, read `.docket/scout/heartbeat.md`: when it is missing or its `last pass` is older than twice its `wake`, add "Scout down since <time>" (say "Scout starting" instead if you opened it in this session within one wake), and add any source whose line shows an error. Under **Inbox**, add one line per file in `.docket/scout/findings/` (Scout's queued findings), with where you would file it.
 3. **Inbox**: one line per file, with where you would file it. File nothing until the user says so.
 4. **Areas**: an executive summary, one line per area with open items: what is in motion (up to three projects by name, then "and N more"), the next date that matters, and what is waiting on someone. Skip areas with nothing open; name them in one closing line ("Quiet: Car, Finances").
+
+End with one line when a review is due: "Last review 16 days ago; `/review` when you have time." It is due when the days in `review:` at the top of `.docket/scout.md` (14 when it is missing; never when it is `off`) have passed since the date in `.docket/last-review`, or, with no such file, since the space's first commit ("No review yet"). If Scout queued a review suggestion, show only this line for it, not a second one under Inbox, and delete that file once you have shown it.
 
 Cite items as `[k3f9] Call Ace Plumbing`. If the first three sections are empty, open with "Nothing needs you right now." Do not describe what you read or ran. Keep it under about 25 lines, ask no question, and wait for the user.
 

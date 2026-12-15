@@ -62,7 +62,7 @@ You can also ask about the past: "What am I waiting on?", "Why did we choose Ace
 ### Habits that make it work
 
 - **Capture at once, even if it is vague.** Claude turns it into a next step.
-- **Do a review now and then.** There is no set day. It finds projects with no next step, people who have not replied, and things you keep putting off. Scout, described below, can suggest one when it has been a while.
+- **Do a review now and then.** There is no set day. It finds projects with no next step, people who have not replied, and things you keep putting off. The agenda reminds you when 14 days have passed since the last one.
 - **Give a deadline only when the date is real.** Claude never invents one, so a deadline in your agenda means something.
 - **Say why.** Your reason goes into the history, where you can find it months later.
 - **Use `inbox/` as a drop box.** Save scans, PDFs and notes there from any app, then have Claude file them.
@@ -92,7 +92,7 @@ Read #infra. Actionable: a question to me, or a decision I own. Skip bot posts.
 
 Then run `docket start --scout` in another terminal. With a skill that opens terminal splits, Chief starts Scout for you. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open.
 
-Scout also suggests a review when 14 days have passed since your last one. Change `review: 14d` at the top of `.docket/scout.md`, or set it to `off`.
+Scout also suggests a review when one is due, in case Chief stays open for weeks. To change the 14 days for both Scout and the agenda, set `review: 14d` at the top of `.docket/scout.md` to another number of days, or to `off`.
 
 ## Your files
 

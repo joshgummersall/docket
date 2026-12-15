@@ -12,7 +12,7 @@
 
 ## Consequences
 
-- With no sources, Scout does not run and nothing suggests a review.
+- With no sources, Scout does not run; only the agenda suggests a review (see the revision).
 - If Claude Code later gives its alias precedence, typing `/review` would start a code review; asking for a review in words should still work.
 
 ## Considered options
@@ -20,3 +20,7 @@
 - **Rename `/today` to `/plan-day`.** Rejected: it keeps a separate skill for a follow-up to the agenda.
 - **Read the last review from `git log`.** Rejected: a review with no findings commits nothing, and commit reasons are free text.
 - **A setting in `config.toml`.** Rejected: docket would carry a value only Scout reads; `scout.md` already holds its intervals.
+
+## Revision: the agenda suggests a review too (2026-12-15)
+
+Josh asked that `docket start` nudge a review when he has not done one in a while. The agenda, which `start` opens with, ends with one line when a review is due, by the same `review:` setting and `.docket/last-review` date as Scout. It covers spaces where Scout does not run. Scout keeps its suggestion for a Chief that stays open for weeks without a new agenda. When both apply, the agenda shows one line and deletes Scout's queued file. The rule is in the skill, not the start prompt, so the agenda reads the same whenever it is asked for.

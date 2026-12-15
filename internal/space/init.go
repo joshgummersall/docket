@@ -100,7 +100,7 @@ review: 14d
 
 Each source is checked about every ` + "`interval`" + `, give or take a tenth so sources spread out; with no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own. Scout wakes at half the shortest interval.
 
-Scout suggests a review when ` + "`review`" + ` has passed since the last one; ` + "`review: off`" + ` stops that.
+Scout and the agenda suggest a review when ` + "`review`" + ` has passed since the last one; ` + "`review: off`" + ` stops that.
 
 ## Sources
 
