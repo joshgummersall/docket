@@ -57,9 +57,11 @@ Tell the user the commit hash after a change. Undo is `git revert <hash>`; histo
 
 `docket start` opens a new Chief session and `docket start --resume` returns to it; it is named `<name>-chief` after `name` in `.docket/config.toml`. It is the only session that commits in the space. Scout is `<name>-scout` and each delegate is `<name>-delegate-<id>`; "message chief" means `<name>-chief`.
 
-To hand work to another session: write an action whose body is the brief (the goal, the context, what is settled, what done looks like; for code, a git worktree you created and its path), commit it, then run `docket delegate <id> --actor agent`. It prints a session name and a one-line prompt; open the session with the user's cmux split or workspace skill, passing the name as `--name` and the prompt. The `## Report` in the brief is the signal: `docket waiting` shows it, and a session that can message you by name also sends `Report ready in [<id>]`. Summarize the report, file its suggested next steps yourself (routine ones directly, judgment calls one at a time; the session never files or commits), then `docket done <id> --actor agent` once the user accepts the outcome and tell the session the item is closed; it stops without replying.
+To hand work to another session: write an action whose body is the brief (the goal, the context, what is settled, what done looks like; for code, a git worktree you created and its path), commit it, then run `docket delegate <id> --actor agent`. It prints a session name and a one-line prompt; open the session with the user's cmux split or workspace skill, passing the name as `--name` and the prompt. The `## Report` in the brief is the signal: `docket waiting` shows it, and the session tells the user, not you. Take up new reports at a break in the user's work (`AGENTS.md`, Sessions), never mid-task.
 
-If you are a delegate (your prompt names a brief), follow the delegate rules at the end of the brief instead: change only that file, never commit, and report to Chief.
+The user accepts the outcome by telling you, or by telling the session, which messages you and adds an `Accepted by the user` line to the report; do not ask again. Finish the piece of work in progress, summarize the report, file its suggested next steps yourself (routine ones directly, judgment calls one at a time; the session never files or commits), then run `docket done <id> --actor agent`, tell the session the item is closed (it stops without replying) and close its pane or tab.
+
+If you are a delegate (your prompt names a brief), follow the delegate rules at the end of the brief instead: change only that file, never commit, and tell the user, not Chief, when the report is ready.
 
 ## Authority
 

@@ -154,7 +154,11 @@ _Avoid_: Handoff, helper
 A delegated Action's body: the goal, context, what is settled and what done looks like, followed by the delegate rules docket appends.
 
 **Report**:
-The `## Report` section a delegate appends to its Brief: what it did, where the work lives, what is open, the next steps it suggests, and the decisions the user must make. It is the signal that the work is back: `docket waiting` shows it, and a message to Chief, where the agent can send one, only points to it.
+The `## Report` section a delegate appends to its Brief: what it did, where the work lives, what is open, the next steps it suggests, and the decisions the user must make. It is the signal that the work is back: `docket waiting` shows it, and Chief takes it up at a Break. An `Accepted by the user` line in it means the user accepts the outcome and Chief can close the Item.
+
+**Break**:
+The point between pieces of work with the user when Chief takes up Findings and Reports. A turn that ends waiting on the user is not one.
+_Avoid_: Idle
 
 ## History
 

@@ -54,7 +54,9 @@ func DelegateRules(id, chief string) string {
 
 - Change only this file: append a ` + "`## Report`" + ` section with what you did, where the work lives, what is open, the next steps you suggest, and the decisions the user must make. Change anything else in the space only when the user tells you to directly, and then list every such change in the report.
 - Never commit, merge or push in the space, and never ask Chief to file or commit anything: it decides what to file from your report.
-- The report is the signal: Chief finds it with ` + "`docket waiting`" + `. If you can message Chief, ` + "`" + chief + "`" + `, by name, also send it one line: ` + "`Report ready in [" + id + "]`" + `.
+- When the report is written, do not message Chief: tell the user here that it is ready, and wait. The report is the signal; Chief, ` + "`" + chief + "`" + `, finds it with ` + "`docket waiting`" + ` at a break in the user's work.
+- When the user tells you they are done ("let chief know we're done"), bring the report up to date and add the line ` + "`Accepted by the user: <date>`" + ` to it. Then message Chief one line: ` + "`The user accepts the outcome of [" + id + "]`" + `. If you cannot message Chief, ask the user to tell it. Never write that line or send that message unless the user said so.
+- Message Chief before that only when you are blocked or something cannot wait for a break, in one line. If you cannot, tell the user here.
 - Stay open. Answer follow-ups, by message or from the user, by appending to the report. When Chief says the item is closed, stop without replying.
 `
 }
@@ -116,7 +118,7 @@ const maxPrompt = 512
 // brief's absolute path when that path is safe inside shell quotes and
 // short; otherwise it names the item by ID alone.
 func (sp *Space) DelegatePrompt(it *Item) string {
-	tail := " Follow the delegate rules at its end; report to " + ChiefSession(sp.Cfg.Name) + "."
+	tail := " Follow the delegate rules at its end; Chief is " + ChiefSession(sp.Cfg.Name) + "."
 	p := sp.Abs(it)
 	if !strings.ContainsAny(p, "'\"`$\\!\n\r") {
 		if s := "Your brief is docket item [" + it.ID + "] at " + p + "." + tail; len(s) <= maxPrompt {

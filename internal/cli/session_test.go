@@ -62,13 +62,13 @@ func TestDelegateWritesTheRulesCommitsAndPrints(t *testing.T) {
 	}
 	abs := filepath.Join(root, "Home/Research plumbers.md")
 	want := "Session: docket-delegate-x8w5\nPrompt: Your brief is docket item [x8w5] at " + abs +
-		". Follow the delegate rules at its end; report to docket-chief.\n"
+		". Follow the delegate rules at its end; Chief is docket-chief.\n"
 	if !strings.HasSuffix(out, want) {
 		t.Errorf("output:\n%s\nwant suffix:\n%s", out, want)
 	}
 	text := readFile(t, root, "Home/Research plumbers.md")
 	for _, s := range []string{"waiting_on: docket-delegate-x8w5", "waiting_since: 2026-12-13", "Goal: compare three plumbers.",
-		"## Delegate rules", "`docket-chief`", "`Report ready in [x8w5]`", "Never commit, merge or push", "docket waiting", "stop without replying"} {
+		"## Delegate rules", "`docket-chief`", "do not message Chief", "`The user accepts the outcome of [x8w5]`", "`Accepted by the user: <date>`", "Never commit, merge or push", "docket waiting", "stop without replying"} {
 		if !strings.Contains(text, s) {
 			t.Errorf("file lacks %q:\n%s", s, text)
 		}
@@ -144,7 +144,7 @@ func TestDelegatePromptAvoidsUnsafePaths(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	want := "Session: josh-s-space-delegate-x8w5\nPrompt: Your brief is docket item [x8w5] in this space: the file whose frontmatter has id: x8w5. Follow the delegate rules at its end; report to josh-s-space-chief.\n"
+	want := "Session: josh-s-space-delegate-x8w5\nPrompt: Your brief is docket item [x8w5] in this space: the file whose frontmatter has id: x8w5. Follow the delegate rules at its end; Chief is josh-s-space-chief.\n"
 	if !strings.HasSuffix(out, want) {
 		t.Errorf("output:\n%s", out)
 	}
@@ -226,7 +226,7 @@ func TestTheNameComesFromConfig(t *testing.T) {
 	}
 	writeFile(t, moved, "Plan.md", brief)
 	out, err := run(t, moved, "delegate", "x8w5")
-	if err != nil || !strings.Contains(out, "Session: home-delegate-x8w5\n") || !strings.Contains(out, "report to home-chief.") ||
+	if err != nil || !strings.Contains(out, "Session: home-delegate-x8w5\n") || !strings.Contains(out, "Chief is home-chief.") ||
 		!strings.Contains(readFile(t, moved, "Plan.md"), "`home-chief`") {
 		t.Errorf("delegate: %v\n%s", err, out)
 	}
