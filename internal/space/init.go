@@ -211,10 +211,10 @@ The main thread hands specific work (research, a decision to prepare, sometimes 
 
 ## Scout
 
-When ` + "`scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own, only reads, and messages you what needs the user.
+When ` + "`scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own and only reads. It messages you urgent findings and queues the rest as files in ` + "`.docket/scout/findings/`" + `, so it does not interrupt your work.
 
 1. At the start of the main thread, open Scout with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Note where it opened, as for a handoff.
-2. When Scout's findings arrive, clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known.
+2. Handle Scout's findings. Sort the queue at a break in the user's work: when the piece of work you are doing with them is over (a request done, a clarify, review or capture session ended), after the agenda, when they ask, and when an urgent message arrives while no piece of work is in progress. Never sort it between your questions or between the steps of one piece of work: a turn that ends waiting on the user is not a break. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit.
 3. Changes to what Scout reads go in ` + "`scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
 
 ## Local rules

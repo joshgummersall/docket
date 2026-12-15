@@ -192,7 +192,7 @@ func TestStartScoutRunsScout(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-scout" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-scout", "docket-main", "scout.md", "Read only", ".docket/scout/"} {
+		for _, s := range []string{"docket-scout", "docket-main", "scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("scout prompt lacks %q: %s", s, got[2])
 			}

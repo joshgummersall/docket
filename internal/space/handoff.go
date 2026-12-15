@@ -34,7 +34,7 @@ func MainPrompt(name string, resume bool) string {
 // ScoutPrompt is the first prompt docket start --scout gives Scout.
 func ScoutPrompt(name string) string {
 	return "You are " + ScoutSession(name) + ", the Scout of this docket space. " +
-		"Follow the scout skill (.claude/skills/scout/SKILL.md) and " + ScoutFile + ", and send findings to " + MainSession(name) + ". " +
+		"Follow the scout skill (.claude/skills/scout/SKILL.md) and " + ScoutFile + ": message " + MainSession(name) + " only urgent findings, and queue the rest in " + ScoutDir + "/findings/. " +
 		"Read only: never post, reply, react, mark read or change anything in a source, and in the space write only " + ScoutDir + "/."
 }
 

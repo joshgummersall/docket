@@ -87,7 +87,7 @@ _Avoid_: Watcher, poller
 A stream Scout reads (a Slack channel, Gmail, Jira, a local folder), described with its criteria in plain words in `scout.md`.
 
 **Finding**:
-Something in a Source that the user must do, decide, answer or know soon, sent by Scout with its link, its reason and whether it is urgent. The main thread files it, raises it, or puts it in the Inbox.
+Something in a Source that the user must do, decide, answer or know soon, with its link and its reason. Scout messages the main thread an urgent one at once and queues the rest as files in `.docket/scout/findings/`, which the main thread sorts at a break in the user's work. The main thread files it, raises it, or puts it in the Inbox.
 
 ## Workflow (GTD)
 
