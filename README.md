@@ -159,7 +159,7 @@ With [mise](https://mise.jdx.dev/):
 ```
 mise run test
 mise run build
-mise run install            # copies docket to ~/.local/bin and adds a dk alias
+mise run install            # copies docket to ~/.local/bin and adds a dkt alias
 ```
 
 [CONTEXT.md](CONTEXT.md) defines the terms. The design is in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), as revised by the [later ADRs](docs/adr/).

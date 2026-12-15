@@ -35,6 +35,11 @@ homebrew_casks:
     description: A GTD + PARA space of markdown files in git that Claude runs as your chief of staff
     binaries:
       - docket
+    # dkt, the short alias, links to the same binary.
+    custom_block: |
+      os macos: "darwin", linux: "linux"
+      arch arm: "arm64", intel: "amd64"
+      binary "docket-#{os}-#{arch}", target: "dkt"
     hooks:
       post:
         install_steps: |
