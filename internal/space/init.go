@@ -98,7 +98,7 @@ interval: 30m
 lookback: 2d
 review: 14d
 
-Each source is checked about every ` + "`interval`" + `, give or take a tenth so sources spread out; with no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own. Scout wakes at half the shortest interval.
+Each source is checked every ` + "`interval`" + `, and less often while it stays quiet: up to four times the interval, but never past 2h. ` + "`backoff: off`" + `, here or in a source, stops that. Each wake costs tokens, so use a short interval only where an urgent finding cannot wait. With no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own. Scout wakes when the next source is due.
 
 Scout and the agenda suggest a review when ` + "`review`" + ` has passed since the last one; ` + "`review: off`" + ` stops that.
 

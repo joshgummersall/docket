@@ -128,7 +128,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | Command | Does |
 |---|---|
 | `docket today` | Shows what is due, what has started, and what you could do next |
-| `docket upcoming` | Shows future dates |
+| `docket upcoming` | Shows dates in the next 30 days; `--all` shows every one |
 | `docket waiting` | Shows what you are waiting on, longest first |
 | `docket review` | Runs the review checks |
 | `docket done <id>` | Closes an item; a repeating action gets its next date |

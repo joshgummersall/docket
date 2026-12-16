@@ -97,8 +97,7 @@ func (a *App) newRootCommand() *cobra.Command {
 		a.newCommitCommand(),
 		a.newListCommand("today", "Deadlines due soon, started actions, decisions to revisit, and Anytime",
 			func(v *space.View) string { return v.TodayList() }),
-		a.newListCommand("upcoming", "Future start, deadline and revisit dates, by date",
-			func(v *space.View) string { return v.Upcoming() }),
+		a.newUpcomingCommand(),
 		a.newListCommand("waiting", "Actions waiting on someone, longest first",
 			func(v *space.View) string { return v.Waiting() }),
 		a.newReviewCommand(),
@@ -255,6 +254,14 @@ func (a *App) newListCommand(name, short string, render func(*space.View) string
 			return err
 		},
 	}
+}
+
+func (a *App) newUpcomingCommand() *cobra.Command {
+	var all bool
+	c := a.newListCommand("upcoming", fmt.Sprintf("Start, deadline and revisit dates in the next %d days, by date; --all for every one", space.UpcomingDays),
+		func(v *space.View) string { return v.Upcoming(all) })
+	c.Flags().BoolVar(&all, "all", false, "list every future date")
+	return c
 }
 
 func (a *App) newReviewCommand() *cobra.Command {

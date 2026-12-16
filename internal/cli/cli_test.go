@@ -116,3 +116,40 @@ func TestStateCommandsRefuseOtherPendingChanges(t *testing.T) {
 		t.Errorf("left pending: %q", st)
 	}
 }
+
+func TestUpcomingLooksThirtyDaysAhead(t *testing.T) {
+	isolateGit(t)
+	tmp := t.TempDir()
+	if _, err := run(t, tmp, "init", "sp"); err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join(tmp, "sp")
+	write := func(title, start string) {
+		os.WriteFile(filepath.Join(root, title+".md"), []byte("---\nkind: action\nstart: "+start+"\n---\n"), 0o644)
+	}
+	upcoming := func(args ...string) string {
+		t.Helper()
+		out, err := run(t, root, append([]string{"upcoming"}, args...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	// Today is 2026-12-13, so day 31 is 2027-01-13.
+	write("Day 31", "2027-01-13")
+	write("Next year", "2027-12-01")
+	out := upcoming()
+	if !strings.Contains(out, "Nothing in the next 30 days") || !strings.Contains(out, "Later than 30 days: 2, the first on 2027-01-13 Wed") {
+		t.Errorf("only later dates:\n%s", out)
+	}
+	write("Day 30", "2027-01-12")
+	out = upcoming()
+	if !strings.Contains(out, "Day 30") || strings.Contains(out, "] Day 31") || strings.Contains(out, "Nothing in") {
+		t.Errorf("upcoming:\n%s", out)
+	}
+	out = upcoming("--all")
+	if !strings.Contains(out, "Day 31") || !strings.Contains(out, "Next year") || strings.Contains(out, "Later than") {
+		t.Errorf("upcoming --all:\n%s", out)
+	}
+}

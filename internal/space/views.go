@@ -201,8 +201,12 @@ func (v *View) TodayList() string {
 	return b.String()
 }
 
-// Upcoming lists future start, deadline and revisit dates by date.
-func (v *View) Upcoming() string {
+// UpcomingDays is how far ahead Upcoming looks unless asked for all.
+const UpcomingDays = 30
+
+// Upcoming lists future start, deadline and revisit dates by date: those in
+// the next UpcomingDays and a count of the later ones, or with all, every one.
+func (v *View) Upcoming(all bool) string {
 	var b strings.Builder
 	b.WriteString(v.header("Upcoming"))
 	byDate := map[string][]string{}
@@ -225,7 +229,18 @@ func (v *View) Upcoming() string {
 	if len(dates) == 0 {
 		b.WriteString("_Nothing scheduled._\n")
 	}
-	for _, d := range dates {
+	for i, d := range dates {
+		if !all && v.days(d) > UpcomingDays {
+			later := 0
+			for _, d := range dates[i:] {
+				later += len(byDate[d])
+			}
+			if i == 0 {
+				fmt.Fprintf(&b, "_Nothing in the next %d days._\n\n", UpcomingDays)
+			}
+			fmt.Fprintf(&b, "_Later than %d days: %d, the first on %s. `docket upcoming --all` lists them._\n", UpcomingDays, later, v.date(d))
+			break
+		}
 		section(&b, fmt.Sprintf("%s (in %dd)", v.date(d), v.days(d)), byDate[d], "")
 	}
 	return b.String()
