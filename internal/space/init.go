@@ -56,31 +56,44 @@ func docketSkill(name string) bool {
 }
 
 // ClaudeSettings is the space's Claude Code project settings file. init adds
-// "bashEditDiffEnabled": false to it, so routine moves such as done's do not
-// show as diffs after each command; other keys are the user's (ADR 0020).
+// the keys in spaceSettings that it lacks; every other key, and any value the
+// user set for these, is the user's.
 const ClaudeSettings = ".claude/settings.json"
 
-const claudeSettings = "{\n  \"bashEditDiffEnabled\": false\n}\n"
+// spaceSettings are the keys init adds: no diffs after routine moves such as
+// done's (ADR 0020), and compaction at 150k tokens, since every call rereads
+// the whole context (ADR 0028).
+var spaceSettings = []struct{ key, value string }{
+	{"bashEditDiffEnabled", "false"},
+	{"autoCompactWindow", "150000"},
+}
 
-// quietSettings returns the settings file old with "bashEditDiffEnabled":
-// false added, and whether that changed it. A file that sets the key, or is
-// not a JSON object, is the user's and stays as it is.
-func quietSettings(old string) (string, bool) {
+// addSettings returns the settings file old with the spaceSettings it lacks
+// added at the top, and whether that changed it. A file that is not a JSON
+// object is the user's and stays as it is.
+func addSettings(old string) (string, bool) {
 	if strings.TrimSpace(old) == "" {
-		return claudeSettings, true
+		old = "{}"
 	}
 	var m map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(old), &m); err != nil || m == nil {
 		return old, false
 	}
-	if _, ok := m["bashEditDiffEnabled"]; ok {
+	var add []string
+	for _, s := range spaceSettings {
+		if _, ok := m[s.key]; !ok {
+			add = append(add, fmt.Sprintf("\n  %q: %s", s.key, s.value))
+		}
+	}
+	if len(add) == 0 {
 		return old, false
 	}
+	lines := strings.Join(add, ",")
 	if len(m) == 0 {
-		return claudeSettings, true
+		return "{" + lines + "\n}\n", true
 	}
 	i := strings.Index(old, "{") + 1
-	return old[:i] + "\n  \"bashEditDiffEnabled\": false," + old[i:], true
+	return old[:i] + lines + "," + old[i:], true
 }
 
 // ScoutFile holds Scout's sources (ADR 0021, ADR 0025). init writes it once; init
@@ -167,15 +180,24 @@ const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 
 // init writes it and init --force rewrites it; the space's own rules go in SpaceFile.
 const agentsMD = `# This docket space
 
-You are the user's chief of staff. This folder is your working setup: it holds their commitments (areas, projects, actions, decisions) and whatever context helps you act for them. It is laid out for you to work in, not for browsing. Run ` + "`docket --help`" + ` for the rules and the commands.
+You are the user's chief of staff. This folder is your working setup: it holds their commitments (areas, projects, actions, decisions) and whatever context helps you act for them. It is laid out for you to work in, not for browsing. The ` + "`docket`" + ` skill has the fields and the details; load it before you change anything here. Run ` + "`docket --help`" + ` only for a field or command it does not cover.
 
 ## Start of a session
 
-` + "`docket start`" + ` opens a new Chief session and ` + "`docket start --resume`" + ` returns to it: the one agent session that works here for the user, named ` + "`<name>-chief`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. It starts by reading this file and ` + "`.docket/space.md`" + `.
+` + "`docket start`" + ` opens a new Chief session: the one agent session that works here for the user, named ` + "`<name>-chief`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. ` + "`docket start --resume`" + ` returns to the last one after a crash or a restart. It starts by reading this file and ` + "`.docket/space.md`" + `.
 
 Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. The same skill plans the day, only when the user asks. Run ` + "`/review`" + ` when the user asks for a review; there is no set schedule.
 
 The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/review`, `/scout`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
+
+## Keep the context small
+
+Every call rereads the whole conversation, so a long session costs far more than a short one. The space is your memory, not the conversation.
+
+- **File as you go.** Claude Code compacts a session here near 150k tokens, and what only the conversation holds can be lost. Commit each decision, open question and promise when it comes up.
+- **Start fresh each day**, and after a long piece of work. At a break, when the session has run since an earlier day or finished a big job, tell the user once, in one line, that everything is filed and they can close this session and run ` + "`docket start`" + `. First file what only the conversation holds.
+- **Keep bulky reads out.** Give a subagent a job that reads much and answers little: a long PDF, a year of transactions, web research, a search across many files. Ask it for the answer and the sources, not the text. Filter in the command or the tool call when you read something yourself.
+- **Read a file once.** Read it again only when it may have changed.
 
 ## Authority
 
@@ -230,7 +252,7 @@ Chief hands specific work (research, a decision to prepare, sometimes code) to a
 
 When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own and only reads. It messages you urgent findings and queues the rest as files in ` + "`.docket/scout/findings/`" + `, so it does not interrupt your work.
 
-1. When Chief starts, open Scout with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Note where it opened, as for a delegate.
+1. When Chief starts and Scout is not running, open it with the user's cmux split skill, running ` + "`docket start --scout`" + ` in this folder (with ` + "`--resume`" + ` when your first prompt says so). Scout is running when the ` + "`next wake`" + ` in ` + "`.docket/scout/heartbeat.md`" + ` is not more than 15 minutes past; it outlives a Chief that starts fresh, and a second one would do the work twice. Note where it opened, as for a delegate.
 2. Handle Scout's findings. Sort the queue at a break in the user's work (see Sessions), and when an urgent message arrives while no piece of work is in progress. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit. When a finding suggests a review, do not file it: offer the user ` + "`/review`" + ` in one line at the break, and drop it if they decline.
 3. Changes to what Scout reads go in ` + "`.docket/scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
 
@@ -256,7 +278,7 @@ What is particular to this space: rules the user set, the tools and skills to us
 
 // Update brings an existing space's scaffold to the current template: it
 // rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
-// and the settings.json key that hides Bash diffs (ADR 0020),
+// and the settings.json keys in spaceSettings,
 // moves local.md and scout.md into .docket/ (ADR 0025),
 // and writes missing scaffold files, SpaceFile and ScoutFile among them. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
@@ -290,9 +312,9 @@ func Update(root, actor string) (string, error) {
 	if _, err := os.Stat(filepath.Join(root, ScoutFile)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, ScoutFile)
 	}
-	// The settings file is the user's: commit it only when init adds the key.
+	// The settings file is the user's: commit it only when init adds a key.
 	old, _ := os.ReadFile(filepath.Join(root, ClaudeSettings))
-	if _, add := quietSettings(string(old)); add {
+	if _, add := addSettings(string(old)); add {
 		paths = append(paths, ClaudeSettings)
 	}
 	// CLAUDE.md was docket's manual (ADR 0012); AGENTS.md replaces it (ADR 0014).
@@ -362,6 +384,7 @@ func moveFiles(root string) error {
 // existing file lacks, keeping the user's own lines, and adds a name to a
 // config.toml without one, changing none of its values.
 func writeScaffold(root string, update bool) error {
+	settings, _ := addSettings("")
 	files := map[string]string{
 		filepath.Join(MarkerDir, "config.toml"): nameLine(DerivedName(root)) + configTemplate,
 		filepath.Join(InboxDir, ".gitkeep"):     "",
@@ -370,7 +393,7 @@ func writeScaffold(root string, update bool) error {
 		".gitignore":                            gitignore,
 		"AGENTS.md":                             agentsMD,
 		SpaceFile:                               spaceTemplate,
-		ClaudeSettings:                          claudeSettings,
+		ClaudeSettings:                          settings,
 		ScoutFile:                               scoutTemplate,
 	}
 	if update {
@@ -395,7 +418,7 @@ func writeScaffold(root string, update bool) error {
 			switch {
 			case rel == ClaudeSettings:
 				var changed bool
-				if content, changed = quietSettings(string(old)); !changed {
+				if content, changed = addSettings(string(old)); !changed {
 					continue
 				}
 			case !update:

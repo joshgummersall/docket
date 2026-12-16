@@ -344,7 +344,7 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if readFile(t, root, ".claude/skills/mine/SKILL.md") != "the user's own skill\n" {
 		t.Error("the user's own skill changed")
 	}
-	if got := gitOut(t, root, "show", "HEAD:.claude/settings.json"); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}" {
+	if got := gitOut(t, root, "show", "HEAD:.claude/settings.json"); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000,\n  \"model\": \"opus\"\n}" {
 		t.Errorf("settings.json not merged and committed: %q", got)
 	}
 	if readFile(t, root, ".docket/space.md") != "use cmux:agent-split for handoffs\npending rule\n" {

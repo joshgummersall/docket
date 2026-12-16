@@ -143,7 +143,7 @@ _Avoid_: Weekly review, retro
 ## Sessions
 
 **Chief**:
-The one persistent agent session (today, Claude Code) that works in a Space for the user, named `<name>-chief` after the Space's `name` in `.docket/config.toml`, started by `docket start` and reopened by `docket start --resume`. The only session that commits in the Space.
+The one agent session (today, Claude Code) at a time that works in a Space for the user, named `<name>-chief` after the Space's `name` in `.docket/config.toml`, started by `docket start`, fresh each day since the Space holds the state, and reopened by `docket start --resume` after a crash. The only session that commits in the Space.
 _Avoid_: Main thread
 
 **Delegate**:

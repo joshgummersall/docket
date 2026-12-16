@@ -3,7 +3,7 @@ name: agenda
 description: "Show the docket agenda: what needs the user now, then one line per area. Use when Chief starts and when the user asks for the agenda, what needs their attention or what is on their plate. Also suggests what to work on when the user asks to plan the day or what to do next."
 ---
 
-Load the `docket` skill first. The agenda is read-only, with the same format every run: no edits (except the one deletion below), no commits, no proposals to plan the day. If the user asked what to work on, go straight to Plan the day.
+The agenda needs no other skill; it is read-only, with the same format every run: no edits (except the one deletion below), no commits, no proposals to plan the day. If the user asked what to work on, go straight to Plan the day.
 
 ## The agenda
 
@@ -25,6 +25,6 @@ Cite items as `[k3f9] Call Ace Plumbing`. If Inbox, Due and Reports are empty an
 
 Only when the user asks ("plan my day", "what should I do next", "I have an hour and low energy"). Never offer it with the agenda.
 
-Run `docket today` and `docket upcoming`. Suggest three to five actions, one line each with a reason ("unblocks Kitchen repair, 10 minutes"): what is due or has started first, then the Anytime actions that fit the user's time, energy and place, deadlines coming up, and projects with only one next action. Estimate each action's time and energy from its text.
+Use the lists from an agenda you just gave, or run `docket today` and `docket upcoming`. Suggest three to five actions, one line each with a reason ("unblocks Kitchen repair, 10 minutes"): what is due or has started first, then the Anytime actions that fit the user's time, energy and place, deadlines coming up, and projects with only one next action. Estimate each action's time and energy from its text.
 
-The picks are suggestions: change nothing. Only if the user asks to put them on today, set each pick's `start:` to today and run `docket commit "plan today" --actor agent`. They then stay in `docket today` until they are done or deferred.
+The picks are suggestions: change nothing. Only if the user asks to put them on today, load the `docket` skill, set each pick's `start:` to today and run `docket commit "plan today" --actor agent`. They then stay in `docket today` until they are done or deferred.

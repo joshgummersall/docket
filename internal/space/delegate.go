@@ -27,14 +27,14 @@ const oldDelegateRulesHeading = "## Handoff rules"
 func ScoutSession(name string) string { return name + "-scout" }
 
 // ChiefPrompt is the first prompt docket start gives Chief. A
-// resumed Chief resumes Scout too.
+// resumed Chief resumes Scout too, if it stopped.
 func ChiefPrompt(name string, resume bool) string {
 	scout := "docket start --scout"
 	if resume {
 		scout += " --resume"
 	}
 	return "You are " + ChiefSession(name) + ", Chief of this docket space. " +
-		"Read AGENTS.md and " + SpaceFile + ". If " + ScoutFile + " lists sources, open Scout in a split by running `" + scout + "` there (AGENTS.md, Scout). " +
+		"Read AGENTS.md and " + SpaceFile + ". If " + ScoutFile + " lists sources and Scout is not running, open it in a split by running `" + scout + "` there (AGENTS.md, Scout). " +
 		"Then give me the agenda (the agenda skill, .claude/skills/agenda/SKILL.md), and wait."
 }
 

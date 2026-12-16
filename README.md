@@ -35,7 +35,7 @@ docket init ~/docket
 cd ~/docket && docket start
 ```
 
-`init` creates your **space**, the folder that holds everything. `start` opens **Chief**, the Claude session you talk to. Next time, `docket start --resume` returns to the same conversation.
+`init` creates your **space**, the folder that holds everything. `start` opens **Chief**, the Claude session you talk to. Start a fresh one each day: your space holds everything, and long conversations cost more tokens. After a crash, `docket start --resume` returns to the same conversation.
 
 For your first session:
 
@@ -139,7 +139,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket delegate <id>` | Prepares an action for another Claude session |
 | `docket init [dir]` | Creates a space; `--force` updates an existing one |
 
-`docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`.
+`docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`. Claude Code compacts a conversation in the space near 150,000 tokens; `autoCompactWindow` in `.claude/settings.json` changes that.
 
 ## Upgrade
 
