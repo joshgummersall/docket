@@ -1,5 +1,5 @@
-// Package cli wires the eleven docket commands (ADR 0011, revised by ADR
-// 0012).
+// Package cli wires the twelve docket commands (ADR 0011, revised by ADRs
+// 0012 and 0029).
 package cli
 
 import (
@@ -24,13 +24,15 @@ type App struct {
 	// launch claude.
 	claude func(dir string, args []string) error
 
+	version string // this docket's; tests set it
+
 	dir   string // -C
 	actor string
 	force bool
 }
 
 func NewApp(stdout io.Writer) *App {
-	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd, claude: execClaude}
+	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd, claude: execClaude, version: version}
 }
 
 func Run(args []string, stdout io.Writer) error { return NewApp(stdout).run(args) }
@@ -80,7 +82,7 @@ func (a *App) newRootCommand() *cobra.Command {
 		Use:           "docket",
 		Short:         "Docket: a GTD + PARA space of markdown files in git",
 		Long:          longHelp,
-		Version:       version,
+		Version:       a.version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -94,6 +96,7 @@ func (a *App) newRootCommand() *cobra.Command {
 	}
 	root.AddCommand(
 		a.newInitCommand(),
+		a.newUpgradeCommand(),
 		a.newCommitCommand(),
 		a.newListCommand("today", "Deadlines due soon, started actions, decisions to revisit, and Anytime",
 			func(v *space.View) string { return v.TodayList() }),
@@ -138,54 +141,31 @@ func (a *App) load() (*space.Space, string, error) {
 }
 
 func (a *App) newInitCommand() *cobra.Command {
-	c := &cobra.Command{
+	return &cobra.Command{
 		Use:   "init [dir]",
 		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, Resources/, .gitignore, AGENTS.md and skills",
-		Long: `init creates a space and commits it, with the docket skills in
-.claude/skills/. A file that already exists in the folder is kept.
-init and --force add "bashEditDiffEnabled": false to .claude/settings.json,
-so Claude Code does not show a diff for each file a docket command moves;
-the file's other keys stay, and a key the user set is kept.
-
-On an existing space, init changes nothing unless --force: then it rewrites
-AGENTS.md and the docket skills (the folders named after them, and the
-docket-* folders of older versions) to the current templates, adds the template's .gitignore lines the space lacks,
-writes missing scaffold files, keeps .docket/config.toml, .docket/space.md
-(the space's own rules, which AGENTS.md imports) and .docket/scout.md (Scout's
-sources), moves an older space's local.md and scout.md to those two places,
-removes CLAUDE.md, and commits only those files.
-The old versions stay in git history.
-
-With no dir, init uses the space that holds the current folder (or -C),
-else the current folder itself, so docket init --force in a space
-refreshes it.`,
+		Long: `init creates a space in dir (the current folder by default) and commits
+it, with the docket skills in .claude/skills/. A file that already exists in
+the folder is kept; .claude/settings.json gains the keys it lacks, so that
+Claude Code shows no diff for each file a docket command moves and compacts
+long sessions early. On an existing space, init changes nothing: use docket
+upgrade.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cwd, err := a.cwd()
+			dir, err := a.cwd()
 			if err != nil {
 				return err
 			}
-			dir := cwd
 			if len(args) == 1 {
-				if dir = args[0]; !filepath.IsAbs(dir) {
-					dir = filepath.Join(cwd, dir)
+				if filepath.IsAbs(args[0]) {
+					dir = args[0]
+				} else {
+					dir = filepath.Join(dir, args[0])
 				}
-			} else if root, err := space.Find(cwd); err == nil {
-				dir = root
+			} else if root, err := space.Find(dir); err == nil {
+				dir = root // refused below, rather than a space inside a space
 			}
-			if fi, err := os.Stat(filepath.Join(dir, space.MarkerDir)); err == nil && fi.IsDir() && a.force {
-				hash, err := space.Update(dir, a.actor)
-				if err != nil {
-					return err
-				}
-				if hash == "" {
-					fmt.Fprintln(a.stdout, "The scaffold is already current.")
-					return nil
-				}
-				fmt.Fprintf(a.stdout, "Committed %s: Update space scaffold to the current template\n", hash)
-				return nil
-			}
-			root, err := space.Init(dir, a.actor)
+			root, err := space.Init(dir, a.actor, a.version)
 			if err != nil {
 				return err
 			}
@@ -193,8 +173,51 @@ refreshes it.`,
 			return nil
 		},
 	}
-	c.Flags().BoolVar(&a.force, "force", false, "on an existing space, update AGENTS.md, the skills and the scaffold to the current template")
-	return c
+}
+
+func (a *App) newUpgradeCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "upgrade",
+		Short: "Bring the space up to the installed docket, commit, and print what changed",
+		Long: `upgrade updates the space, not docket itself: install the new docket first,
+the way you installed the old one. It rewrites AGENTS.md and the docket
+skills (the folders named after them, and those of older versions), adds the
+.gitignore lines and .claude/settings.json keys the space lacks, writes
+missing scaffold files, moves files from where older versions kept them,
+records the version in .docket/version, and commits only those files. The old
+versions stay in git history.
+
+It keeps the user's files: .docket/config.toml, .docket/space.md,
+.docket/scout.md, their own skills and any setting they made.
+
+Then it prints the changelog for each version the space skipped, with what to
+do next; git show on the commit shows it again. docket today says when an
+upgrade is due.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cwd, err := a.cwd()
+			if err != nil {
+				return err
+			}
+			root, err := space.Find(cwd)
+			if err != nil {
+				return err
+			}
+			hash, notes, err := space.Update(root, a.actor, a.version)
+			if err != nil {
+				return err
+			}
+			if hash == "" {
+				fmt.Fprintln(a.stdout, "The space is already current.")
+				return nil
+			}
+			fmt.Fprintf(a.stdout, "Committed %s: Upgrade space to docket %s\n", hash, strings.TrimPrefix(a.version, "v"))
+			if notes != "" {
+				fmt.Fprintf(a.stdout, "\n%s", notes)
+			}
+			return nil
+		},
+	}
 }
 
 func (a *App) commit(sp *space.Space, reason string) error {
@@ -249,6 +272,11 @@ func (a *App) newListCommand(name, short string, render func(*space.View) string
 			sp, _, err := a.load()
 			if err != nil {
 				return err
+			}
+			if name == "today" {
+				if n := space.VersionNotice(sp.Root, a.version); n != "" {
+					fmt.Fprintf(a.stdout, "**%s**\n\n", n)
+				}
 			}
 			_, err = fmt.Fprint(a.stdout, render(space.NewView(sp, a.now())))
 			return err

@@ -137,7 +137,8 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket commit "<reason>"` | Checks and saves your edits |
 | `docket start` | Opens Chief; `--resume` returns to it, `--scout` opens Scout |
 | `docket delegate <id>` | Prepares an action for another Claude session |
-| `docket init [dir]` | Creates a space; `--force` updates an existing one |
+| `docket init [dir]` | Creates a space |
+| `docket upgrade` | Brings a space up to the installed docket and prints what changed |
 
 `docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`. Claude Code compacts a conversation in the space near 150,000 tokens; `autoCompactWindow` in `.claude/settings.json` changes that.
 
@@ -145,10 +146,10 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 
 ```
 brew update && brew upgrade --cask docket
-docket init ~/docket --force
+docket -C ~/docket upgrade
 ```
 
-The second command updates Claude's instructions in your space: `AGENTS.md` and docket's skills. It keeps `.docket/space.md`, `.docket/scout.md` and your own skills.
+Or run only the first: the next agenda offers the upgrade, and Chief does the rest. The second command updates Claude's instructions in your space: `AGENTS.md` and docket's skills. It keeps `.docket/space.md`, `.docket/scout.md` and your own skills. It prints what changed in each version you skipped, from [CHANGELOG.md](CHANGELOG.md), and what to do next.
 
 Spaces made before v0.9.0 kept `local.md` and `scout.md` at the top level. The same command moves them to `.docket/space.md` and `.docket/scout.md` with your text unchanged. Then restart Chief and Scout, with `docket start --resume` and `docket start --scout --resume`, so they use the new paths.
 
@@ -164,4 +165,4 @@ mise run install            # copies docket to ~/.local/bin and adds a dkt alias
 
 [CONTEXT.md](CONTEXT.md) defines the terms. The design is in [ADR 0011](docs/adr/0011-a-space-is-a-git-folder-of-markdown.md), as revised by the [later ADRs](docs/adr/).
 
-To release, push a `v*` tag. The Release workflow publishes the binaries and updates the cask in [homebrew-docket](https://github.com/joshgummersall/homebrew-docket).
+To release, add a section for the version to [CHANGELOG.md](CHANGELOG.md), then push a `v*` tag. The Release workflow publishes the binaries with that section as the notes, and updates the cask in [homebrew-docket](https://github.com/joshgummersall/homebrew-docket).

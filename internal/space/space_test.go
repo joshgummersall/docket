@@ -22,7 +22,7 @@ func newSpace(t *testing.T) string {
 	} {
 		t.Setenv(k, v)
 	}
-	root, err := Init(filepath.Join(t.TempDir(), "space"), ActorUser)
+	root, err := Init(filepath.Join(t.TempDir(), "space"), ActorUser, "dev")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000\n}\n" {
 		t.Errorf("settings.json: %q", got)
 	}
-	if _, err := Init(root, ActorUser); err == nil {
+	if _, err := Init(root, ActorUser, "dev"); err == nil {
 		t.Error("init over an existing space succeeded")
 	}
 
@@ -120,7 +120,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	write(t, dir, "CLAUDE.md", "my rules\n")
 	write(t, dir, "AGENTS.md", "my agent rules\n")
 	write(t, dir, ClaudeSettings, "{\n  \"model\": \"opus\"\n}\n")
-	if _, err := Init(dir, ActorUser); err != nil {
+	if _, err := Init(dir, ActorUser, "dev"); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, dir, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000,\n  \"model\": \"opus\"\n}\n" {

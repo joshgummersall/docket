@@ -10,10 +10,14 @@ import (
 	"time"
 )
 
+// appVersion is the version run gives docket; see runVersion.
+var appVersion = "dev"
+
 func run(t *testing.T, wd string, args ...string) (string, error) {
 	t.Helper()
 	var out bytes.Buffer
 	a := NewApp(&out)
+	a.version = appVersion
 	a.now = func() time.Time { return time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local) }
 	a.getwd = func() (string, error) { return wd, nil }
 	a.claude = func(string, []string) error { t.Fatal("a test tried to launch claude"); return nil }
@@ -31,13 +35,13 @@ func isolateGit(t *testing.T) {
 	}
 }
 
-func TestExactlyElevenCommands(t *testing.T) {
+func TestExactlyTwelveCommands(t *testing.T) {
 	var names []string
 	for _, c := range NewApp(nil).newRootCommand().Commands() {
 		names = append(names, c.Name())
 	}
 	sort.Strings(names)
-	if got := strings.Join(names, " "); got != "cancel commit defer delegate done init review start today upcoming waiting" {
+	if got := strings.Join(names, " "); got != "cancel commit defer delegate done init review start today upcoming upgrade waiting" {
 		t.Errorf("commands: %s", got)
 	}
 }

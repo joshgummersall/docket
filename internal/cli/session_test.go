@@ -264,7 +264,7 @@ func TestTheNameComesFromConfig(t *testing.T) {
 	}
 }
 
-func TestInitForceUpdatesTheScaffold(t *testing.T) {
+func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	writeFile(t, root, "CLAUDE.md", "old manual\n")
 	writeFile(t, root, ".gitignore", "*.pdf\nmy-secret-dir/\n")
@@ -294,18 +294,18 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	writeFile(t, root, ".docket/space.md", "use cmux:agent-split for handoffs\npending rule\n")
 	writeFile(t, root, ".claude/settings.json", "{\n  \"model\": \"opus\"\n}\n")
 
-	// Without --force, nothing changes.
+	// init changes nothing on a space.
 	head := gitOut(t, root, "rev-parse", "HEAD")
-	if _, err := run(t, root, "init", "."); err == nil || !strings.Contains(err.Error(), "--force") {
-		t.Errorf("init without --force: %v", err)
+	if _, err := run(t, root, "init", "."); err == nil || !strings.Contains(err.Error(), "docket upgrade") {
+		t.Errorf("init on a space: %v", err)
 	}
 	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "CLAUDE.md") != "old manual\n" {
-		t.Error("init without --force changed the space")
+		t.Error("init on a space changed the space")
 	}
 
-	out, err := run(t, root, "init", ".", "--force", "--actor", "claude")
+	out, err := run(t, root, "upgrade", "--actor", "claude")
 	if err != nil || !strings.Contains(out, "Committed") {
-		t.Fatalf("init --force: %v\n%s", err, out)
+		t.Fatalf("upgrade: %v\n%s", err, out)
 	}
 	if !strings.Contains(readFile(t, root, "AGENTS.md"), "docket delegate") {
 		t.Error("AGENTS.md not rewritten")
@@ -323,7 +323,7 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
 		t.Error("inbox/.gitkeep not restored")
 	}
-	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Update space scaffold to the current template|agent" {
+	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Upgrade space to docket dev|agent" {
 		t.Errorf("commit: %q", got)
 	}
 	if !strings.Contains(readFile(t, root, ".claude/skills/clarify/SKILL.md"), "name: clarify") {
@@ -358,18 +358,18 @@ func TestInitForceUpdatesTheScaffold(t *testing.T) {
 	}
 
 	// A second run has nothing to do.
-	if out, err := run(t, root, "init", ".", "--force"); err != nil || !strings.Contains(out, "already current") {
+	if out, err := run(t, root, "upgrade"); err != nil || !strings.Contains(out, "already current") {
 		t.Errorf("second run: %v\n%s", err, out)
 	}
 }
 
-func TestInitForceAddsAMissingName(t *testing.T) {
+func TestUpgradeAddsAMissingName(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	writeFile(t, root, ".docket/config.toml", "# mine\nwaiting_days = 10\n")
 	if _, err := run(t, root, "commit", "old config"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+	if _, err := run(t, root, "upgrade"); err != nil {
 		t.Fatal(err)
 	}
 	if got := readFile(t, root, ".docket/config.toml"); !strings.HasPrefix(got, `name = "docket"`) || !strings.HasSuffix(got, "# mine\nwaiting_days = 10\n") {
@@ -377,7 +377,7 @@ func TestInitForceAddsAMissingName(t *testing.T) {
 	}
 }
 
-func TestInitForceKeepsAndAddsScoutMD(t *testing.T) {
+func TestUpgradeKeepsAndAddsScoutMD(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	if got := gitOut(t, root, "check-ignore", ".docket/scout/heartbeat.md"); got != ".docket/scout/heartbeat.md" {
 		t.Errorf("git does not ignore Scout's state: %q", got)
@@ -386,35 +386,35 @@ func TestInitForceKeepsAndAddsScoutMD(t *testing.T) {
 	if _, err := run(t, root, "commit", "my sources"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+	if _, err := run(t, root, "upgrade"); err != nil {
 		t.Fatal(err)
 	}
 	if got := readFile(t, root, ".docket/scout.md"); got != "# Scout\n\n### Gmail\nmine\n" {
-		t.Errorf("init --force changed scout.md: %q", got)
+		t.Errorf("upgrade changed scout.md: %q", got)
 	}
 	os.Remove(filepath.Join(root, ".docket/scout.md"))
 	if _, err := run(t, root, "commit", "drop sources"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+	if _, err := run(t, root, "upgrade"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(gitOut(t, root, "show", "HEAD:.docket/scout.md"), "interval: 30m") {
-		t.Error("init --force did not write and commit scout.md")
+		t.Error("upgrade did not write and commit scout.md")
 	}
 }
 
-func TestInitForceAddsAMissingSpaceMD(t *testing.T) {
+func TestUpgradeAddsAMissingSpaceMD(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	os.Remove(filepath.Join(root, ".docket/space.md"))
 	if _, err := run(t, root, "commit", "drop space rules"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, root, "init", ".", "--force"); err != nil {
+	if _, err := run(t, root, "upgrade"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(gitOut(t, root, "show", "HEAD:.docket/space.md"), "# Space rules") {
-		t.Error("init --force did not write and commit space.md")
+		t.Error("upgrade did not write and commit space.md")
 	}
 }
 
@@ -425,11 +425,11 @@ func TestInitWithNoDirUsesTheEnclosingSpace(t *testing.T) {
 	if _, err := run(t, root, "commit", "drop gitkeep"); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := run(t, filepath.Join(root, "Home"), "init", "--force"); err != nil || !strings.Contains(out, "Committed") {
-		t.Fatalf("init --force from a subfolder: %v\n%s", err, out)
+	if out, err := run(t, filepath.Join(root, "Home"), "upgrade"); err != nil || !strings.Contains(out, "Committed") {
+		t.Fatalf("upgrade from a subfolder: %v\n%s", err, out)
 	}
 	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
-		t.Error("init --force did not refresh the enclosing space")
+		t.Error("upgrade did not refresh the enclosing space")
 	}
 	if _, err := os.Stat(filepath.Join(root, "Home", ".docket")); !os.IsNotExist(err) {
 		t.Error("init made a space inside the space")
@@ -474,13 +474,13 @@ func oldLayout(t *testing.T, root string) {
 	}
 }
 
-func TestInitForceMovesTheOldFiles(t *testing.T) {
+func TestUpgradeMovesTheOldFiles(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	oldLayout(t, root)
 	writeFile(t, root, "local.md", "my rule\npending\n")
 	writeFile(t, root, "Staged.md", "a note\n")
 	gitOut(t, root, "add", "Staged.md", "local.md")
-	if _, err := run(t, root, "init", "--force"); err != nil {
+	if _, err := run(t, root, "upgrade"); err != nil {
 		t.Fatal(err)
 	}
 	if got := readFile(t, root, ".docket/space.md"); got != "my rule\npending\n" {
@@ -497,20 +497,94 @@ func TestInitForceMovesTheOldFiles(t *testing.T) {
 	if st := gitOut(t, root, "status", "--porcelain"); st != "M .docket/space.md\n?? Staged.md" {
 		t.Errorf("pending changes swept into the commit: %q", st)
 	}
-	if out, err := run(t, root, "init", "--force"); err != nil || !strings.Contains(out, "already current") {
+	if out, err := run(t, root, "upgrade"); err != nil || !strings.Contains(out, "already current") {
 		t.Errorf("second run: %v\n%s", err, out)
 	}
 }
 
-func TestInitForceRefusesAFileInBothPlaces(t *testing.T) {
+func TestUpgradeRefusesAFileInBothPlaces(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	oldLayout(t, root)
 	writeFile(t, root, ".docket/scout.md", "### Slack\n")
 	head := gitOut(t, root, "rev-parse", "HEAD")
-	if _, err := run(t, root, "init", "--force"); err == nil || !strings.Contains(err.Error(), "both scout.md and .docket/scout.md") {
+	if _, err := run(t, root, "upgrade"); err == nil || !strings.Contains(err.Error(), "both scout.md and .docket/scout.md") {
 		t.Errorf("want a refusal, got %v", err)
 	}
 	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "local.md") != "my rule\n" || readFile(t, root, "scout.md") != "### Gmail\n" {
 		t.Error("the refusal changed the space")
+	}
+}
+
+// runVersion runs docket as if it were built as version.
+func runVersion(t *testing.T, wd, version string, args ...string) (string, error) {
+	t.Helper()
+	old := appVersion
+	appVersion = version
+	defer func() { appVersion = old }()
+	return run(t, wd, args...)
+}
+
+func TestUpgradeStampsTheSpaceAndPrintsTheChanges(t *testing.T) {
+	root := newTestSpace(t, "sp") // a dev build: no stamp, as before 0.13.0
+	today := func(version string) string {
+		t.Helper()
+		out, err := runVersion(t, root, version, "today")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if out := today("dev"); !strings.HasPrefix(out, "# Today") {
+		t.Errorf("a dev build gave a notice:\n%s", out)
+	}
+	if out := today("0.13.0"); !strings.HasPrefix(out, "**docket 0.13.0 is installed, and this space is from before 0.13.0") {
+		t.Errorf("no notice without a stamp:\n%s", out)
+	}
+
+	out, err := runVersion(t, root, "0.13.0", "upgrade", "--actor", "agent")
+	if err != nil || !strings.Contains(out, "Upgrade space to docket 0.13.0") || !strings.Contains(out, "\n## 0.13.0\n") || !strings.Contains(out, "\n## 0.11.0\n") {
+		t.Fatalf("upgrade: %v\n%s", err, out)
+	}
+	if got := gitOut(t, root, "show", "HEAD:.docket/version"); got != "0.13.0" {
+		t.Errorf("stamp: %q", got)
+	}
+	if got := gitOut(t, root, "log", "-1", "--format=%B"); !strings.Contains(got, "\n## 0.13.0\n") {
+		t.Errorf("the commit lacks the changes:\n%s", got)
+	}
+	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Upgrade space to docket 0.13.0|agent" {
+		t.Errorf("commit: %q", got)
+	}
+	if out := today("0.13.0"); !strings.HasPrefix(out, "# Today") {
+		t.Errorf("a notice after the upgrade:\n%s", out)
+	}
+	if out, err := runVersion(t, root, "0.13.0", "upgrade"); err != nil || !strings.Contains(out, "already current") || strings.Contains(out, "## ") {
+		t.Errorf("a second upgrade: %v\n%s", err, out)
+	}
+
+	// A newer docket: a notice, then an upgrade.
+	if out := today("0.14.0"); !strings.Contains(out, "this space is at 0.13.0: run `docket upgrade`") {
+		t.Errorf("no notice for a newer docket:\n%s", out)
+	}
+	// An older one: refused, with nothing changed.
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	if out := today("0.12.9"); !strings.Contains(out, "upgrade docket on this machine") {
+		t.Errorf("no notice for an older docket:\n%s", out)
+	}
+	if _, err := runVersion(t, root, "0.12.9", "upgrade"); err == nil || !strings.Contains(err.Error(), "upgrade docket first") {
+		t.Errorf("an older docket upgraded the space: %v", err)
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head || gitOut(t, root, "status", "--porcelain") != "" {
+		t.Error("a refused upgrade changed the space")
+	}
+}
+
+func TestInitStampsANewSpace(t *testing.T) {
+	isolateGit(t)
+	tmp := t.TempDir()
+	if _, err := runVersion(t, tmp, "v0.13.0", "init", "sp"); err != nil {
+		t.Fatal(err)
+	}
+	if got := gitOut(t, filepath.Join(tmp, "sp"), "show", "HEAD:.docket/version"); got != "0.13.0" {
+		t.Errorf("stamp: %q", got)
 	}
 }

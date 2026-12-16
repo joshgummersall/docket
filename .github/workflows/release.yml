@@ -31,6 +31,16 @@ jobs:
             exit 1
           fi
 
+      # The release notes are the version's section of CHANGELOG.md, which
+      # docket upgrade prints too (ADR 0029). No section, no release.
+      - name: release notes
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0 == v {f=1; next} /^## / {f=0} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "CHANGELOG.md has no section for ${GITHUB_REF_NAME#v}"
+            exit 1
+          fi
+
       # The deploy key comes in through the environment, so the secret is
       # never part of the script text.
       #
@@ -60,7 +70,7 @@ jobs:
           # cask's hooks.post.install_steps key and .StagedPath field were
           # added there.
           version: v2.20.2
-          args: release --clean
+          args: release --clean --release-notes ${{ runner.temp }}/notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_DEPLOY_KEY_PATH: /home/runner/.ssh/homebrew-tap

@@ -8,8 +8,12 @@ A personal commitment tracker that combines GTD's workflow with PARA's structure
 A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
 
 **Docket skill**:
-An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/clarify`, `/review`), each a folder named after it. `docket init --force` refreshes them.
+An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/clarify`, `/review`), each a folder named after it. `docket upgrade` refreshes them.
 _Avoid_: Plugin
+
+**Upgrade**:
+Bringing a Space up to the installed docket with `docket upgrade`, which prints the changelog for the versions the Space skipped. `.docket/version` holds the version that last did it. Installing a new docket is a separate step.
+_Avoid_: Update, refresh
 
 **Tracked file**:
 A markdown file whose frontmatter has `kind:`. Every other file is plain content docket ignores, except for link checks.
@@ -76,7 +80,7 @@ A plain file `people/<name>.md`: who someone is to the user, how to reach them, 
 _Avoid_: Contact
 
 **Space rules**:
-`.docket/space.md`: rules, tools and skills particular to that Space, which Chief adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket init --force` rewrites the manual and never changes it.
+`.docket/space.md`: rules, tools and skills particular to that Space, which Chief adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket upgrade` rewrites the manual and never changes it.
 _Avoid_: Local rules, project-local memory
 
 **Scout**:

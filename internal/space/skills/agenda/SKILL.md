@@ -19,6 +19,8 @@ List a delegated item only under Reports or Delegates, never under Due, even whe
 
 End with one line when a review is due: "Last review 16 days ago; `/review` when you have time." It is due when the days in `review:` at the top of `.docket/scout.md` (14 when it is missing; never when it is `off`) have passed since the date in `.docket/last-review`, or, with no such file, since the space's first commit ("No review yet"). If Scout queued a review suggestion, show only this line for it, not a second one under Inbox, and delete that file once you have shown it.
 
+When `docket today` starts with a line about the docket version, open the agenda with it in one line, such as "docket 0.13.0 is installed; say the word and I'll upgrade this space." (`AGENTS.md` says how.)
+
 Cite items as `[k3f9] Call Ace Plumbing`. If Inbox, Due and Reports are empty and no delegate's deadline is near or past, open with "Nothing needs you right now." Do not describe what you read or ran. Keep it under about 25 lines, ask no question, and wait for the user.
 
 ## Plan the day

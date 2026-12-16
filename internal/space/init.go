@@ -24,7 +24,7 @@ var skills embed.FS
 const SkillsDir = ".claude/skills"
 
 // retiredSkills are skill folders docket once wrote and no longer ships, as
-// path.Match patterns; init --force removes them. When a skill is dropped
+// path.Match patterns; docket upgrade removes them. When a skill is dropped
 // from skills/, add its name here. docket-* are the names before ADR 0022,
 // today and weekly-review those before ADR 0026.
 var retiredSkills = []string{"docket-*", "today", "weekly-review"}
@@ -96,8 +96,8 @@ func addSettings(old string) (string, bool) {
 	return old[:i] + lines + "," + old[i:], true
 }
 
-// ScoutFile holds Scout's sources (ADR 0021, ADR 0025). init writes it once; init
-// --force adds it when missing and never changes it.
+// ScoutFile holds Scout's sources (ADR 0021, ADR 0025). init writes it once; upgrade
+// adds it when missing and never changes it.
 const ScoutFile = MarkerDir + "/scout.md"
 
 // ScoutDir holds Scout's progress markers and heartbeat. git ignores it.
@@ -105,7 +105,7 @@ const ScoutDir = MarkerDir + "/scout"
 
 const scoutTemplate = `# Scout
 
-Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messages Chief what needs the user. It only reads. ` + "`docket init --force`" + ` never changes this file.
+Scout (` + "`docket start --scout`" + `) reads these sources on a loop and messages Chief what needs the user. It only reads. ` + "`docket upgrade`" + ` never changes this file.
 
 interval: 30m
 lookback: 2d
@@ -177,7 +177,7 @@ const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 
 `
 
 // agentsMD is the space's operating manual for any coding agent (ADR 0014).
-// init writes it and init --force rewrites it; the space's own rules go in SpaceFile.
+// init writes it and docket upgrade rewrites it; the space's own rules go in SpaceFile.
 const agentsMD = `# This docket space
 
 You are the user's chief of staff. This folder is your working setup: it holds their commitments (areas, projects, actions, decisions) and whatever context helps you act for them. It is laid out for you to work in, not for browsing. The ` + "`docket`" + ` skill has the fields and the details; load it before you change anything here. Run ` + "`docket --help`" + ` only for a field or command it does not cover.
@@ -188,7 +188,9 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. The same skill plans the day, only when the user asks. Run ` + "`/review`" + ` when the user asks for a review; there is no set schedule.
 
-The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/review`, `/scout`" + `. ` + "`docket init . --force`" + ` refreshes them and this file.
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/review`, `/scout`" + `. ` + "`docket upgrade`" + ` refreshes them and this file.
+
+When ` + "`docket today`" + ` says that a newer docket is installed, offer the user the upgrade in one line. When they agree, settle any uncommitted changes, run ` + "`docket upgrade --actor agent`" + `, tell them in a few lines what changes for them, and do the steps it prints under "After upgrading".
 
 ## Keep the context small
 
@@ -258,22 +260,22 @@ When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate 
 
 ## Space rules
 
-` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a delegate), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket init --force`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`review`" + `, ` + "`scout`" + `); ` + "`init --force`" + ` leaves them alone too.
+` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as which cmux skill opens a delegate), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket upgrade`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`review`" + `, ` + "`scout`" + `); ` + "`docket upgrade`" + ` leaves them alone too.
 
 @.docket/space.md
 `
 
 // SpaceFile holds the space's own rules (ADR 0014, ADR 0025); AGENTS.md imports it.
-// init writes it once; init --force never changes it.
+// init writes it once; docket upgrade never changes it.
 const SpaceFile = MarkerDir + "/space.md"
 
 // movedFiles maps where docket kept the user's files before ADR 0025 to
-// where they are now; init --force moves them.
+// where they are now; docket upgrade moves them.
 var movedFiles = [][2]string{{"local.md", SpaceFile}, {"scout.md", ScoutFile}}
 
 const spaceTemplate = `# Space rules
 
-What is particular to this space: rules the user set, the tools and skills to use here, and corrections that should stick. ` + "`AGENTS.md`" + ` imports this file; ` + "`docket init --force`" + ` never changes it.
+What is particular to this space: rules the user set, the tools and skills to use here, and corrections that should stick. ` + "`AGENTS.md`" + ` imports this file; ` + "`docket upgrade`" + ` never changes it.
 `
 
 // Update brings an existing space's scaffold to the current template: it
@@ -284,12 +286,23 @@ What is particular to this space: rules the user set, the tools and skills to us
 // config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old versions stay in git. It returns the
 // commit hash, or "" when the scaffold was already current.
-func Update(root, actor string) (string, error) {
+//
+// version is this docket's. Update records it in VersionFile, refuses when a
+// newer docket wrote the space, and returns the changelog sections the space
+// had not seen, which it also keeps in the commit message (ADR 0029).
+func Update(root, actor, version string) (hash, notes string, err error) {
 	if actor != ActorUser && actor != ActorAgent {
-		return "", fmt.Errorf("actor %q: want user or agent", actor)
+		return "", "", fmt.Errorf("actor %q: want user or agent", actor)
+	}
+	old, stamped, err := stamp(root)
+	if err != nil {
+		return "", "", err
+	}
+	if cur, ok := parseRelease(version); ok && stamped && cur.less(old) {
+		return "", "", fmt.Errorf("nothing changed: docket %s wrote this space, and this is %s; upgrade docket first", old, cur)
 	}
 	if err := moveFiles(root); err != nil {
-		return "", err
+		return "", "", err
 	}
 	paths := []string{"AGENTS.md", ".gitignore", MarkerDir + "/config.toml", InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep"}
 	// The skills it ships, and the docket skill folders there now, which a
@@ -313,33 +326,45 @@ func Update(root, actor string) (string, error) {
 		paths = append(paths, ScoutFile)
 	}
 	// The settings file is the user's: commit it only when init adds a key.
-	old, _ := os.ReadFile(filepath.Join(root, ClaudeSettings))
-	if _, add := addSettings(string(old)); add {
+	settings, _ := os.ReadFile(filepath.Join(root, ClaudeSettings))
+	if _, add := addSettings(string(settings)); add {
 		paths = append(paths, ClaudeSettings)
 	}
 	// CLAUDE.md was docket's manual (ADR 0012); AGENTS.md replaces it (ADR 0014).
 	// Remove it only when git tracks it, so the old one stays in history.
 	if tracked, _ := Git(root, "", "ls-files", "--", "CLAUDE.md"); tracked != "" {
 		if err := os.Remove(filepath.Join(root, "CLAUDE.md")); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return "", err
+			return "", "", err
 		}
 		paths = append(paths, "CLAUDE.md")
 	}
 	if err := writeScaffold(root, true); err != nil {
-		return "", err
+		return "", "", err
+	}
+	if err := writeStamp(root, version); err != nil {
+		return "", "", err
+	}
+	if _, err := os.Stat(filepath.Join(root, VersionFile)); err == nil {
+		paths = append(paths, VersionFile)
 	}
 	if _, err := Git(root, "", append([]string{"add", "--"}, paths...)...); err != nil {
-		return "", err
+		return "", "", err
 	}
 	staged, err := Git(root, "", "diff", "--cached", "--name-only")
 	if err != nil || staged == "" {
-		return "", err
+		return "", "", err
 	}
-	msg := "Update space scaffold to the current template\n\nActor: " + actor + "\n"
-	if _, err := Git(root, msg, "commit", "-q", "-F", "-"); err != nil {
-		return "", err
+	notes = upgradeNotes(old, stamped, version)
+	msg := "Upgrade space to docket " + strings.TrimPrefix(version, "v") + "\n\n"
+	if notes != "" {
+		msg += notes + "\n"
 	}
-	return Git(root, "", "rev-parse", "--short", "HEAD")
+	msg += "Actor: " + actor + "\n"
+	if _, err := Git(root, msg, "commit", "-q", "--cleanup=verbatim", "-F", "-"); err != nil {
+		return "", "", err
+	}
+	hash, err = Git(root, "", "rev-parse", "--short", "HEAD")
+	return hash, notes, err
 }
 
 // moveFiles unstages everything, then moves each of movedFiles to its new
@@ -486,18 +511,18 @@ func mergeLines(old, tmpl string) string {
 	if old != "" && !strings.HasSuffix(old, "\n") {
 		old += "\n"
 	}
-	return old + "# Added by docket init --force.\n" + strings.Join(add, "\n") + "\n"
+	return old + "# Added by docket upgrade.\n" + strings.Join(add, "\n") + "\n"
 }
 
 // Init creates a space in dir: a git repo with .docket/, inbox/, _archive/, Resources/,
 // .gitignore, AGENTS.md, SpaceFile, ScoutFile and the docket skills, then commits them. Files that exist are kept.
-func Init(dir string, actor string) (string, error) {
+func Init(dir, actor, version string) (string, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
 		return "", err
 	}
 	if _, err := os.Stat(filepath.Join(root, MarkerDir)); err == nil {
-		return "", fmt.Errorf("%s is already a docket space; docket init --force updates its AGENTS.md, skills and scaffold to the current template", root)
+		return "", fmt.Errorf("%s is already a docket space; docket upgrade brings it up to this version of docket", root)
 	}
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return "", err
@@ -508,6 +533,9 @@ func Init(dir string, actor string) (string, error) {
 		}
 	}
 	if err := writeScaffold(root, false); err != nil {
+		return "", err
+	}
+	if err := writeStamp(root, version); err != nil {
 		return "", err
 	}
 	if _, err := Git(root, "", "add", "-A"); err != nil {
