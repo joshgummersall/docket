@@ -189,14 +189,36 @@ func TestStartScoutRunsScout(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	for flag, args := range map[string][]string{"--name": {"--scout"}, "--resume": {"--scout", "--resume"}} {
 		dir, got := startWith(t, root, args...)
-		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-scout" {
-			t.Errorf("start %v: claude in %s with %q", args, dir, got)
+		if dir != root || len(got) != 5 || strings.Join(got[:4], " ") != flag+" docket-scout --model sonnet" {
+			t.Fatalf("start %v: claude in %s with %q", args, dir, got)
 		}
 		for _, s := range []string{"docket-scout", "docket-chief", ".docket/scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
-			if !strings.Contains(got[2], s) {
-				t.Errorf("scout prompt lacks %q: %s", s, got[2])
+			if !strings.Contains(got[4], s) {
+				t.Errorf("scout prompt lacks %q: %s", s, got[4])
 			}
 		}
+	}
+}
+
+func TestScoutModelComesFromConfig(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	for cfg, want := range map[string]string{
+		"":                       "--name docket-scout --model sonnet", // a config from before the setting
+		"scout_model = \"opus\"": "--name docket-scout --model opus",
+		"scout_model = \"\"":     "--name docket-scout",
+	} {
+		writeFile(t, root, ".docket/config.toml", "name = \"docket\"\n"+cfg+"\n")
+		if _, got := startWith(t, root, "--scout"); strings.Join(got[:len(got)-1], " ") != want {
+			t.Errorf("%q: claude %q, want %s", cfg, got, want)
+		}
+		// Chief keeps the user's model.
+		if _, got := startWith(t, root); len(got) != 3 {
+			t.Errorf("%q: Chief: claude %q", cfg, got)
+		}
+	}
+	writeFile(t, root, ".docket/config.toml", "scout_model = \"--oops\"\n")
+	if _, err := run(t, root, "start", "--scout"); err == nil || !strings.Contains(err.Error(), "scout_model") {
+		t.Errorf("a flag as the model: %v", err)
 	}
 }
 

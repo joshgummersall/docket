@@ -39,7 +39,8 @@ prompt. docket does not check whether the thread exists.
 start --scout starts Scout instead, a session named <name>-scout that
 loops over the sources in .docket/scout.md, reads only, and messages the main
 thread what needs the user (the scout skill). Chief opens
-it at start when .docket/scout.md lists sources; --scout --resume returns to it.`,
+it at start when .docket/scout.md lists sources; --scout --resume returns to it.
+Scout runs on scout_model in .docket/config.toml: sonnet unless you change it.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := a.cwd()
@@ -59,7 +60,11 @@ it at start when .docket/scout.md lists sources; --scout --resume returns to it.
 				flag = "--resume"
 			}
 			if scout {
-				return a.claude(root, []string{flag, space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name)})
+				claudeArgs := []string{flag, space.ScoutSession(cfg.Name)}
+				if cfg.ScoutModel != "" {
+					claudeArgs = append(claudeArgs, "--model", cfg.ScoutModel)
+				}
+				return a.claude(root, append(claudeArgs, space.ScoutPrompt(cfg.Name)))
 			}
 			return a.claude(root, []string{flag, space.ChiefSession(cfg.Name), space.ChiefPrompt(cfg.Name, resume)})
 		},

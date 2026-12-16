@@ -23,6 +23,12 @@ Josh's feedback from a day at work: Scout woke every 3 minutes for a 5-minute so
 
 - **A `docket scout check` that polls without a model.** Not now: we found no documented way for a script to call claude.ai connectors, so Slack, Gmail and Jira would each need a token of their own. ADR 0021's reasons against the command also stand. Local sources such as git could use it; look again if they still cost much.
 - **Push instead of polling.** Rejected: it needs the same tokens and is a larger build.
-- **A smaller model for Scout.** Later, on its own, so that a change in the quality of findings has one clear cause.
+- **A smaller model for Scout.** First put off, so that a change in the quality of findings had one clear cause; then adopted (see the revision).
 - **Reread `scout.md` only when it changes.** Rejected: it is small, and it is read in the same command as the markers.
 - **A horizon setting in `config.toml`.** Rejected: `--all` covers the exception.
+
+## Revision: Scout's model is a setting (2026-12-15)
+
+Josh asked that Scout's model be configurable, with Sonnet as the default. `docket start --scout` passes `--model` with `scout_model` from `.docket/config.toml`, `sonnet` when the key is missing and nothing when it is `""`, so Scout then uses the user's default model. It passes it on `--resume` too, so a changed setting applies at the next start. Chief's model stays the user's own.
+
+A `--model` flag on `start` was not added: Chief opens Scout with a bare `docket start --scout`, so a flag would have to be remembered at each launch. If Scout misses findings it used to catch, try a larger model before changing the criteria.

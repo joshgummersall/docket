@@ -19,11 +19,14 @@ type Config struct {
 	StaleProjectDays   int    `toml:"stale_project_days"`
 	WaitingDays        int    `toml:"waiting_days"`
 	ChronicDeferCount  int    `toml:"chronic_defer_count"`
+	// ScoutModel is the model docket start --scout passes to claude
+	// (ADR 0027). Empty, Scout uses the user's default model.
+	ScoutModel string `toml:"scout_model"`
 }
 
 // DefaultConfig is the settings a space starts with.
 func DefaultConfig() Config {
-	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3}
+	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3, ScoutModel: "sonnet"}
 }
 
 // configTemplate is the config.toml docket init writes, after nameLine.
@@ -32,6 +35,7 @@ deadline_window_days = 3   # deadlines this close show in docket today
 stale_project_days   = 30  # docket review: projects untouched this long
 waiting_days         = 7   # docket review: waiting-fors this old
 chronic_defer_count  = 3   # docket review: actions deferred this often
+scout_model          = "sonnet"  # docket start --scout: a claude --model value; "" for your default model
 `
 
 // nameLine is config.toml's name setting.
@@ -67,6 +71,9 @@ func loadConfig(root string) (Config, error) {
 		c.Name = DerivedName(root)
 	} else if !validName.MatchString(c.Name) {
 		return c, fmt.Errorf("read %s: name %q: use letters, digits, '.', '_' and '-', starting with a letter or digit", p, c.Name)
+	}
+	if strings.HasPrefix(c.ScoutModel, "-") {
+		return c, fmt.Errorf("read %s: scout_model %q: want a model name", p, c.ScoutModel)
 	}
 	for _, n := range []int{c.DeadlineWindowDays, c.StaleProjectDays, c.WaitingDays, c.ChronicDeferCount} {
 		if n < 0 {
