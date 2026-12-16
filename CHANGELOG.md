@@ -2,6 +2,29 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.14.0
+
+Scout costs less, and Chief and `/clarify` load less.
+
+### What changed
+
+- Scout wakes only when a source is due, with a one-time job in place of `/loop`, which woke it at least every hour.
+- Scout reads `.docket/scout.md` again only when it changed.
+- `docket start --scout` gives Scout only the built-in Claude Code tools it needs, and compacts its context at 100,000 tokens. Connectors such as Slack and Gmail are not affected. Two settings in `.docket/config.toml` change this: `scout_tools` (`""` for all tools) and `scout_autocompact` (`0` for the user's own setting).
+- Chief no longer reads `.docket/scout.md` at startup, and finds out whether Scout is running from the list of sessions.
+- `/clarify` gathers everything with the agenda's script, and the skills load the `docket` skill in the same step as their first command.
+
+### Watch for
+
+- Scout's next wake can now be hours away when every source has a long interval. If the computer slept through a wake and the agenda says "Scout down", tell Scout to run a pass.
+- If a source needs a built-in tool that Scout now lacks, such as `WebSearch`, set `scout_tools` to a list that has it.
+- `docket start --scout` needs a Claude Code that has the `--tools` and `--autocompact` options. If it reports an unknown option, update Claude Code.
+
+### After upgrading
+
+- Restart Scout: close its session, then run `docket start --scout`. An open Scout keeps its old loop and tools.
+- Read the new `AGENTS.md`: this session still holds the old one. A fresh `docket start` does the same.
+
 ## 0.13.2
 
 The agenda comes up faster.

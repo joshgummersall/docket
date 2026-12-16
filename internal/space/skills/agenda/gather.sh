@@ -1,12 +1,15 @@
 #!/bin/sh
-# Prints everything the agenda needs in one go. It only reads the space.
+# Prints everything the agenda needs in one go; clarify uses it too. It only reads the space.
 # docket upgrade rewrites this file.
 cd "$(dirname "$0")/../../.." || exit 1
 
 # show prints each file's path and, for a text file, its first lines.
 show='for f; do
   echo "== $f"
-  case $f in *.md|*.txt) head -n 20 "$f"; echo ;; esac
+  case $f in *.md|*.txt)
+    head -n 20 "$f"; echo
+    n=$(wc -l < "$f"); [ "$n" -le 20 ] || echo "($((n - 20)) more lines)" ;;
+  esac
 done'
 
 # state prints a file's state: from its frontmatter, nothing when active.

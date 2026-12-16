@@ -22,11 +22,25 @@ type Config struct {
 	// ScoutModel is the model docket start --scout passes to claude
 	// (ADR 0027). Empty, Scout uses the user's default model.
 	ScoutModel string `toml:"scout_model"`
+	// ScoutTools lists the built-in Claude Code tools Scout gets, separated
+	// by commas (ADR 0032). Empty, it gets them all. Connectors always stay.
+	ScoutTools string `toml:"scout_tools"`
+	// ScoutAutocompact is the context size, in tokens, at which Claude Code
+	// compacts Scout (ADR 0032). 0 leaves it to the user's own setting.
+	ScoutAutocompact int `toml:"scout_autocompact"`
 }
+
+// defaultScoutTools is what a pass needs: run commands, read and write its
+// own files, load skills and connectors, message Chief and schedule a wake.
+const defaultScoutTools = "Bash,Read,Write,Edit,Skill,ToolSearch,SendMessage,ListAgents,CronCreate,CronDelete,CronList,WebFetch"
+
+// minAutocompact is the smallest window claude --autocompact accepts.
+const minAutocompact = 100000
 
 // DefaultConfig is the settings a space starts with.
 func DefaultConfig() Config {
-	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3, ScoutModel: "sonnet"}
+	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3,
+		ScoutModel: "sonnet", ScoutTools: defaultScoutTools, ScoutAutocompact: minAutocompact}
 }
 
 // configTemplate is the config.toml docket init writes, after nameLine.
@@ -36,6 +50,8 @@ stale_project_days   = 30  # docket review: projects untouched this long
 waiting_days         = 7   # docket review: waiting-fors this old
 chronic_defer_count  = 3   # docket review: actions deferred this often
 scout_model          = "sonnet"  # docket start --scout: a claude --model value; "" for your default model
+scout_autocompact    = 100000    # docket start --scout: compact its context at this many tokens (100000 or more); 0 for your default
+# scout_tools = ""  # docket start --scout: built-in Claude Code tools, separated by commas; "" for all; without this line, the few Scout needs
 `
 
 // nameLine is config.toml's name setting.
@@ -74,6 +90,12 @@ func loadConfig(root string) (Config, error) {
 	}
 	if strings.HasPrefix(c.ScoutModel, "-") {
 		return c, fmt.Errorf("read %s: scout_model %q: want a model name", p, c.ScoutModel)
+	}
+	if strings.HasPrefix(c.ScoutTools, "-") {
+		return c, fmt.Errorf("read %s: scout_tools %q: want tool names separated by commas", p, c.ScoutTools)
+	}
+	if c.ScoutAutocompact != 0 && c.ScoutAutocompact < minAutocompact {
+		return c, fmt.Errorf("read %s: scout_autocompact %d: want 0, or %d or more", p, c.ScoutAutocompact, minAutocompact)
 	}
 	for _, n := range []int{c.DeadlineWindowDays, c.StaleProjectDays, c.WaitingDays, c.ChronicDeferCount} {
 		if n < 0 {

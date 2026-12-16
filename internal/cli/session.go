@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -40,7 +41,8 @@ start --scout starts Scout instead, a session named <name>-scout that
 loops over the sources in .docket/scout.md, reads only, and messages the main
 thread what needs the user (the scout skill). Chief opens
 it at start when .docket/scout.md lists sources; --scout --resume returns to it.
-Scout runs on scout_model in .docket/config.toml: sonnet unless you change it.`,
+Scout runs on scout_model in .docket/config.toml: sonnet unless you change it.
+scout_tools and scout_autocompact there keep its context small.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cwd, err := a.cwd()
@@ -60,11 +62,19 @@ Scout runs on scout_model in .docket/config.toml: sonnet unless you change it.`,
 				flag = "--resume"
 			}
 			if scout {
-				claudeArgs := []string{flag, space.ScoutSession(cfg.Name)}
+				var claudeArgs []string
+				if cfg.ScoutTools != "" {
+					claudeArgs = append(claudeArgs, "--tools", cfg.ScoutTools)
+				}
+				if cfg.ScoutAutocompact != 0 {
+					claudeArgs = append(claudeArgs, "--autocompact", strconv.Itoa(cfg.ScoutAutocompact))
+				}
 				if cfg.ScoutModel != "" {
 					claudeArgs = append(claudeArgs, "--model", cfg.ScoutModel)
 				}
-				return a.claude(root, append(claudeArgs, space.ScoutPrompt(cfg.Name)))
+				// The name goes last: --tools takes every word up to the next
+				// flag, so it must not come right before the prompt.
+				return a.claude(root, append(claudeArgs, flag, space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name)))
 			}
 			return a.claude(root, []string{flag, space.ChiefSession(cfg.Name), space.ChiefPrompt(cfg.Name, resume)})
 		},

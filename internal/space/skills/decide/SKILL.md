@@ -4,7 +4,7 @@ description: "Record a decision from this conversation in the docket space. Use 
 argument-hint: [the decision]
 ---
 
-Load the `docket` skill first.
+If the `docket` skill is not loaded, load it in the same step as the first search.
 
 1. **Find what it touches.** Search the space's files (two or three phrasings of the subject) for the project or area it belongs in and any earlier decision on the same question. Read the `people/` file of each person who takes part; their `Decides:` line may say who must approve.
 2. **Draft it** from the conversation, in the user's words where possible. The file name is the choice itself ("Use Ace Plumbing, not Smith.md"):

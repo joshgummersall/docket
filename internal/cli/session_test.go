@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/joshgummersall/docket/internal/space"
 )
 
 func newTestSpace(t *testing.T, name string) string {
@@ -173,7 +175,7 @@ func TestStartRunsTheMainThread(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-chief" {
 			t.Errorf("start %v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-chief", "AGENTS.md", ".docket/space.md", "agenda skill", ".docket/scout.md"} {
+		for _, s := range []string{"docket-chief", "AGENTS.md", ".docket/space.md", "agenda skill", "Scout has no sources"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
@@ -189,23 +191,24 @@ func TestStartScoutRunsScout(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	for flag, args := range map[string][]string{"--name": {"--scout"}, "--resume": {"--scout", "--resume"}} {
 		dir, got := startWith(t, root, args...)
-		if dir != root || len(got) != 5 || strings.Join(got[:4], " ") != flag+" docket-scout --model sonnet" {
+		if dir != root || len(got) != 9 || got[0] != "--tools" || strings.Join(got[2:8], " ") != "--autocompact 100000 --model sonnet "+flag+" docket-scout" {
 			t.Fatalf("start %v: claude in %s with %q", args, dir, got)
 		}
 		for _, s := range []string{"docket-scout", "docket-chief", ".docket/scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
-			if !strings.Contains(got[4], s) {
-				t.Errorf("scout prompt lacks %q: %s", s, got[4])
+			if !strings.Contains(got[8], s) {
+				t.Errorf("scout prompt lacks %q: %s", s, got[8])
 			}
 		}
 	}
 }
 
-func TestScoutModelComesFromConfig(t *testing.T) {
+func TestScoutSettingsComeFromConfig(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	for cfg, want := range map[string]string{
-		"":                       "--name docket-scout --model sonnet", // a config from before the setting
-		"scout_model = \"opus\"": "--name docket-scout --model opus",
-		"scout_model = \"\"":     "--name docket-scout",
+		// a config from before the settings
+		"": "--tools " + space.DefaultConfig().ScoutTools + " --autocompact 100000 --model sonnet --name docket-scout",
+		"scout_tools = \"Bash,Read\"\nscout_autocompact = 150000\nscout_model = \"opus\"": "--tools Bash,Read --autocompact 150000 --model opus --name docket-scout",
+		"scout_tools = \"\"\nscout_autocompact = 0\nscout_model = \"\"":                   "--name docket-scout",
 	} {
 		writeFile(t, root, ".docket/config.toml", "name = \"docket\"\n"+cfg+"\n")
 		if _, got := startWith(t, root, "--scout"); strings.Join(got[:len(got)-1], " ") != want {
@@ -216,9 +219,11 @@ func TestScoutModelComesFromConfig(t *testing.T) {
 			t.Errorf("%q: Chief: claude %q", cfg, got)
 		}
 	}
-	writeFile(t, root, ".docket/config.toml", "scout_model = \"--oops\"\n")
-	if _, err := run(t, root, "start", "--scout"); err == nil || !strings.Contains(err.Error(), "scout_model") {
-		t.Errorf("a flag as the model: %v", err)
+	for key, value := range map[string]string{"scout_model": `"--oops"`, "scout_tools": `"--oops"`, "scout_autocompact": "5000"} {
+		writeFile(t, root, ".docket/config.toml", key+" = "+value+"\n")
+		if _, err := run(t, root, "start", "--scout"); err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("%s = %s: %v", key, value, err)
+		}
 	}
 }
 

@@ -3,9 +3,9 @@ name: review
 description: "Walk the docket review checks with the user, one finding at a time. Use when the user asks for a review of their space, or agrees to one Chief suggested. Not for reviewing code."
 ---
 
-Load the `docket` skill first. Run `docket review`: nine checks, each a list of findings. If it warns of uncommitted changes, find out what they are and commit them or ask first.
+In one step, run `docket review` and load the `docket` skill if it is not loaded. The command prints nine checks, each a list of findings. If it warns of uncommitted changes, find out what they are and commit them or ask first.
 
-Walk the checks in order. For each finding, read the item's file, its folder and `git log` on it, show the facts that matter, recommend one move, and ask **one question**:
+Walk the checks in order. For each finding, read the item's file, its folder and `git log` on it in one step, show the facts that matter, recommend one move, and ask **one question**:
 
 1. **Inbox**: follow `/clarify` for the files.
 2. **Projects with no next action**: propose the next physical action, or ask whether the project should be someday, done or canceled.

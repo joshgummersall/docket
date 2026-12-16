@@ -4,7 +4,7 @@ description: "File something the user wants to remember or do straight into the 
 argument-hint: <what to capture>
 ---
 
-Load the `docket` skill first.
+If the `docket` skill is not loaded, load it in the same step as anything you read first.
 
 Capture each distinct thing in the argument (or, with no argument, what the conversation just surfaced: a follow-up, a promise, an idea) as a file in the place it belongs:
 

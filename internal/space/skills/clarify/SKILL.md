@@ -3,11 +3,13 @@ name: clarify
 description: "Empty the docket inbox/ folder into actions, projects, waiting-fors, someday, notes and decisions. Use when the user asks to file, process or clear the inbox, or drops files there."
 ---
 
-Load the `docket` skill first. Clarify turns every file in `inbox/` into exactly one outcome: trash, do now (under two minutes), action, waiting for, new project (with its first action), someday, note, or decision.
+Clarify turns every file in `inbox/` into exactly one outcome: trash, do now (under two minutes), action, waiting for, new project (with its first action), someday, note, or decision.
 
 ## 1. Gather
 
-List `inbox/`. Read each file (you read PDFs and images directly). Look at the space's areas and projects (`Glob **/project.md`, `**/area.md`) and run `docket today` for today's date.
+In one step, run `sh .claude/skills/agenda/gather.sh` from the space's folder and load the `docket` skill if it is not loaded. The script prints today's date, the areas and open projects, and the inbox with the first 20 lines of each text file. Skip it when its output is already in the conversation and the inbox has not changed since.
+
+Then, in one step, read the files it did not show in full: those with "more lines", and PDFs and images, which you read directly.
 
 ## 2. File the confident ones
 
