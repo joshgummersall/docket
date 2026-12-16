@@ -56,44 +56,31 @@ func docketSkill(name string) bool {
 }
 
 // ClaudeSettings is the space's Claude Code project settings file. init adds
-// the keys in spaceSettings that it lacks; every other key, and any value the
-// user set for these, is the user's.
+// "bashEditDiffEnabled": false to it, so routine moves such as done's do not
+// show as diffs after each command; other keys are the user's (ADR 0020).
 const ClaudeSettings = ".claude/settings.json"
 
-// spaceSettings are the keys init adds: no diffs after routine moves such as
-// done's (ADR 0020), and compaction at 150k tokens, since every call rereads
-// the whole context (ADR 0028).
-var spaceSettings = []struct{ key, value string }{
-	{"bashEditDiffEnabled", "false"},
-	{"autoCompactWindow", "150000"},
-}
+const claudeSettings = "{\n  \"bashEditDiffEnabled\": false\n}\n"
 
-// addSettings returns the settings file old with the spaceSettings it lacks
-// added at the top, and whether that changed it. A file that is not a JSON
-// object is the user's and stays as it is.
-func addSettings(old string) (string, bool) {
+// quietSettings returns the settings file old with "bashEditDiffEnabled":
+// false added, and whether that changed it. A file that sets the key, or is
+// not a JSON object, is the user's and stays as it is.
+func quietSettings(old string) (string, bool) {
 	if strings.TrimSpace(old) == "" {
-		old = "{}"
+		return claudeSettings, true
 	}
 	var m map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(old), &m); err != nil || m == nil {
 		return old, false
 	}
-	var add []string
-	for _, s := range spaceSettings {
-		if _, ok := m[s.key]; !ok {
-			add = append(add, fmt.Sprintf("\n  %q: %s", s.key, s.value))
-		}
-	}
-	if len(add) == 0 {
+	if _, ok := m["bashEditDiffEnabled"]; ok {
 		return old, false
 	}
-	lines := strings.Join(add, ",")
 	if len(m) == 0 {
-		return "{" + lines + "\n}\n", true
+		return claudeSettings, true
 	}
 	i := strings.Index(old, "{") + 1
-	return old[:i] + lines + "," + old[i:], true
+	return old[:i] + "\n  \"bashEditDiffEnabled\": false," + old[i:], true
 }
 
 // ScoutFile holds Scout's sources (ADR 0021, ADR 0025). init writes it once; upgrade
@@ -196,7 +183,7 @@ When ` + "`docket today`" + ` says that a newer docket is installed, offer the u
 
 Every call rereads the whole conversation, so a long session costs far more than a short one. The space is your memory, not the conversation.
 
-- **File as you go.** Claude Code compacts a session here near 150k tokens, and what only the conversation holds can be lost. Commit each decision, open question and promise when it comes up.
+- **File as you go.** Claude Code compacts a long session, and what only the conversation holds can be lost. Commit each decision, open question and promise when it comes up.
 - **Start fresh each day**, and after a long piece of work. At a break, when the session has run since an earlier day or finished a big job, tell the user once, in one line, that everything is filed and they can close this session and run ` + "`docket start`" + `. First file what only the conversation holds.
 - **Keep bulky reads out.** Give a subagent a job that reads much and answers little: a long PDF, a year of transactions, web research, a search across many files. Ask it for the answer and the sources, not the text. Filter in the command or the tool call when you read something yourself.
 - **Read a file once.** Read it again only when it may have changed.
@@ -280,7 +267,7 @@ What is particular to this space: rules the user set, the tools and skills to us
 
 // Update brings an existing space's scaffold to the current template: it
 // rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
-// and the settings.json keys in spaceSettings,
+// and the settings.json key if the file lacks it,
 // moves local.md and scout.md into .docket/ (ADR 0025),
 // and writes missing scaffold files, SpaceFile and ScoutFile among them. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
@@ -325,9 +312,9 @@ func Update(root, actor, version string) (hash, notes string, err error) {
 	if _, err := os.Stat(filepath.Join(root, ScoutFile)); errors.Is(err, fs.ErrNotExist) {
 		paths = append(paths, ScoutFile)
 	}
-	// The settings file is the user's: commit it only when init adds a key.
+	// The settings file is the user's: commit it only when upgrade adds the key.
 	settings, _ := os.ReadFile(filepath.Join(root, ClaudeSettings))
-	if _, add := addSettings(string(settings)); add {
+	if _, add := quietSettings(string(settings)); add {
 		paths = append(paths, ClaudeSettings)
 	}
 	// CLAUDE.md was docket's manual (ADR 0012); AGENTS.md replaces it (ADR 0014).
@@ -409,7 +396,6 @@ func moveFiles(root string) error {
 // existing file lacks, keeping the user's own lines, and adds a name to a
 // config.toml without one, changing none of its values.
 func writeScaffold(root string, update bool) error {
-	settings, _ := addSettings("")
 	files := map[string]string{
 		filepath.Join(MarkerDir, "config.toml"): nameLine(DerivedName(root)) + configTemplate,
 		filepath.Join(InboxDir, ".gitkeep"):     "",
@@ -418,7 +404,7 @@ func writeScaffold(root string, update bool) error {
 		".gitignore":                            gitignore,
 		"AGENTS.md":                             agentsMD,
 		SpaceFile:                               spaceTemplate,
-		ClaudeSettings:                          settings,
+		ClaudeSettings:                          claudeSettings,
 		ScoutFile:                               scoutTemplate,
 	}
 	if update {
@@ -443,7 +429,7 @@ func writeScaffold(root string, update bool) error {
 			switch {
 			case rel == ClaudeSettings:
 				var changed bool
-				if content, changed = addSettings(string(old)); !changed {
+				if content, changed = quietSettings(string(old)); !changed {
 					continue
 				}
 			case !update:

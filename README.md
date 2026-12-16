@@ -140,7 +140,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket init [dir]` | Creates a space |
 | `docket upgrade` | Brings a space up to the installed docket and prints what changed |
 
-`docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`. Claude Code compacts a conversation in the space near 150,000 tokens; `autoCompactWindow` in `.claude/settings.json` changes that.
+`docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`. To have Claude Code compact long conversations earlier, which saves tokens but can lose detail, set `autoCompactWindow` in `.claude/settings.local.json`.
 
 ## Upgrade
 

@@ -2,6 +2,19 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.13.1
+
+docket no longer sets when Claude Code compacts a conversation.
+
+### What changed
+
+- `docket init` and `docket upgrade` no longer add `autoCompactWindow` to `.claude/settings.json`. Claude Code's own default applies, unless the user sets a value.
+
+### After upgrading
+
+- If `.claude/settings.json` has `"autoCompactWindow": 150000`, which docket 0.12.0 or 0.13.0 added, delete that line and commit, unless the user wants to keep it. `docket upgrade` leaves it in place.
+- A user who wants early compaction can set `autoCompactWindow` in `.claude/settings.local.json`, on each machine.
+
 ## 0.13.0
 
 `docket upgrade` brings a space up to the installed docket and prints what changed.

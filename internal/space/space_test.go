@@ -108,7 +108,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "review/SKILL.md") || !strings.Contains(out, "agenda/SKILL.md") {
 		t.Errorf("init did not commit the skills: %q %v", out, err)
 	}
-	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000\n}\n" {
+	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false\n}\n" {
 		t.Errorf("settings.json: %q", got)
 	}
 	if _, err := Init(root, ActorUser, "dev"); err == nil {
@@ -123,7 +123,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if _, err := Init(dir, ActorUser, "dev"); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(t, dir, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000,\n  \"model\": \"opus\"\n}\n" {
+	if got := read(t, dir, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}\n" {
 		t.Errorf("init did not merge settings.json: %q", got)
 	}
 	if got := read(t, dir, "CLAUDE.md"); got != "my rules\n" {
@@ -462,28 +462,27 @@ func TestPlainFilesCarryTheirOwnFrontmatter(t *testing.T) {
 	}
 }
 
-func TestAddSettings(t *testing.T) {
+func TestQuietSettings(t *testing.T) {
 	for _, c := range []struct {
 		old, want string
 		changed   bool
 	}{
-		{"", "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000\n}\n", true},
-		{"{}\n", "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000\n}\n", true},
-		{`{"a": 1}`, "{\n  \"bashEditDiffEnabled\": false,\n  \"autoCompactWindow\": 150000,\"a\": 1}", true},
-		{`{"bashEditDiffEnabled": true, "autoCompactWindow": 400000}`, `{"bashEditDiffEnabled": true, "autoCompactWindow": 400000}`, false},
-		{`{"bashEditDiffEnabled": false}`, "{\n  \"autoCompactWindow\": 150000,\"bashEditDiffEnabled\": false}", true}, // a space from before ADR 0028
+		{"", "{\n  \"bashEditDiffEnabled\": false\n}\n", true},
+		{"{}\n", "{\n  \"bashEditDiffEnabled\": false\n}\n", true},
+		{`{"a": 1}`, "{\n  \"bashEditDiffEnabled\": false,\"a\": 1}", true},
+		{`{"bashEditDiffEnabled": true}`, `{"bashEditDiffEnabled": true}`, false},
 		{"// mine\n{}", "// mine\n{}", false},
 		{"[]", "[]", false},
 		{"null", "null", false},
 	} {
-		got, changed := addSettings(c.old)
+		got, changed := quietSettings(c.old)
 		if got != c.want || changed != c.changed {
-			t.Errorf("addSettings(%q) = %q, %v; want %q, %v", c.old, got, changed, c.want, c.changed)
+			t.Errorf("quietSettings(%q) = %q, %v; want %q, %v", c.old, got, changed, c.want, c.changed)
 		}
 		if changed {
 			var m map[string]any
-			if err := json.Unmarshal([]byte(got), &m); err != nil || m["bashEditDiffEnabled"] != false || m["autoCompactWindow"] != 150000.0 {
-				t.Errorf("addSettings(%q) gave invalid JSON %q: %v", c.old, got, err)
+			if err := json.Unmarshal([]byte(got), &m); err != nil || m["bashEditDiffEnabled"] != false {
+				t.Errorf("quietSettings(%q) gave invalid JSON %q: %v", c.old, got, err)
 			}
 		}
 	}
