@@ -2,6 +2,24 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.13.2
+
+The agenda comes up faster.
+
+### What changed
+
+- The agenda skill has a script, `.claude/skills/agenda/gather.sh`, that prints everything the agenda needs in one command. Chief writes the agenda from that and looks nothing else up.
+- A fresh Chief shows the agenda first and opens Scout after it.
+
+### Watch for
+
+- Claude Code may ask once for permission to run the script.
+
+### After upgrading
+
+- If `.docket/space.md` says to open Scout before the agenda, or has its own commands for gathering the agenda, offer the user to remove that.
+- Read the new `AGENTS.md` and agenda skill: this session still holds the old ones. A fresh `docket start` does the same.
+
 ## 0.13.1
 
 docket no longer sets when Claude Code compacts a conversation.

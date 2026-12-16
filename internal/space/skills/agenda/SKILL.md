@@ -7,17 +7,19 @@ The agenda needs no other skill; it is read-only, with the same format every run
 
 ## The agenda
 
-Run `docket today`, `docket upcoming` and `docket waiting` (each line names the item's area and project), read the file of each delegate they list, and list `inbox/`. Show the sections in this order, with these headings. Omit an empty section completely: no heading, no "none" line.
+Run `sh .claude/skills/agenda/gather.sh` from the space's folder, once. It prints everything the agenda needs: the `docket today`, `docket upcoming` and `docket waiting` lists, areas and open projects, delegated items with their reports, the inbox, Scout's findings and heartbeat, and the review dates. Write the agenda from that output alone: each further command makes the user wait. Read one more file only when a line cannot be written without it. If you just ran it for this request, do not run it again.
+
+Show the sections in this order, with these headings. Omit an empty section completely: no heading, no "none" line.
 
 1. **Inbox**: one line per file, with where you would file it. Add one line per file in `.docket/scout/findings/` (Scout's queued findings), with where you would file it. File nothing until the user says so.
-2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If `.docket/scout.md` lists sources, read `.docket/scout/heartbeat.md`: when it is missing, has no `next wake`, or that time passed more than 15 minutes ago, add "Scout down since <last pass>" (say "Scout starting" instead if you opened it in this session in the last 15 minutes), and add any source whose line shows an error.
-3. **Areas**: an executive summary, one line per area with open items: what is in motion (up to three projects by name, then "and N more"), the next date that matters (`docket upcoming` shows 30 days; skip the date when an area has none there), and what is waiting on someone. Skip areas with nothing open; name them in one closing line ("Quiet: Car, Finances").
+2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If Scout has sources, look at its heartbeat: when it is missing, has no `next wake`, or that time passed more than 15 minutes before `Now`, add "Scout down since <last pass>" (say "Scout starting" instead if you opened it in this session in the last 15 minutes, or will open it right after this agenda), and add any source whose line shows an error.
+3. **Areas**: an executive summary, one line per area with open items: what is in motion (up to three projects by name, then "and N more"), the next date that matters (`docket upcoming` shows 30 days; skip the date when an area has none there), and what is waiting on someone. An area with open actions but no date there still gets its line: "1 open action, nothing dated in the next 30 days". Skip areas with 0 open actions and no active project; name them in one closing line ("Quiet: Car, Finances").
 4. **Reports**: each delegate whose file has a `## Report` and whose item is still open, so the report is not filed yet: one line on what came back; say so if it has an `Accepted by the user` line.
 5. **Delegates**: each delegate still working (`waiting_on` is `<name>-delegate-<id>`, no `## Report` yet), one line with the item, its session name and any deadline the lists show.
 
 List a delegated item only under Reports or Delegates, never under Due, even when its deadline is near or past.
 
-End with one line when a review is due: "Last review 16 days ago; `/review` when you have time." It is due when the days in `review:` at the top of `.docket/scout.md` (14 when it is missing; never when it is `off`) have passed since the date in `.docket/last-review`, or, with no such file, since the space's first commit ("No review yet"). If Scout queued a review suggestion, show only this line for it, not a second one under Inbox, and delete that file once you have shown it.
+End with one line when a review is due: "Last review 16 days ago; `/review` when you have time." It is due when the days in `review:` (14 when the output has no such line; never when it is `off`) have passed since the last review, or, with none, since the first commit ("No review yet"). If Scout queued a review suggestion, show only this line for it, not a second one under Inbox, and delete that file once you have shown it.
 
 When `docket today` starts with a line about the docket version, open the agenda with it in one line, such as "docket 0.13.0 is installed; say the word and I'll upgrade this space." (`AGENTS.md` says how.)
 

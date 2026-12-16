@@ -1,0 +1,64 @@
+#!/bin/sh
+# Prints everything the agenda needs in one go. It only reads the space.
+# docket upgrade rewrites this file.
+cd "$(dirname "$0")/../../.." || exit 1
+
+# show prints each file's path and, for a text file, its first lines.
+show='for f; do
+  echo "== $f"
+  case $f in *.md|*.txt) head -n 20 "$f"; echo ;; esac
+done'
+
+# state prints a file's state: from its frontmatter, nothing when active.
+state() { sed -n '2,/^---/s/^state: *//p' "$1"; }
+
+# actions counts the active actions and decisions under a folder. The lists
+# above show only 30 days, so an area can have open work that they lack.
+actions() {
+  find "$1" -name '*.md' -exec grep -lE '^kind: (action|decision)$' {} + | while IFS= read -r a; do
+    [ -z "$(state "$a")" ] || [ "$(state "$a")" = active ] && echo x
+  done | wc -l | tr -d ' '
+}
+
+date '+Now: %Y-%m-%dT%H:%M:%S%z'
+docket today
+docket upcoming
+docket waiting
+
+echo '# Areas and open projects'
+find . -path './.*' -prune -o -path ./_archive -prune -o \
+  \( -name area.md -o -name project.md \) -print | sort | while IFS= read -r f; do
+  s=$(state "$f")
+  case $s in done|canceled) continue ;; esac
+  case $f in */area.md) s="$(actions "${f%/*}") open actions" ;; esac
+  echo "- ${f#./}${s:+ ($s)}"
+done
+
+echo '# Delegated items'
+find . -path './.*' -prune -o -path ./_archive -prune -o -name '*.md' \
+  -exec grep -lE '^waiting_on: .*-delegate-' {} + | sort | while IFS= read -r f; do
+  echo "== ${f#./}"
+  grep -E '^(id|deadline|waiting_on):|Accepted by the user:' "$f"
+  sed -n '/^## Report/,$p' "$f" | head -n 30
+done
+
+echo '# Inbox'
+find inbox -type f ! -name '.*' -exec sh -c "$show" sh {} +
+
+# The template's example source sits in an HTML comment.
+if sed -e '/<!--.*-->/d' -e '/<!--/,/-->/d' .docket/scout.md 2>/dev/null | grep -q '^### '; then
+  echo '# Scout findings'
+  [ -d .docket/scout/findings ] && find .docket/scout/findings -type f ! -name '.*' -exec sh -c "$show" sh {} +
+  echo '# Scout heartbeat'
+  cat .docket/scout/heartbeat.md 2>/dev/null || echo 'missing'
+else
+  echo '# Scout has no sources'
+fi
+
+echo '# Review'
+grep '^review:' .docket/scout.md 2>/dev/null
+if [ -f .docket/last-review ]; then
+  echo "last review: $(cat .docket/last-review)"
+else
+  echo "no review yet; first commit: $(git log --reverse --format=%cs | head -n 1)"
+fi

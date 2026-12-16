@@ -34,8 +34,8 @@ func ChiefPrompt(name string, resume bool) string {
 		scout += " --resume"
 	}
 	return "You are " + ChiefSession(name) + ", Chief of this docket space. " +
-		"Read AGENTS.md and " + SpaceFile + ". If " + ScoutFile + " lists sources and Scout is not running, open it in a split by running `" + scout + "` there (AGENTS.md, Scout). " +
-		"Then give me the agenda (the agenda skill, .claude/skills/agenda/SKILL.md), and wait."
+		"In one step, read AGENTS.md (unless it is loaded), " + SpaceFile + " and the agenda skill (.claude/skills/agenda/SKILL.md), and run `sh .claude/skills/agenda/gather.sh`. Then give me the agenda. " +
+		"Only after you have shown it, if " + ScoutFile + " lists sources and Scout is not running, open it in a split by running `" + scout + "` there (AGENTS.md, Scout). Then wait."
 }
 
 // ScoutPrompt is the first prompt docket start --scout gives Scout.
