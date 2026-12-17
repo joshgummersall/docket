@@ -24,27 +24,42 @@ func execClaude(dir string, args []string) error {
 	return syscall.Exec(bin, append([]string{"claude"}, args...), os.Environ())
 }
 
-func (a *App) newStartCommand() *cobra.Command {
-	var resume, scout bool
-	c := &cobra.Command{
-		Use:   "start",
-		Short: "Start the space's Chief (<name>-chief), or with --scout its Scout (<name>-scout), in this terminal; --resume returns to it",
-		Long: `start replaces docket with claude in the space folder, as a new session
-named <name>-chief, where name is the name in .docket/config.toml (the
-folder name when it has none). Its first prompt has the agent read
-AGENTS.md and .docket/space.md and give the agenda (the agenda skill):
-reports ready, what is due, the inbox, and a line per area. After a
-crash or restart, start --resume returns to the same thread, with the same
-prompt. docket does not check whether the thread exists.
+// stdoutIsTerminal tells whether a person can use a session opened here.
+func stdoutIsTerminal() bool {
+	st, err := os.Stdout.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
 
-start --scout starts Scout instead, a session named <name>-scout that
-loops over the sources in .docket/scout.md, reads only, and messages the main
-thread what needs the user (the scout skill). Chief opens
-it at start when .docket/scout.md lists sources; --scout --resume returns to it.
-Scout runs on scout_model in .docket/config.toml: sonnet unless you change it.
-scout_tools and scout_autocompact there keep its context small.`,
-		Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+// needTerminal refuses to open a session where nobody could see it, such as
+// in an agent's shell tool, where claude would work the prompt headless.
+func (a *App) needTerminal(command string) error {
+	if a.terminal() {
+		return nil
+	}
+	return fmt.Errorf("nothing changed; %s opens a Claude session, so it needs a terminal: run it in a new split or tab", command)
+}
+
+// nameFlag is the claude flag that comes before a session's name.
+func nameFlag(resume bool) string {
+	if resume {
+		return "--resume"
+	}
+	return "--name"
+}
+
+// newSessionCommand makes chief or scout: a command that opens one of the
+// space's two standing sessions with the claude arguments args returns.
+func (a *App) newSessionCommand(name, short, long string, args func(cfg space.Config, resume bool) []string) *cobra.Command {
+	var resume bool
+	c := &cobra.Command{
+		Use:   name,
+		Short: short,
+		Long:  long,
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := a.needTerminal("docket " + name); err != nil {
+				return err
+			}
 			cwd, err := a.cwd()
 			if err != nil {
 				return err
@@ -57,75 +72,117 @@ scout_tools and scout_autocompact there keep its context small.`,
 			if err != nil {
 				return err
 			}
-			flag := "--name"
-			if resume {
-				flag = "--resume"
-			}
-			if scout {
-				var claudeArgs []string
-				if cfg.ScoutTools != "" {
-					claudeArgs = append(claudeArgs, "--tools", cfg.ScoutTools)
-				}
-				if cfg.ScoutAutocompact != 0 {
-					claudeArgs = append(claudeArgs, "--autocompact", strconv.Itoa(cfg.ScoutAutocompact))
-				}
-				if cfg.ScoutModel != "" {
-					claudeArgs = append(claudeArgs, "--model", cfg.ScoutModel)
-				}
-				// The name goes last: --tools takes every word up to the next
-				// flag, so it must not come right before the prompt.
-				return a.claude(root, append(claudeArgs, flag, space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name)))
-			}
-			return a.claude(root, []string{flag, space.ChiefSession(cfg.Name), space.ChiefPrompt(cfg.Name, resume)})
+			return a.claude(root, args(cfg, resume))
 		},
 	}
-	c.Flags().BoolVar(&resume, "resume", false, "resume the session instead of starting a new one")
-	c.Flags().BoolVar(&scout, "scout", false, "start Scout (<name>-scout) instead of Chief")
+	c.Flags().BoolVar(&resume, "resume", false, "return to the last session instead of starting a new one")
 	return c
+}
+
+func (a *App) newChiefCommand() *cobra.Command {
+	return a.newSessionCommand("chief",
+		"Open Chief (<name>-chief), the session you talk to, in this terminal; --resume returns to it",
+		`chief replaces docket with claude in the space folder, as a new session
+named <name>-chief, where name is the name in .docket/config.toml (the
+folder name when it has none). Its first prompt has the agent read
+AGENTS.md and .docket/space.md and give the agenda (the agenda skill):
+reports ready, what is due, the inbox, and a line per area. After a
+crash or restart, chief --resume returns to the same thread, with the same
+prompt. docket does not check whether the thread exists.`,
+		func(cfg space.Config, resume bool) []string {
+			return []string{nameFlag(resume), space.ChiefSession(cfg.Name), space.ChiefPrompt(cfg.Name, resume)}
+		})
+}
+
+func (a *App) newScoutCommand() *cobra.Command {
+	return a.newSessionCommand("scout",
+		"Open Scout (<name>-scout), which watches your sources, in this terminal; --resume returns to it",
+		`scout replaces docket with claude in the space folder, as a session named
+<name>-scout that loops over the sources in .docket/scout.md, reads only, and
+messages Chief what needs the user (the scout skill). Chief opens it when
+.docket/scout.md lists sources; scout --resume returns to it. It runs on
+scout_model in .docket/config.toml: sonnet unless you change it. scout_tools
+and scout_autocompact there keep its context small.`,
+		func(cfg space.Config, resume bool) []string {
+			var args []string
+			if cfg.ScoutTools != "" {
+				args = append(args, "--tools", cfg.ScoutTools)
+			}
+			if cfg.ScoutAutocompact != 0 {
+				args = append(args, "--autocompact", strconv.Itoa(cfg.ScoutAutocompact))
+			}
+			if cfg.ScoutModel != "" {
+				args = append(args, "--model", cfg.ScoutModel)
+			}
+			// The name goes last: --tools takes every word up to the next
+			// flag, so it must not come right before the prompt.
+			return append(args, nameFlag(resume), space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name))
+		})
 }
 
 func (a *App) newDelegateCommand() *cobra.Command {
 	var reason string
+	var resume bool
 	c := &cobra.Command{
 		Use:     "delegate <id|path>",
 		Aliases: []string{"handoff"},
-		Short:   "Hand an action's brief to a named agent session: set waiting_on, append the rules, commit, print the name and prompt",
+		Short:   "Hand an action's brief to a delegate (<name>-delegate-<id>) and open it in this terminal; --resume returns to it",
 		Long: `The action's body is the brief: the goal, the context, what is settled,
 and what done looks like. delegate names the session <name>-delegate-<id>, sets
 waiting_on to that name, appends the delegate rules to the body and commits.
-It prints the session name and a one-line prompt for a cmux split or
-workspace skill to start the session with (claude --name <session>). It
-never starts an agent itself. Run it again to print them again.`,
+Then it replaces docket with claude in the space folder, as that session, with
+a first prompt that names the brief.
+
+Run it again on a delegated action to open a new session on the same brief, or
+with --resume to return to the last one; neither changes the space.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := a.needTerminal("docket delegate"); err != nil {
+				return err
+			}
 			sp, cwd, err := a.load()
 			if err != nil {
 				return err
-			}
-			if errs := sp.Validate(); len(errs) > 0 {
-				return fmt.Errorf("nothing changed; fix these first:\n  %s", strings.Join(errs, "\n  "))
 			}
 			it, err := sp.Lookup(args[0], cwd)
 			if err != nil {
 				return err
 			}
-			if err := refusePending(sp, it); err != nil {
-				return err
-			}
-			session, err := sp.Delegate(it, a.now().Local())
+			session, err := sp.Delegated(it)
 			if err != nil {
 				return err
 			}
-			if reason == "" {
-				reason = "delegate: " + it.Title + " to " + session
+			if session == "" {
+				if resume {
+					return fmt.Errorf("%s is not an open delegated action: run docket delegate without --resume", it.Path)
+				}
+				if session, err = a.delegate(sp, it, reason); err != nil {
+					return err
+				}
 			}
-			if err := a.reloadAndCommit(sp.Root, reason); err != nil {
-				return err
-			}
-			fmt.Fprintf(a.stdout, "Session: %s\nPrompt: %s\n", session, sp.DelegatePrompt(it))
-			return nil
+			return a.claude(sp.Root, []string{nameFlag(resume), session, sp.DelegatePrompt(it)})
 		},
 	}
 	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: delegate: <title> to <session>)")
+	c.Flags().BoolVar(&resume, "resume", false, "return to the delegate's last session instead of starting a new one")
 	return c
+}
+
+// delegate makes it a Waiting for on its delegate, commits that, and returns
+// the session's name.
+func (a *App) delegate(sp *space.Space, it *space.Item, reason string) (string, error) {
+	if errs := sp.Validate(); len(errs) > 0 {
+		return "", fmt.Errorf("nothing changed; fix these first:\n  %s", strings.Join(errs, "\n  "))
+	}
+	if err := refusePending(sp, it); err != nil {
+		return "", err
+	}
+	session, err := sp.Delegate(it, a.now().Local())
+	if err != nil {
+		return "", err
+	}
+	if reason == "" {
+		reason = "delegate: " + it.Title + " to " + session
+	}
+	return session, a.reloadAndCommit(sp.Root, reason)
 }

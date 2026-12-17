@@ -32,10 +32,10 @@ You need macOS or Linux, git, and [Claude Code](https://code.claude.com/docs). T
 ```
 brew install --cask joshgummersall/docket/docket
 docket init ~/docket
-cd ~/docket && docket start
+cd ~/docket && docket chief
 ```
 
-`init` creates your **space**, the folder that holds everything. `start` opens **Chief**, the Claude session you talk to. Start a fresh one each day: your space holds everything, and long conversations cost more tokens. After a crash, `docket start --resume` returns to the same conversation.
+`init` creates your **space**, the folder that holds everything. `docket chief` opens **Chief**, the Claude session you talk to. Start a fresh one each day: your space holds everything, and long conversations cost more tokens. After a crash, `docket chief --resume` returns to the same conversation.
 
 For your first session:
 
@@ -76,7 +76,7 @@ Claude files, renames, tags, and closes what you say is done. It asks before it 
 
 ### Hand off bigger work
 
-Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief and runs `docket delegate`, which prints a session name and a first prompt. Use them to open another Claude session, or let Chief open it if you have a skill for that, such as one for [cmux](https://cmux.com/).
+Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief. Then run `docket delegate <id>` in another terminal, which opens a Claude session on that brief. With a skill that opens terminal splits, such as one for [cmux](https://cmux.com/), Chief does that for you.
 
 The delegate writes its report in the brief and tells you there, without interrupting Chief. When you are satisfied, tell it "let chief know we're done". Chief then files the next steps and closes the item.
 
@@ -90,7 +90,7 @@ interval: 10m
 Read #infra. Actionable: a question to me, or a decision I own. Skip bot posts.
 ```
 
-Then run `docket start --scout` in another terminal. With a skill that opens terminal splits, Chief starts Scout for you. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model.
+Then run `docket scout` in another terminal. With a skill that opens terminal splits, Chief starts Scout for you. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model.
 
 Scout also suggests a review when one is due, in case Chief stays open for weeks. To change the 14 days for both Scout and the agenda, set `review: 14d` at the top of `.docket/scout.md` to another number of days, or to `off`.
 
@@ -135,8 +135,9 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket cancel <id>` | Drops an item and archives it |
 | `docket defer <id> <date>` | Moves a start date: `fri`, `+2w`, `2027-01-10` |
 | `docket commit "<reason>"` | Checks and saves your edits |
-| `docket start` | Opens Chief; `--resume` returns to it, `--scout` opens Scout |
-| `docket delegate <id>` | Prepares an action for another Claude session |
+| `docket chief` | Opens Chief; `--resume` returns to it |
+| `docket scout` | Opens Scout; `--resume` returns to it |
+| `docket delegate <id>` | Hands an action to a new Claude session and opens it; `--resume` returns to it |
 | `docket init [dir]` | Creates a space |
 | `docket upgrade` | Brings a space up to the installed docket and prints what changed |
 
@@ -151,7 +152,7 @@ docket -C ~/docket upgrade
 
 Or run only the first: the next agenda offers the upgrade, and Chief does the rest. The second command updates Claude's instructions in your space: `AGENTS.md` and docket's skills. It keeps `.docket/space.md`, `.docket/scout.md` and your own skills. It prints what changed in each version you skipped, from [CHANGELOG.md](CHANGELOG.md), and what to do next.
 
-Spaces made before v0.9.0 kept `local.md` and `scout.md` at the top level. The same command moves them to `.docket/space.md` and `.docket/scout.md` with your text unchanged. Then restart Chief and Scout, with `docket start --resume` and `docket start --scout --resume`, so they use the new paths.
+Spaces made before v0.9.0 kept `local.md` and `scout.md` at the top level. The same command moves them to `.docket/space.md` and `.docket/scout.md` with your text unchanged. Then restart Chief and Scout, with `docket chief --resume` and `docket scout --resume`, so they use the new paths.
 
 ## Develop
 

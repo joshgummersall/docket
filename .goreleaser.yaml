@@ -5,7 +5,7 @@ builds:
     binary: docket
     env:
       - CGO_ENABLED=0
-    # No windows: docket start replaces itself with claude through
+    # No windows: docket chief replaces itself with claude through
     # syscall.Exec, which Windows lacks.
     goos:
       - darwin

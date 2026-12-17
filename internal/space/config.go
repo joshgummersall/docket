@@ -19,7 +19,7 @@ type Config struct {
 	StaleProjectDays   int    `toml:"stale_project_days"`
 	WaitingDays        int    `toml:"waiting_days"`
 	ChronicDeferCount  int    `toml:"chronic_defer_count"`
-	// ScoutModel is the model docket start --scout passes to claude
+	// ScoutModel is the model docket scout passes to claude
 	// (ADR 0027). Empty, Scout uses the user's default model.
 	ScoutModel string `toml:"scout_model"`
 	// ScoutTools lists the built-in Claude Code tools Scout gets, separated
@@ -49,9 +49,9 @@ deadline_window_days = 3   # deadlines this close show in docket today
 stale_project_days   = 30  # docket review: projects untouched this long
 waiting_days         = 7   # docket review: waiting-fors this old
 chronic_defer_count  = 3   # docket review: actions deferred this often
-scout_model          = "sonnet"  # docket start --scout: a claude --model value; "" for your default model
-scout_autocompact    = 100000    # docket start --scout: compact its context at this many tokens (100000 or more); 0 for your default
-# scout_tools = ""  # docket start --scout: built-in Claude Code tools, separated by commas; "" for all; without this line, the few Scout needs
+scout_model          = "sonnet"  # docket scout: a claude --model value; "" for your default model
+scout_autocompact    = 100000    # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
+# scout_tools = ""  # docket scout: built-in Claude Code tools, separated by commas; "" for all; without this line, the few Scout needs
 `
 
 // nameLine is config.toml's name setting.

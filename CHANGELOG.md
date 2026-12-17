@@ -2,6 +2,29 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.15.0
+
+Each session has its own command: `docket chief`, `docket scout` and `docket delegate <id>`.
+
+### What changed
+
+- `docket chief` replaces `docket start`, and `docket scout` replaces `docket start --scout`. `docket start` is gone.
+- `docket delegate <id>` opens the delegate in the terminal it runs in, after it prepares the brief and commits. Before, it printed a session name and a prompt to open one with.
+- All three take `--resume`, which returns to the last session. For a delegate, that is new.
+- The three commands refuse to run without a terminal, so an agent that runs one in its own shell gets an error and changes nothing.
+
+### Watch for
+
+- Open a delegate as you open Scout: a split or workspace that runs `docket delegate <id> --actor agent`. Do not pass a name and a prompt to the launch skill.
+- The commit now happens in the new pane. Check that `docket waiting` lists the item before you change anything else.
+
+### After upgrading
+
+- Search `.docket/space.md` and the user's own skills for `docket start` and for steps that open a delegate with a name and a prompt. Offer the user to change them.
+- Tell the user to change any shell alias or shortcut that runs `docket start`.
+- Read the new `AGENTS.md`: this session still holds the old one. A fresh `docket chief` does the same.
+- An open Scout or delegate needs no restart.
+
 ## 0.14.0
 
 Scout costs less, and Chief and `/clarify` load less.

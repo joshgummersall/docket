@@ -26,10 +26,10 @@ const oldDelegateRulesHeading = "## Handoff rules"
 // ScoutSession names the space's Scout (ADR 0021).
 func ScoutSession(name string) string { return name + "-scout" }
 
-// ChiefPrompt is the first prompt docket start gives Chief. A
+// ChiefPrompt is the first prompt docket chief gives Chief. A
 // resumed Chief resumes Scout too, if it stopped.
 func ChiefPrompt(name string, resume bool) string {
-	scout := "docket start --scout"
+	scout := "docket scout"
 	if resume {
 		scout += " --resume"
 	}
@@ -38,7 +38,7 @@ func ChiefPrompt(name string, resume bool) string {
 		"Only after you have shown it, if the script's output does not say that Scout has no sources, and Scout is not running, open it in a split by running `" + scout + "` there (AGENTS.md, Scout). Then wait."
 }
 
-// ScoutPrompt is the first prompt docket start --scout gives Scout.
+// ScoutPrompt is the first prompt docket scout gives Scout.
 func ScoutPrompt(name string) string {
 	return "You are " + ScoutSession(name) + ", the Scout of this docket space. " +
 		"Follow the scout skill (.claude/skills/scout/SKILL.md) and " + ScoutFile + ": message " + ChiefSession(name) + " only urgent findings, and queue the rest in " + ScoutDir + "/findings/. " +
@@ -61,11 +61,31 @@ func DelegateRules(id, chief string) string {
 `
 }
 
+// Delegated returns the session an open action is already delegated to, or ""
+// when it is not delegated.
+func (sp *Space) Delegated(it *Item) (string, error) {
+	if it.Kind != KindAction || it.Archived || it.InInbox || it.State != StateActive || it.ID == "" {
+		return "", nil
+	}
+	// An item delegated before ADR 0023 keeps its session's old name.
+	if it.WaitingOn != DelegateSession(sp.Cfg.Name, it.ID) && it.WaitingOn != oldDelegateSession(sp.Cfg.Name, it.ID) {
+		return "", nil
+	}
+	doc, err := sp.ReadDoc(it)
+	if err != nil || !hasDelegateRules(doc.Body) {
+		return "", err
+	}
+	return it.WaitingOn, nil
+}
+
+func hasDelegateRules(body string) bool {
+	return strings.Contains(body, DelegateRulesHeading) || strings.Contains(body, oldDelegateRulesHeading)
+}
+
 // Delegate makes an open action with a brief in its body into a Waiting for
 // on a named session: it sets waiting_on to the session name and appends the
-// delegate rules. An item already delegated to that session is left as it
-// is, so a rerun only prints the prompt again. It assigns IDs if the item
-// has none. It does not commit.
+// delegate rules. It assigns IDs if the item has none. It does not commit.
+// The caller checks Delegated first.
 func (sp *Space) Delegate(it *Item, today time.Time) (string, error) {
 	switch {
 	case it.Kind != KindAction:
@@ -93,37 +113,18 @@ func (sp *Space) Delegate(it *Item, today time.Time) (string, error) {
 		}
 	}
 	session := DelegateSession(sp.Cfg.Name, it.ID)
-	hasRules := strings.Contains(doc.Body, DelegateRulesHeading) || strings.Contains(doc.Body, oldDelegateRulesHeading)
-	if old := oldDelegateSession(sp.Cfg.Name, it.ID); it.WaitingOn == old && hasRules {
-		return old, nil // delegated before ADR 0023: its session keeps its name
-	}
 	if it.WaitingOn != "" && it.WaitingOn != session {
 		return "", fmt.Errorf("%s already waits on %s; clear waiting_on first to delegate it", it.Path, it.WaitingOn)
 	}
-	if it.WaitingOn == session && hasRules {
-		return session, nil
-	}
 	doc.Set("waiting_on", session)
-	if !hasRules {
+	if !hasDelegateRules(doc.Body) {
 		doc.Body = strings.TrimRight(doc.Body, "\n") + "\n\n" + DelegateRules(it.ID, ChiefSession(sp.Cfg.Name))
 	}
 	it.WaitingOn = session
 	return session, sp.WriteDoc(it.Path, doc)
 }
 
-// maxPrompt keeps the delegate prompt well under cmux's command size limit.
-const maxPrompt = 512
-
-// DelegatePrompt is the one line a delegate starts with. It names the
-// brief's absolute path when that path is safe inside shell quotes and
-// short; otherwise it names the item by ID alone.
+// DelegatePrompt is the first prompt docket delegate gives a delegate.
 func (sp *Space) DelegatePrompt(it *Item) string {
-	tail := " Follow the delegate rules at its end; Chief is " + ChiefSession(sp.Cfg.Name) + "."
-	p := sp.Abs(it)
-	if !strings.ContainsAny(p, "'\"`$\\!\n\r") {
-		if s := "Your brief is docket item [" + it.ID + "] at " + p + "." + tail; len(s) <= maxPrompt {
-			return s
-		}
-	}
-	return "Your brief is docket item [" + it.ID + "] in this space: the file whose frontmatter has id: " + it.ID + "." + tail
+	return "Your brief is docket item [" + it.ID + "] at " + sp.Abs(it) + ". Follow the delegate rules at its end; Chief is " + ChiefSession(sp.Cfg.Name) + "."
 }

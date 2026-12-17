@@ -1,5 +1,5 @@
-// Package cli wires the twelve docket commands (ADR 0011, revised by ADRs
-// 0012 and 0029).
+// Package cli wires the thirteen docket commands (ADR 0011, revised by ADRs
+// 0012, 0029 and 0033).
 package cli
 
 import (
@@ -23,6 +23,8 @@ type App struct {
 	// claude replaces docket with claude in dir. Tests swap it so they never
 	// launch claude.
 	claude func(dir string, args []string) error
+	// terminal tells whether docket runs in a terminal; tests swap it.
+	terminal func() bool
 
 	version string // this docket's; tests set it
 
@@ -32,7 +34,7 @@ type App struct {
 }
 
 func NewApp(stdout io.Writer) *App {
-	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd, claude: execClaude, version: version}
+	return &App{stdout: stdout, now: time.Now, getwd: os.Getwd, claude: execClaude, terminal: stdoutIsTerminal, version: version}
 }
 
 func Run(args []string, stdout io.Writer) error { return NewApp(stdout).run(args) }
@@ -71,8 +73,9 @@ Edit files, then run docket commit "<reason>". Use done, cancel and defer
 for state changes: they archive files into _archive/, start the next
 repeat and count deferrals. History is git log; undo is git revert.
 
-docket start opens the space's Chief, a Claude Code session; docket
-delegate <id> hands an action's brief to a named agent session.
+Three commands open a Claude Code session in this terminal: docket chief, the
+one you talk to; docket scout, which watches your sources; and docket delegate
+<id>, which works one action's brief. --resume returns to one.
 
 docket finds the space by walking up from the working directory to
 .docket/, or from -C <path>.`
@@ -107,7 +110,8 @@ func (a *App) newRootCommand() *cobra.Command {
 		a.newCloseCommand("done", space.StateDone),
 		a.newCloseCommand("cancel", space.StateCanceled),
 		a.newDeferCommand(),
-		a.newStartCommand(),
+		a.newChiefCommand(),
+		a.newScoutCommand(),
 		a.newDelegateCommand(),
 	)
 	return root
