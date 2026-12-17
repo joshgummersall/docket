@@ -35,7 +35,7 @@ func ChiefPrompt(name string, resume bool) string {
 	}
 	return "You are " + ChiefSession(name) + ", Chief of this docket space. " +
 		"In one step, read AGENTS.md (unless it is loaded), " + SpaceFile + " and the agenda skill (.claude/skills/agenda/SKILL.md), and run `sh .claude/skills/agenda/gather.sh`. Then give me the agenda. " +
-		"Then wait. Do not open Scout unless I say yes when the agenda asks; then run `" + scout + "` in a split (AGENTS.md, Scout)."
+		"Then wait. Do not open Scout unless I say yes when the agenda asks; then run `" + scout + "` in a new terminal (AGENTS.md, Sessions)."
 }
 
 // ScoutPrompt is the first prompt docket scout gives Scout.

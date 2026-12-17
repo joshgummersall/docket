@@ -36,7 +36,7 @@ func (a *App) needTerminal(command string) error {
 	if a.terminal() {
 		return nil
 	}
-	return fmt.Errorf("nothing changed; %s opens a Claude session, so it needs a terminal: run it in a new split or tab", command)
+	return fmt.Errorf("nothing changed; %s opens a Claude session, so it needs a terminal: run it in a new one, not in an agent's shell", command)
 }
 
 // openSession replaces docket with claude as session, with prompt as its first

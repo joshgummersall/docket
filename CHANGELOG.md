@@ -2,6 +2,25 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.17.0
+
+docket works with any terminal.
+
+### What changed
+
+- `AGENTS.md` no longer assumes cmux. It says to open a delegate or Scout in a new terminal (a window, tab or pane), and `.docket/space.md` says how to open one in this space.
+- When `.docket/space.md` does not say how, Chief asks the user once and saves the answer there. If the user opens terminals themselves, Chief gives them the command to run.
+- Before Chief closes a terminal, it checks that the terminal is not its own.
+
+### Watch for
+
+- The upgrade does not change `.docket/space.md`. A line there that names a tool the user no longer has still applies.
+
+### After upgrading
+
+- Read `.docket/space.md`. If it says how to open a new terminal, and that is still right, there is nothing to change. If not, ask the user how, and save the answer there.
+- Read the new `AGENTS.md`: this session still holds the old one. A fresh `docket chief` does the same.
+
 ## 0.16.0
 
 Chief asks before it opens Scout.

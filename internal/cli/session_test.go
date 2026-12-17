@@ -372,13 +372,13 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	if _, err := run(t, root, "commit", "my changes"); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, root, ".docket/space.md", "use cmux:agent-split for handoffs\n")
+	writeFile(t, root, ".docket/space.md", "use my-split for delegates\n")
 	if _, err := run(t, root, "commit", "local rule"); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, root, "Pending.md", "---\nkind: action\n---\n")
 	writeFile(t, root, ".claude/skills/mine/SKILL.md", "the user's own skill\n")
-	writeFile(t, root, ".docket/space.md", "use cmux:agent-split for handoffs\npending rule\n")
+	writeFile(t, root, ".docket/space.md", "use my-split for delegates\npending rule\n")
 	writeFile(t, root, ".claude/settings.json", "{\n  \"model\": \"opus\"\n}\n")
 
 	// init changes nothing on a space.
@@ -434,7 +434,7 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	if got := gitOut(t, root, "show", "HEAD:.claude/settings.json"); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}" {
 		t.Errorf("settings.json not merged and committed: %q", got)
 	}
-	if readFile(t, root, ".docket/space.md") != "use cmux:agent-split for handoffs\npending rule\n" {
+	if readFile(t, root, ".docket/space.md") != "use my-split for delegates\npending rule\n" {
 		t.Error("space.md changed")
 	}
 	if st := gitOut(t, root, "status", "--porcelain"); st != "M .docket/space.md\n?? .claude/skills/mine/\n?? Pending.md" {
