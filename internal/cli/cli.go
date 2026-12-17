@@ -150,9 +150,11 @@ func (a *App) newInitCommand() *cobra.Command {
 		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, Resources/, .gitignore, AGENTS.md and skills",
 		Long: `init creates a space in dir (the current folder by default) and commits
 it, with the docket skills in .claude/skills/. A file that already exists in
-the folder is kept; .claude/settings.json gains a key, if it lacks it, so that
-Claude Code shows no diff for each file a docket command moves. On an existing
-space, init changes nothing: use docket upgrade.`,
+the folder is kept; .claude/settings.json gains the keys it lacks, so that Claude
+Code opens in focus view, shows no diff for each file a docket command moves,
+keeps no memory outside the space, offers files git ignores in its @ picker,
+and leaves out its own git instructions. On an existing space, init changes
+nothing: use docket upgrade.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := a.cwd()

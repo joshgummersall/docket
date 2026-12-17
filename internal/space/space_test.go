@@ -108,7 +108,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if out, err := Git(root, "", "ls-files", ".claude/skills"); err != nil || !strings.Contains(out, "review/SKILL.md") || !strings.Contains(out, "agenda/SKILL.md") {
 		t.Errorf("init did not commit the skills: %q %v", out, err)
 	}
-	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false\n}\n" {
+	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false\n}\n" {
 		t.Errorf("settings.json: %q", got)
 	}
 	if _, err := Init(root, ActorUser, "dev"); err == nil {
@@ -123,7 +123,7 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if _, err := Init(dir, ActorUser, "dev"); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(t, dir, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}\n" {
+	if got := read(t, dir, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false,\n  \"model\": \"opus\"\n}\n" {
 		t.Errorf("init did not merge settings.json: %q", got)
 	}
 	if got := read(t, dir, "CLAUDE.md"); got != "my rules\n" {
@@ -463,14 +463,17 @@ func TestPlainFilesCarryTheirOwnFrontmatter(t *testing.T) {
 }
 
 func TestQuietSettings(t *testing.T) {
+	allSet := `{"bashEditDiffEnabled": true, "viewMode": "default", "autoMemoryEnabled": true, "respectGitignore": true, "includeGitInstructions": true}`
 	for _, c := range []struct {
 		old, want string
 		changed   bool
 	}{
-		{"", "{\n  \"bashEditDiffEnabled\": false\n}\n", true},
-		{"{}\n", "{\n  \"bashEditDiffEnabled\": false\n}\n", true},
-		{`{"a": 1}`, "{\n  \"bashEditDiffEnabled\": false,\"a\": 1}", true},
-		{`{"bashEditDiffEnabled": true}`, `{"bashEditDiffEnabled": true}`, false},
+		{"", "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false\n}\n", true},
+		{"{}\n", "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false\n}\n", true},
+		{`{"a": 1}`, "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false,\"a\": 1}", true},
+		{`{"bashEditDiffEnabled": true}`, "{\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false,\"bashEditDiffEnabled\": true}", true},
+		{`{"viewMode": "default"}`, "{\n  \"bashEditDiffEnabled\": false,\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false,\"viewMode\": \"default\"}", true},
+		{allSet, allSet, false},
 		{"// mine\n{}", "// mine\n{}", false},
 		{"[]", "[]", false},
 		{"null", "null", false},
@@ -481,7 +484,7 @@ func TestQuietSettings(t *testing.T) {
 		}
 		if changed {
 			var m map[string]any
-			if err := json.Unmarshal([]byte(got), &m); err != nil || m["bashEditDiffEnabled"] != false {
+			if err := json.Unmarshal([]byte(got), &m); err != nil || m["bashEditDiffEnabled"] == nil || m["viewMode"] == nil {
 				t.Errorf("quietSettings(%q) gave invalid JSON %q: %v", c.old, got, err)
 			}
 		}

@@ -2,6 +2,30 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.19.0
+
+Sessions open in focus view, and three more Claude Code settings fit docket.
+
+### What changed
+
+- `docket upgrade` adds `"viewMode": "focus"` to `.claude/settings.json` when the file does not set `viewMode`. Claude Code then shows only the user's last prompt, a one-line summary of the work, and the final response. This covers Chief, Scout and delegates.
+- It also adds these, each only when the file does not set it:
+  - `"autoMemoryEnabled": false`: Claude no longer reads or writes its own memory here. What it learns goes in `.docket/space.md`, `about-me.md` and `people/`, with history.
+  - `"respectGitignore": false`: the `@` file picker shows PDFs, scans and office files, which git ignores.
+  - `"includeGitInstructions": false`: sessions no longer carry Claude Code's own commit and pull request instructions, or a git status snapshot from the start.
+- `AGENTS.md` tells sessions to put everything the user must see in the last message of a turn.
+
+### Watch for
+
+- Focus view needs Claude Code's fullscreen renderer. Where that is off, nothing changes until the user runs `/tui fullscreen`.
+- `/focus` switches the open session only: the next one here starts in focus view again.
+
+### After upgrading
+
+- Tell the user that new sessions open in focus view. If they do not want it, set `viewMode` to `"default"` in `.claude/settings.json` and commit. Do not remove the key: the next upgrade would add it again. The same holds for the other three.
+- If you have saved memories about this space or the user, move what is worth keeping into `.docket/space.md`, `about-me.md` or `people/`, and commit. New sessions here do not see them.
+- Read the new `AGENTS.md`: this session still holds the old one. A fresh `docket chief` does the same.
+
 ## 0.18.0
 
 Quiet hours for Scout.

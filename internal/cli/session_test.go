@@ -431,7 +431,7 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	if readFile(t, root, ".claude/skills/mine/SKILL.md") != "the user's own skill\n" {
 		t.Error("the user's own skill changed")
 	}
-	if got := gitOut(t, root, "show", "HEAD:.claude/settings.json"); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"model\": \"opus\"\n}" {
+	if got := gitOut(t, root, "show", "HEAD:.claude/settings.json"); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false,\n  \"model\": \"opus\"\n}" {
 		t.Errorf("settings.json not merged and committed: %q", got)
 	}
 	if readFile(t, root, ".docket/space.md") != "use my-split for delegates\npending rule\n" {

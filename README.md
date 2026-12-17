@@ -143,7 +143,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket init [dir]` | Creates a space |
 | `docket upgrade` | Brings a space up to the installed docket and prints what changed |
 
-`docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`. To have Claude Code compact long conversations earlier, which saves tokens but can lose detail, set `autoCompactWindow` in `.claude/settings.local.json`.
+`docket --help` lists every field a file can have. Settings, such as how soon a deadline shows, are in `.docket/config.toml`. Sessions in a space open in Claude Code's focus view, which shows only your last prompt, a one-line summary of the work and the response. It needs the fullscreen renderer (`/tui fullscreen`). Run `/focus` to switch it in one session, or set `viewMode` to `"default"` in `.claude/settings.json` to turn it off. docket also turns off Claude's own memory here, since what it learns belongs in your files, and lets the `@` file picker show PDFs and scans; these are `autoMemoryEnabled` and `respectGitignore` in the same file. To have Claude Code compact long conversations earlier, which saves tokens but can lose detail, set `autoCompactWindow` in `.claude/settings.local.json`.
 
 ## Upgrade
 
