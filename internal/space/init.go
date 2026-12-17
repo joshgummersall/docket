@@ -222,11 +222,11 @@ Close a project when no real actions remain, even if its outcome is still ahead 
 
 ## Filing
 
-- An area is a folder with ` + "`area.md`" + `; a project is a folder with ` + "`project.md`" + `, usually inside an area. One action per file, in its project's folder. The file name is the title: a concrete next step ("Call Ace Plumbing about the leak.md").
+- An area is a folder with ` + "`area.md`" + `; a project is a folder with ` + "`project.md`" + `, usually inside an area. Start the names of these folders, and of topics in ` + "`Resources/`" + `, with a capital ("Kitchen repair"), unless the name itself does not ("iPhone repair"). To change only a folder's case, use ` + "`git mv`" + ` twice, through another name: macOS hides such a change from git. One action per file, in its project's folder. The file name is the title: a concrete next step ("Call Ace Plumbing about the leak.md").
 - Frontmatter holds the fields (` + "`kind`, `state`, `start`, `deadline`, `tags`, `waiting_on`, `repeat`" + ` for actions; ` + "`revisit`" + ` for decisions). ` + "`docket commit`" + ` assigns IDs; link items as ` + "`[k3f9]`" + `. An action that cannot start until another item is closed waits on it (` + "`waiting_on: [m9eg]`" + `); closing that item clears it.
 - Notes, PDFs, screenshots and reference documents (a risk register, a tracker) sit beside the area or project they concern. ` + "`Resources/<topic>/`" + ` holds topics that are not commitments (Cooking, Tax). A note that describes a scan says what it is and never copies its identifiers.
 - A plain file may carry frontmatter for its own labels (` + "`type: live`" + `), but never ` + "`kind:`" + `, which makes a file tracked. To find stale reference files, list them by last change (` + "`git log -1 --format=%cs -- <file>`" + `), oldest first. When you check one and it is still accurate, add a dated line saying so; that commit is its new date.
-- Context that is not a commitment is plain files: ` + "`people/<name>.md`" + ` for the people the user deals with (who they are to the user, how to reach them, what they decide, what they prefer, dated notes), and ` + "`about-me.md`" + ` for how the user works and what they prefer. Use a person's file name everywhere you name them, ` + "`waiting_on`" + ` included. Read them when they bear on the task; add to them when you learn something durable. The ` + "`docket`" + ` skill has the details.
+- Context that is not a commitment is plain files: ` + "`People/<name>.md`" + ` for the people the user deals with (who they are to the user, how to reach them, what they decide, what they prefer, dated notes), and ` + "`about-me.md`" + ` for how the user works and what they prefer. Use a person's file name everywhere you name them, ` + "`waiting_on`" + ` included. Read them when they bear on the task; add to them when you learn something durable. The ` + "`docket`" + ` skill has the details.
 
 ## Changing things
 
@@ -266,12 +266,12 @@ Chief hands specific work (research, a decision to prepare, sometimes code) to a
 When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate session, ` + "`<name>-scout`" + `, that loops on its own and only reads. It messages you urgent findings and queues the rest as files in ` + "`.docket/scout/findings/`" + `, so it does not interrupt your work.
 
 1. Never open Scout on your own. When it has sources and is not running, the agenda ends by asking the user whether to open it. When they say yes, open it in a new terminal (see Sessions), running ` + "`docket scout`" + ` (with ` + "`--resume`" + ` when your first prompt says so), and say in one line that it is open. Whether it has sources, and its heartbeat, are in the agenda script's output; do not read ` + "`.docket/scout.md`" + ` for that. Scout is running when your list of sessions shows ` + "`<name>-scout`" + `; check, since its next wake can be hours away. If it is there but its ` + "`next wake`" + ` is more than 15 minutes past, tell it to run a pass. With no such list, it is running when its ` + "`next wake`" + ` is not more than 15 minutes past. It outlives a Chief that starts fresh, and a second one would do the work twice.
-2. Handle Scout's findings. Sort the queue at a break in the user's work (see Sessions), and when an urgent message arrives while no piece of work is in progress. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit. When a finding suggests a review, do not file it: offer the user ` + "`/review`" + ` in one line at the break, and drop it if they decline.
+2. Handle Scout's findings. Sort the queue at a break in the user's work (see Sessions), and when an urgent message arrives while no piece of work is in progress. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`Inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit. When a finding suggests a review, do not file it: offer the user ` + "`/review`" + ` in one line at the break, and drop it if they decline.
 3. Changes to what Scout reads go in ` + "`.docket/scout.md`" + `: edit it when the user says, commit, and tell Scout. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
 
 ## Space rules
 
-` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as how to open a new terminal), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket upgrade`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`people/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`review`" + `, ` + "`scout`" + `); ` + "`docket upgrade`" + ` leaves them alone too.
+` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as how to open a new terminal), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket upgrade`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`People/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`review`" + `, ` + "`scout`" + `); ` + "`docket upgrade`" + ` leaves them alone too.
 
 @.docket/space.md
 `
@@ -289,10 +289,14 @@ const spaceTemplate = `# Space rules
 What is particular to this space: rules the user set, the tools and skills to use here, and corrections that should stick. ` + "`AGENTS.md`" + ` imports this file; ` + "`docket upgrade`" + ` never changes it.
 `
 
+// capitalizedDirs are the folders docket named in lower case before ADR 0040;
+// docket upgrade renames them.
+var capitalizedDirs = [][2]string{{"inbox", InboxDir}, {"people", "People"}}
+
 // Update brings an existing space's scaffold to the current template: it
 // rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
 // and the settings.json keys the file lacks,
-// moves local.md and scout.md into .docket/ (ADR 0025),
+// moves local.md and scout.md into .docket/ (ADR 0025), capitalizes Inbox/ and People/ (ADR 0040),
 // and writes missing scaffold files, SpaceFile and ScoutFile among them. It only adds a missing name to
 // config.toml, since its values are the user's. It commits only those files, so other pending
 // changes stay pending; the old versions stay in git. It returns the
@@ -395,6 +399,9 @@ func moveFiles(root string) error {
 		}
 		moves = append(moves, m)
 	}
+	if err := checkCapitalized(root); err != nil {
+		return err
+	}
 	// Update commits the whole index, so nothing of the user's may be staged.
 	if _, err := Git(root, "", "reset", "-q"); err != nil {
 		return err
@@ -412,7 +419,68 @@ func moveFiles(root string) error {
 			return err
 		}
 	}
+	for _, m := range capitalizedDirs {
+		if err := capitalize(root, m[0], m[1]); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// rootNames is the exact names in the space's folder. os.Stat cannot tell
+// inbox from Inbox on a disk that ignores case, as macOS's does.
+func rootNames(root string) (map[string]bool, error) {
+	entries, err := os.ReadDir(root)
+	names := map[string]bool{}
+	for _, e := range entries {
+		names[e.Name()] = true
+	}
+	return names, err
+}
+
+// checkCapitalized refuses a space that holds both names of a folder, which
+// a disk that tells case apart allows: only the user can merge them.
+func checkCapitalized(root string) error {
+	names, err := rootNames(root)
+	if err != nil {
+		return err
+	}
+	for _, m := range capitalizedDirs {
+		if names[m[0]] && names[m[1]] {
+			return fmt.Errorf("both %s/ and %s/ exist: move everything in %s/ to %s/, delete %s/, then run this again", m[0], m[1], m[0], m[1], m[0])
+		}
+	}
+	return nil
+}
+
+// capitalize renames the top-level folder old to new, names that differ only
+// in case, on disk and in git's index. It edits the index itself: git mv
+// refuses such a rename on a disk that ignores case, and git add would keep
+// the old name and stage the user's pending edits.
+func capitalize(root, old, new string) error {
+	names, err := rootNames(root)
+	if err != nil {
+		return err
+	}
+	if names[old] {
+		if err := os.Rename(filepath.Join(root, old), filepath.Join(root, new)); err != nil {
+			return err
+		}
+	}
+	entries, err := Git(root, "", "ls-files", "-s", "-z", "--", old+"/")
+	if err != nil || entries == "" {
+		return err
+	}
+	var remove, add strings.Builder
+	for _, e := range strings.Split(strings.TrimRight(entries, "\x00"), "\x00") {
+		info, name, _ := strings.Cut(e, "\t") // "<mode> <hash> <stage>\t<path>"
+		_, hash, _ := strings.Cut(info, " ")
+		hash, _, _ = strings.Cut(hash, " ")
+		fmt.Fprintf(&remove, "0 %s\t%s\x00", strings.Repeat("0", len(hash)), name)
+		fmt.Fprintf(&add, "%s\t%s\x00", info, new+strings.TrimPrefix(name, old))
+	}
+	_, err = Git(root, remove.String()+add.String(), "update-index", "-z", "--index-info")
+	return err
 }
 
 // writeScaffold writes the scaffold files that are missing. With update, it
@@ -525,7 +593,7 @@ func mergeLines(old, tmpl string) string {
 	return old + "# Added by docket upgrade.\n" + strings.Join(add, "\n") + "\n"
 }
 
-// Init creates a space in dir: a git repo with .docket/, inbox/, _archive/, Resources/,
+// Init creates a space in dir: a git repo with .docket/, Inbox/, _archive/, Resources/,
 // .gitignore, AGENTS.md, SpaceFile, ScoutFile and the docket skills, then commits them. Files that exist are kept.
 func Init(dir, actor, version string) (string, error) {
 	root, err := filepath.Abs(dir)

@@ -33,7 +33,7 @@ func (v *View) days(d string) int {
 
 func (v *View) arrived(d string) bool { return d != "" && v.days(d) <= 0 }
 
-// live: an open item outside inbox/ and _archive/, in an active project.
+// live: an open item outside Inbox/ and _archive/, in an active project.
 func live(it *Item) bool {
 	return !it.Archived && !it.InInbox && it.State == StateActive &&
 		(it.Project == nil || it.Project.State == StateActive)

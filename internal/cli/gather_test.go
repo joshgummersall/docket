@@ -44,9 +44,9 @@ func TestAgendaGather(t *testing.T) {
 	writeFile(t, root, "Home/Research decks.md", "---\nkind: action\nid: k3f9\nwaiting_on: docket-delegate-k3f9\n---\nlong brief\n\n## Report\n\nCedar wins.\n\nAccepted by the user: 2026-12-16\n")
 	writeFile(t, root, "Home/Over/Next July.md", "---\nkind: action\nstart: 2027-07-01\n---\n")
 	writeFile(t, root, "Home/Learn piano.md", "---\nkind: action\nstate: someday\n---\n")
-	writeFile(t, root, "inbox/a note.md", "call the plumber\n")
-	writeFile(t, root, "inbox/long.txt", strings.Repeat("line\n", 25))
-	writeFile(t, root, "inbox/scan.pdf", "BINARY")
+	writeFile(t, root, "Inbox/a note.md", "call the plumber\n")
+	writeFile(t, root, "Inbox/long.txt", strings.Repeat("line\n", 25))
+	writeFile(t, root, "Inbox/scan.pdf", "BINARY")
 	writeFile(t, root, ".docket/last-review", "2026-12-01\n")
 	writeFile(t, root, ".docket/scout.md", "# Scout\n\nreview: 7d\n\n<!-- none -->\n\n### Gmail\nmail\n")
 	writeFile(t, root, ".docket/scout/heartbeat.md", "next wake: soon\n")
@@ -56,7 +56,7 @@ func TestAgendaGather(t *testing.T) {
 	for _, s := range []string{
 		"- Home/area.md (2 open actions)\n", "- Home/Bob's deck/project.md\n", "- Home/Later/project.md (someday)\n",
 		"== Home/Research decks.md\nid: k3f9\n", "Cedar wins.", "Accepted by the user: 2026-12-16",
-		"== inbox/a note.md\ncall the plumber\n", "== inbox/scan.pdf\n", "(5 more lines)\n", "found it", "next wake: soon",
+		"== Inbox/a note.md\ncall the plumber\n", "== Inbox/scan.pdf\n", "(5 more lines)\n", "found it", "next wake: soon",
 		"review: 7d", "last review: 2026-12-01",
 	} {
 		if !strings.Contains(out, s) {

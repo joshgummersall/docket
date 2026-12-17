@@ -147,7 +147,7 @@ func (a *App) load() (*space.Space, string, error) {
 func (a *App) newInitCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "init [dir]",
-		Short: "Create a space: a git repo with .docket/, inbox/, _archive/, Resources/, .gitignore, AGENTS.md and skills",
+		Short: "Create a space: a git repo with .docket/, Inbox/, _archive/, Resources/, .gitignore, AGENTS.md and skills",
 		Long: `init creates a space in dir (the current folder by default) and commits
 it, with the docket skills in .claude/skills/. A file that already exists in
 the folder is kept; .claude/settings.json gains the keys it lacks, so that Claude

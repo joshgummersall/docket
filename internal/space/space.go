@@ -33,7 +33,7 @@ const (
 // Folder and file names with meaning.
 const (
 	MarkerDir  = ".docket"
-	InboxDir   = "inbox"
+	InboxDir   = "Inbox"
 	ArchiveDir = "_archive"
 	// ResourcesDir holds topics that are not commitments (ADR 0019).
 	ResourcesDir = "Resources"
@@ -158,7 +158,7 @@ func parseItem(rel, text string) *Item {
 	}
 	it := &Item{Path: rel, State: StateActive}
 	parts := strings.Split(rel, "/")
-	it.InInbox = parts[0] == InboxDir
+	it.InInbox = strings.EqualFold(parts[0], InboxDir) // inbox/ before ADR 0040
 	for _, p := range parts[:len(parts)-1] {
 		if p == ArchiveDir {
 			it.Archived = true

@@ -46,7 +46,7 @@ find . -path './.*' -prune -o -path ./_archive -prune -o -name '*.md' \
 done
 
 echo '# Inbox'
-find inbox -type f ! -name '.*' -exec sh -c "$show" sh {} +
+find Inbox -type f ! -name '.*' -exec sh -c "$show" sh {} +
 
 # The template's example source sits in an HTML comment.
 if sed -e '/<!--.*-->/d' -e '/<!--/,/-->/d' .docket/scout.md 2>/dev/null | grep -q '^### '; then

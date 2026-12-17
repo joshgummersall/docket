@@ -54,7 +54,7 @@ Just talk. Claude matches what you say to a workflow, or you can type its comman
 | Something comes up | "I promised to send Sam the photos" | `/capture` |
 | You finish something | "I paid the water bill" | |
 | You settle a question | "We're going with Ace Plumbing because they can come this week" | `/decide` |
-| Files pile up in `inbox/` | "Clear my inbox" | `/clarify` |
+| Files pile up in `Inbox/` | "Clear my inbox" | `/clarify` |
 | The lists feel stale | "Let's do a review" | `/review` |
 
 You can also ask about the past: "What am I waiting on?", "Why did we choose Ace?", "Where is my W-2?"
@@ -65,7 +65,7 @@ You can also ask about the past: "What am I waiting on?", "Why did we choose Ace
 - **Do a review now and then.** There is no set day. It finds projects with no next step, people who have not replied, and things you keep putting off. The agenda reminds you when 14 days have passed since the last one.
 - **Give a deadline only when the date is real.** Claude never invents one, so a deadline in your agenda means something.
 - **Say why.** Your reason goes into the history, where you can find it months later.
-- **Use `inbox/` as a drop box.** Save scans, PDFs and notes there from any app, then have Claude file them.
+- **Use `Inbox/` as a drop box.** Save scans, PDFs and notes there from any app, then have Claude file them.
 - **Correct Claude once.** If the correction should last, ask it to add the rule to `.docket/space.md`.
 
 ### What Claude does without asking
@@ -100,14 +100,14 @@ Scout also suggests a review when one is due, in case Chief stays open for weeks
 
 ```
 ~/docket/
-  inbox/                     drop anything here
+  Inbox/                     drop anything here
   Home/
     area.md                  an area: something you keep up
     Kitchen repair/
       project.md             a project: an outcome with an end
       Call Ace Plumbing.md   an action: one next step
       quote.pdf              a file, beside what it concerns
-  people/Dana Lee.md         what Claude should know about Dana
+  People/Dana Lee.md         what Claude should know about Dana
   Resources/                 topics you keep notes on
   about-me.md                how you work
   _archive/                  closed projects

@@ -19,7 +19,7 @@ _Avoid_: Update, refresh
 A markdown file whose frontmatter has `kind:`. Every other file is plain content docket ignores, except for link checks.
 
 **Inbox**:
-The `inbox/` folder. Anything may drop a file there (a phone shortcut, Mail, Finder); the agent files its contents.
+The `Inbox/` folder. Anything may drop a file there (a phone shortcut, Mail, Finder); the agent files its contents.
 
 **Archive**:
 An `_archive/` folder. Closed actions and decisions move to the one in their own folder; a closed project's folder moves to the top-level one. Nothing under `_archive/` shows in lists.
@@ -76,7 +76,7 @@ _Avoid_: Summary, transcript
 A plain file the agent reads when it bears on a task: a Person file, or `about-me.md` about how the user works.
 
 **Person file**:
-A plain file `people/<name>.md`: who someone is to the user, how to reach them, what they decide, what they prefer, and dated notes. Its name is how every item names that person, `waiting_on` included. Not a tracked file.
+A plain file `People/<name>.md`: who someone is to the user, how to reach them, what they decide, what they prefer, and dated notes. Its name is how every item names that person, `waiting_on` included. Not a tracked file.
 _Avoid_: Contact
 
 **Space rules**:
@@ -96,7 +96,7 @@ Something in a Source that the user must do, decide, answer or know soon, with i
 ## Workflow (GTD)
 
 **Capture**:
-Writing a new Item where it belongs, or a file into `inbox/` when there is no time to decide.
+Writing a new Item where it belongs, or a file into `Inbox/` when there is no time to decide.
 
 **Clarify**:
 Deciding what an inbox file is: trash, do now, Action, Waiting for, Project, Someday, Note or Decision.

@@ -81,7 +81,7 @@ func home(t *testing.T) string {
 
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
-	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", ".docket/space.md", "inbox/.gitkeep", "_archive/.gitkeep", "Resources/.gitkeep",
+	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", ".docket/space.md", "Inbox/.gitkeep", "_archive/.gitkeep", "Resources/.gitkeep",
 		".claude/skills/docket/SKILL.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/review/SKILL.md", ".claude/skills/scout/SKILL.md", ".docket/scout.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
@@ -321,7 +321,7 @@ func TestDeferCountsAndRespectsDeadline(t *testing.T) {
 
 func TestViews(t *testing.T) {
 	root := home(t)
-	write(t, root, "inbox/scan.pdf", "x")
+	write(t, root, "Inbox/scan.pdf", "x")
 	write(t, root, "Someday trip.md", "---\nkind: action\nstate: someday\n---\n")
 	write(t, root, "Decide car.md", "---\nkind: decision\nrevisit: 2026-12-01\n---\n")
 	commit(t, root, "more")
@@ -341,7 +341,7 @@ func TestViews(t *testing.T) {
 		t.Errorf("waiting:\n%s", w)
 	}
 	r := v.Review(func(string) string { return "2026-10-01" })
-	for _, want := range []string{"1. Inbox (1 to file)", "`inbox/scan.pdf`", "Kitchen _(project)_ · Home · **due 2026-12-15 Tue (2d)** · `Home/Kitchen/project.md` · untouched 73 days", "Someday trip", "1 active project(s)"} {
+	for _, want := range []string{"1. Inbox (1 to file)", "`Inbox/scan.pdf`", "Kitchen _(project)_ · Home · **due 2026-12-15 Tue (2d)** · `Home/Kitchen/project.md` · untouched 73 days", "Someday trip", "1 active project(s)"} {
 		if !strings.Contains(r, want) {
 			t.Errorf("review lacks %q:\n%s", want, r)
 		}

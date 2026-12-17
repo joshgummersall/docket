@@ -364,7 +364,7 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 		t.Fatal("config edit missed")
 	}
 	writeFile(t, root, ".docket/config.toml", cfg)
-	os.Remove(filepath.Join(root, "inbox/.gitkeep"))
+	os.Remove(filepath.Join(root, "Inbox/.gitkeep"))
 	writeFile(t, root, ".claude/skills/clarify/SKILL.md", "old skill\n")
 	writeFile(t, root, ".claude/skills/docket-dropped/SKILL.md", "a skill docket no longer ships\n")
 	writeFile(t, root, ".claude/skills/weekly-review/SKILL.md", "its name before ADR 0026\n")
@@ -407,8 +407,8 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	if readFile(t, root, ".docket/config.toml") != cfg {
 		t.Error("config.toml was changed")
 	}
-	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
-		t.Error("inbox/.gitkeep not restored")
+	if _, err := os.Stat(filepath.Join(root, "Inbox/.gitkeep")); err != nil {
+		t.Error("Inbox/.gitkeep not restored")
 	}
 	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "Upgrade space to docket dev|agent" {
 		t.Errorf("commit: %q", got)
@@ -508,14 +508,14 @@ func TestUpgradeAddsAMissingSpaceMD(t *testing.T) {
 func TestInitWithNoDirUsesTheEnclosingSpace(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	os.MkdirAll(filepath.Join(root, "Home"), 0o755)
-	os.Remove(filepath.Join(root, "inbox/.gitkeep"))
+	os.Remove(filepath.Join(root, "Inbox/.gitkeep"))
 	if _, err := run(t, root, "commit", "drop gitkeep"); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := run(t, filepath.Join(root, "Home"), "upgrade"); err != nil || !strings.Contains(out, "Committed") {
 		t.Fatalf("upgrade from a subfolder: %v\n%s", err, out)
 	}
-	if _, err := os.Stat(filepath.Join(root, "inbox/.gitkeep")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "Inbox/.gitkeep")); err != nil {
 		t.Error("upgrade did not refresh the enclosing space")
 	}
 	if _, err := os.Stat(filepath.Join(root, "Home", ".docket")); !os.IsNotExist(err) {
@@ -672,5 +672,59 @@ func TestInitStampsANewSpace(t *testing.T) {
 	}
 	if got := gitOut(t, filepath.Join(tmp, "sp"), "show", "HEAD:.docket/version"); got != "0.13.0" {
 		t.Errorf("stamp: %q", got)
+	}
+}
+
+// upgrade gives the folders docket named in lower case a capital, on disk and
+// in git, and leaves the user's pending edits pending (ADR 0040).
+func TestUpgradeCapitalizesFolders(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	if err := os.Rename(filepath.Join(root, "Inbox"), filepath.Join(root, "inbox")); err != nil {
+		t.Fatal(err)
+	}
+	gitOut(t, root, "rm", "-rq", "--cached", "Inbox")
+	writeFile(t, root, "people/Zoë Lee.md", "Who: a friend\n")
+	writeFile(t, root, "inbox/old.md", "call the plumber\n")
+	gitOut(t, root, "add", "-A")
+	gitOut(t, root, "commit", "-qm", "before ADR 0040")
+	writeFile(t, root, "people/Zoë Lee.md", "Who: a friend\nReach: pending\n")
+	writeFile(t, root, "inbox/new.md", "not committed\n")
+	writeFile(t, root, "inbox/scan.pdf", "ignored by git")
+
+	if out, err := run(t, root, "upgrade"); err != nil {
+		t.Fatalf("upgrade: %v\n%s", err, out)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, e := range entries {
+		names[e.Name()] = true
+	}
+	if !names["Inbox"] || !names["People"] || names["inbox"] || names["people"] {
+		t.Errorf("folders: %v", names)
+	}
+	tree := gitOut(t, root, "-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "HEAD")
+	for _, want := range []string{"Inbox/.gitkeep", "Inbox/old.md", "People/Zoë Lee.md"} {
+		if !strings.Contains(tree, want) {
+			t.Errorf("%s not committed:\n%s", want, tree)
+		}
+	}
+	if strings.Contains(tree, "inbox/") || strings.Contains(tree, "people/") {
+		t.Errorf("old names still in git:\n%s", tree)
+	}
+	if got := gitOut(t, root, "show", "HEAD:People/Zoë Lee.md"); got != "Who: a friend" {
+		t.Errorf("a pending edit was committed: %q", got)
+	}
+	if st := gitOut(t, root, "-c", "core.quotePath=false", "status", "--porcelain"); st != "M \"People/Zoë Lee.md\"\n?? Inbox/new.md" {
+		t.Errorf("status: %q", st)
+	}
+	if _, err := os.Stat(filepath.Join(root, "Inbox/scan.pdf")); err != nil {
+		t.Error("an ignored file was lost")
+	}
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	if out, err := run(t, root, "upgrade"); err != nil || gitOut(t, root, "rev-parse", "HEAD") != head {
+		t.Errorf("a second upgrade: %v\n%s", err, out)
 	}
 }

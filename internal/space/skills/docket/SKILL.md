@@ -10,7 +10,7 @@ Commands find the space by walking up from the working directory; from elsewhere
 ## Files
 
 - A **decision** is a file with `kind: decision` and `## Context`, `## Options`, `## Why`, `## Revisit when` sections.
-- `inbox/` is for files dropped from outside. `_archive/` holds closed items. git ignores binaries; iCloud backs them up.
+- `Inbox/` is for files dropped from outside. `_archive/` holds closed items. git ignores binaries; iCloud backs them up.
 
 Frontmatter fields: `kind`, `id` (docket assigns it), `tags` (a list; quote `@` tags: `["@calls"]`), `state` (`active` default, `someday`), `start`, `deadline`, `revisit` (decisions), `waiting_on`, `repeat` (`every 2 weeks from completion`). Dates are `YYYY-MM-DD`; `docket today` prints today's date and weekday, so compute dates from it, not from memory.
 
@@ -20,7 +20,7 @@ Link items as `[k3f9]` (the ID). A bracketed word that is not a link goes in bac
 
 ## People
 
-One plain file per person in `people/`, named as the user names them (`people/Dana Lee.md`). Use that exact name everywhere (`waiting_on: Dana Lee`, notes, decisions), so one search finds every item that involves them.
+One plain file per person in `People/`, named as the user names them (`People/Dana Lee.md`). Use that exact name everywhere (`waiting_on: Dana Lee`, notes, decisions), so one search finds every item that involves them.
 
 ```markdown
 # Dana Lee

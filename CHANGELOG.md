@@ -2,6 +2,27 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.20.0
+
+Folder names start with a capital.
+
+### What changed
+
+- `inbox/` is now `Inbox/`, and `people/` is `People/`. `docket upgrade` renames them and commits that. Their files do not change, and edits not yet committed stay so.
+- `AGENTS.md` says to start the names of area, project and `Resources/` topic folders with a capital. docket does not check it.
+- `_archive/` keeps its name.
+
+### Watch for
+
+- If both `inbox/` and `Inbox/` exist, which a Mac does not allow by default, the upgrade stops and says how to merge them.
+
+### After upgrading
+
+- Ask the user whether a phone shortcut, a mail rule or another app saves files to `inbox`. They must change it to `Inbox`: a phone may otherwise make a second folder.
+- If `.docket/space.md`, `.docket/scout.md` or the user's own skills name `inbox/` or `people/`, change the names there and commit.
+- If an area, project or topic folder starts with a small letter, offer to rename it. Use `git mv` twice, through another name (`git mv kitchen tmp-kitchen`, then `git mv tmp-kitchen Kitchen`), since macOS hides a change of case from git.
+- Read the new `AGENTS.md`: this session still holds the old one. A fresh `docket chief` does the same.
+
 ## 0.19.0
 
 Sessions open in focus view, and three more Claude Code settings fit docket.

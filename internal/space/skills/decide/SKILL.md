@@ -6,7 +6,7 @@ argument-hint: [the decision]
 
 If the `docket` skill is not loaded, load it in the same step as the first search.
 
-1. **Find what it touches.** Search the space's files (two or three phrasings of the subject) for the project or area it belongs in and any earlier decision on the same question. Read the `people/` file of each person who takes part; their `Decides:` line may say who must approve.
+1. **Find what it touches.** Search the space's files (two or three phrasings of the subject) for the project or area it belongs in and any earlier decision on the same question. Read the `People/` file of each person who takes part; their `Decides:` line may say who must approve.
 2. **Draft it** from the conversation, in the user's words where possible. The file name is the choice itself ("Use Ace Plumbing, not Smith.md"):
 
    ```markdown
@@ -17,7 +17,7 @@ If the `docket` skill is not loaded, load it in the same step as the first searc
    ## Context
    <the situation and the question>
    ## Who decides
-   <only when someone other than the user decides or must approve: their names, as in people/>
+   <only when someone other than the user decides or must approve: their names, as in People/>
    ## Options
    - <each option considered, with its main trade-off>
    ## Why
