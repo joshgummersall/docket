@@ -103,8 +103,8 @@ func (a *App) newScoutCommand() *cobra.Command {
 		"Open Scout (<name>-scout), which watches your sources, in this terminal; --resume returns to it",
 		`scout replaces docket with claude in the space folder, as a session named
 <name>-scout that loops over the sources in .docket/scout.md, reads only, and
-messages Chief what needs the user (the scout skill). Chief opens it when
-.docket/scout.md lists sources; scout --resume returns to it. It runs on
+messages Chief what needs the user (the scout skill). The agenda asks
+whether to open it when it is not running; scout --resume returns to it. It runs on
 scout_model in .docket/config.toml: sonnet unless you change it. scout_tools
 and scout_autocompact there keep its context small.`,
 		func(root string, cfg space.Config, resume bool) error {

@@ -2,6 +2,24 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.16.0
+
+Chief asks before it opens Scout.
+
+### What changed
+
+- When Scout has sources and is not running, the agenda ends with one question: whether to open it. Chief opens it only on a yes, and asks once a session. Before, a fresh Chief opened Scout by itself.
+- That question replaces the "Scout down" line under Due.
+
+### Watch for
+
+- Until Scout is open, nothing reads its sources.
+
+### After upgrading
+
+- If `.docket/space.md` says to open Scout at the start, offer the user to remove that.
+- Read the new `AGENTS.md` and agenda skill: this session still holds the old ones. A fresh `docket chief` does the same.
+
 ## 0.15.2
 
 A security fix for `docket delegate`.

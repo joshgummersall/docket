@@ -258,7 +258,7 @@ func TestChiefOpensChief(t *testing.T) {
 		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-chief" {
 			t.Errorf("%v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-chief", "AGENTS.md", ".docket/space.md", "agenda skill", "Scout has no sources"} {
+		for _, s := range []string{"docket-chief", "AGENTS.md", ".docket/space.md", "agenda skill", "Do not open Scout unless I say yes"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}

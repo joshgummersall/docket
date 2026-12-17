@@ -7,12 +7,12 @@ The agenda needs no other skill; it is read-only, with the same format every run
 
 ## The agenda
 
-Run `sh .claude/skills/agenda/gather.sh` from the space's folder, once. It prints everything the agenda needs: the `docket today`, `docket upcoming` and `docket waiting` lists, areas and open projects, delegated items with their reports, the inbox, Scout's findings and heartbeat, and the review dates. Write the agenda from that output alone: each further command makes the user wait. Read one more file only when a line cannot be written without it. If you just ran it for this request, do not run it again.
+Run `sh .claude/skills/agenda/gather.sh` from the space's folder, once. It prints everything the agenda needs: the `docket today`, `docket upcoming` and `docket waiting` lists, areas and open projects, delegated items with their reports, the inbox, Scout's findings and heartbeat, and the review dates. Write the agenda from that output alone: each further command makes the user wait. Read one more file only when a line cannot be written without it. If you just ran it for this request, do not run it again. In the same step, look for `<name>-scout` in your list of sessions, if you have one.
 
 Show the sections in this order, with these headings. Omit an empty section completely: no heading, no "none" line.
 
 1. **Inbox**: one line per file, with where you would file it. Add one line per file in `.docket/scout/findings/` (Scout's queued findings), with where you would file it. File nothing until the user says so.
-2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If Scout has sources, look at its heartbeat: when it is missing, has no `next wake`, or that time passed more than 15 minutes before `Now`, add "Scout down since <last pass>" (say "Scout starting" instead if you opened it in this session in the last 15 minutes, or will open it right after this agenda), and add any source whose line shows an error.
+2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If Scout has sources, add any source whose heartbeat line shows an error.
 3. **Areas**: an executive summary, one line per area with open items: what is in motion (up to three projects by name, then "and N more"), the next date that matters (`docket upcoming` shows 30 days; skip the date when an area has none there), and what is waiting on someone. An area with open actions but no date there still gets its line: "1 open action, nothing dated in the next 30 days". Skip areas with 0 open actions and no active project; name them in one closing line ("Quiet: Car, Finances").
 4. **Reports**: each delegate whose file has a `## Report` and whose item is still open, so the report is not filed yet: one line on what came back; say so if it has an `Accepted by the user` line.
 5. **Delegates**: each delegate still working (`waiting_on` is `<name>-delegate-<id>`, no `## Report` yet), one line with the item, its session name and any deadline the lists show.
@@ -23,7 +23,9 @@ End with one line when a review is due: "Last review 16 days ago; `/review` when
 
 When `docket today` starts with a line about the docket version, open the agenda with it in one line, such as "docket 0.13.0 is installed; say the word and I'll upgrade this space." (`AGENTS.md` says how.)
 
-Cite items as `[k3f9] Call Ace Plumbing`. If Inbox, Due and Reports are empty and no delegate's deadline is near or past, open with "Nothing needs you right now." Do not describe what you read or ran. Keep it under about 25 lines, ask no question, and wait for the user.
+If Scout has sources and is not running (`AGENTS.md`, Scout, says how to tell), make the very last line a question: "Scout is not running (last pass <time>). Open it?" Open it only when the user says yes. If they say no or do not answer it, do not ask again in this session unless they ask about Scout.
+
+Cite items as `[k3f9] Call Ace Plumbing`. If Inbox, Due and Reports are empty and no delegate's deadline is near or past, open with "Nothing needs you right now." Do not describe what you read or ran. Keep it under about 25 lines, ask no question but the one about Scout, and wait for the user.
 
 ## Plan the day
 

@@ -27,7 +27,7 @@ const oldDelegateRulesHeading = "## Handoff rules"
 func ScoutSession(name string) string { return name + "-scout" }
 
 // ChiefPrompt is the first prompt docket chief gives Chief. A
-// resumed Chief resumes Scout too, if it stopped.
+// resumed Chief resumes Scout too, if the user wants it open.
 func ChiefPrompt(name string, resume bool) string {
 	scout := "docket scout"
 	if resume {
@@ -35,7 +35,7 @@ func ChiefPrompt(name string, resume bool) string {
 	}
 	return "You are " + ChiefSession(name) + ", Chief of this docket space. " +
 		"In one step, read AGENTS.md (unless it is loaded), " + SpaceFile + " and the agenda skill (.claude/skills/agenda/SKILL.md), and run `sh .claude/skills/agenda/gather.sh`. Then give me the agenda. " +
-		"Only after you have shown it, if the script's output does not say that Scout has no sources, and Scout is not running, open it in a split by running `" + scout + "` there (AGENTS.md, Scout). Then wait."
+		"Then wait. Do not open Scout unless I say yes when the agenda asks; then run `" + scout + "` in a split (AGENTS.md, Scout)."
 }
 
 // ScoutPrompt is the first prompt docket scout gives Scout.

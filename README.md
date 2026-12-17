@@ -90,7 +90,7 @@ interval: 10m
 Read #infra. Actionable: a question to me, or a decision I own. Skip bot posts.
 ```
 
-Then run `docket scout` in another terminal. With a skill that opens terminal splits, Chief starts Scout for you. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model.
+Then run `docket scout` in another terminal. With a skill that opens terminal splits, Chief can open it for you: when Scout is not running, the agenda asks. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model.
 
 Scout also suggests a review when one is due, in case Chief stays open for weeks. To change the 14 days for both Scout and the agenda, set `review: 14d` at the top of `.docket/scout.md` to another number of days, or to `off`.
 
