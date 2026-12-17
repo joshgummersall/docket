@@ -2,6 +2,18 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.15.2
+
+A security fix for `docket delegate`.
+
+### What changed
+
+- docket checks a session's name and its saved conversation ID before it uses them. In 0.15.1, running `docket delegate` on an already delegated action whose `id` had been edited to hold shell code would have run that code. `docket commit` refuses such an ID, so only a file that never passed it could do this.
+
+### After upgrading
+
+- Nothing to change.
+
 ## 0.15.1
 
 `--resume` returns straight to the last conversation.

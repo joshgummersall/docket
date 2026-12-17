@@ -7,11 +7,15 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 )
 
 // SessionsDir holds, for each session docket opens, the Claude Code ID of its
 // latest conversation (ADR 0034). It is machine state: git ignores it.
 const SessionsDir = MarkerDir + "/sessions"
+
+// conversationID matches Claude Code's IDs, which are UUIDs, and never a flag.
+var conversationID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 
 // SessionArgs returns the claude arguments that open session, or with resume
 // return to its latest conversation. Names repeat, since each fresh Chief has
@@ -19,6 +23,11 @@ const SessionsDir = MarkerDir + "/sessions"
 // hook that saves what Claude Code tells it whenever a conversation starts;
 // /clear starts one with a new ID.
 func SessionArgs(root, session string, resume bool) ([]string, error) {
+	// The name goes into the hook's shell command and a file path. A delegate's
+	// holds an ID from a file that may not have passed docket commit.
+	if !validName.MatchString(session) {
+		return nil, fmt.Errorf("session name %q: use letters, digits, '.', '_' and '-'", session)
+	}
 	dir := filepath.Join(root, SessionsDir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -27,7 +36,7 @@ func SessionArgs(root, session string, resume bool) ([]string, error) {
 	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n"), 0o644); err != nil {
 		return nil, err
 	}
-	// A session name needs no quoting (ADR 0012). tee overwrites even under
+	// tee overwrites even under
 	// noclobber, and what a SessionStart hook prints would go to the agent.
 	settings, err := json.Marshal(map[string]any{"hooks": map[string]any{"SessionStart": []any{
 		map[string]any{"hooks": []any{map[string]any{
@@ -68,6 +77,9 @@ func lastConversation(path string) (string, error) {
 	}
 	if err := json.Unmarshal(b, &start); err != nil {
 		return "", fmt.Errorf("%s: %v; delete it to pick the session by name", path, err)
+	}
+	if !conversationID.MatchString(start.ID) {
+		return "", fmt.Errorf("%s: session_id %q is not a conversation ID; delete the file to pick the session by name", path, start.ID)
 	}
 	return start.ID, nil
 }

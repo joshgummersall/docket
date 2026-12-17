@@ -105,6 +105,26 @@ func TestDelegateWritesTheRulesCommitsAndOpens(t *testing.T) {
 	}
 }
 
+// A session name goes into a hook's shell command, and a saved ID into
+// claude's arguments, so neither may come unchecked from a file.
+func TestSessionsRefuseUnsafeNamesAndIDs(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	id := "x$(touch pwned)"
+	writeFile(t, root, "Plan.md", "---\nkind: action\nid: "+id+"\nwaiting_on: sp-delegate-"+id+"\n---\nA plan.\n\n## Delegate rules\n")
+	// run fails the test if claude is launched.
+	for _, args := range [][]string{{"delegate", "Plan.md"}, {"delegate", "Plan.md", "--resume"}} {
+		if _, err := run(t, root, args...); err == nil {
+			t.Errorf("%v took the ID %q", args, id)
+		}
+	}
+	for _, id := range []string{"--dangerously-skip-permissions", "a b", ""} {
+		writeFile(t, root, ".docket/sessions/sp-chief.json", `{"session_id":"`+id+`"}`)
+		if _, err := run(t, root, "chief", "--resume"); err == nil || !strings.Contains(err.Error(), "sp-chief.json") {
+			t.Errorf("saved ID %q: %v", id, err)
+		}
+	}
+}
+
 func TestSessionsNeedATerminal(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	writeFile(t, root, "Plan.md", brief)
