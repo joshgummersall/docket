@@ -2,6 +2,26 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.20.1
+
+Fixes from a prompt audit: one conflict between rules, and examples that went against them.
+
+### What changed
+
+- The agenda is not a break. It lists Scout's queued findings and waits; Chief sorts the queue when the next piece of work is over, or when the user asks. `AGENTS.md` said the opposite of the `agenda` skill.
+- The `docket` skill's people example calls the user `<Name>`, not "the user", as `AGENTS.md` asks.
+- The `decide` skill's template no longer shows a made-up `revisit:` date.
+- The `clarify` skill no longer cites an ADR, which a space does not have.
+- The `scout` skill no longer tells Scout to deny permission prompts: the user answers them. Scout still never calls a tool that writes.
+
+### Watch for
+
+- Scout findings that are routine now wait past the agenda, until the first piece of work ends.
+
+### After upgrading
+
+- Read the new `AGENTS.md`: this session still holds the old one. A fresh `docket chief` does the same.
+
 ## 0.20.0
 
 Folder names start with a capital.

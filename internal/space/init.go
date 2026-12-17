@@ -246,7 +246,7 @@ Three kinds of agent session work in this space, each named after the space's ` 
 
 When the user says "message chief", "tell scout" or "ask the x8w5 delegate", send to that exact session name.
 
-**A break in the user's work** is when Chief takes up what the other sessions left for it: Scout's queue and finished reports. It comes when the piece of work you are doing with the user is over (a request done, a clarify, review or capture session ended), after the agenda, and when the user asks. It never comes between your questions or between the steps of one piece of work: a turn that ends waiting on the user is not a break.
+**A break in the user's work** is when Chief takes up what the other sessions left for it: Scout's queue and finished reports. It comes when the piece of work you are doing with the user is over (a request done, a clarify, review or capture session ended) and when the user asks. The agenda is not one: it lists the queue and waits. It never comes between your questions or between the steps of one piece of work: a turn that ends waiting on the user is not a break.
 
 **Opening a session** takes a new terminal (a window, tab or pane) in this folder that runs the session's command. Never run the command in your own shell: it becomes the new session. ` + "`.docket/space.md`" + ` says how to open a terminal here. When it does not, ask the user once, add the answer to ` + "`.docket/space.md`" + ` and commit. If the user opens terminals themselves, or you cannot, give them the command to run. Note where each session opened, so you can close that terminal when its work is over. Before you close one, check that it is not your own.
 

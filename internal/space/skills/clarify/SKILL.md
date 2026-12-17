@@ -18,7 +18,7 @@ For each file whose outcome you can tell, decide: the outcome, the title (a conc
 - A file the user keeps for reference (a tax form, a vet record) moves beside the items it concerns, with a Note describing it: what it is, its date, who it involves, the facts someone would search for. Never copy identifiers; say where they are.
 - A file that asks for something (a bill, a renewal) becomes an action, with the file moved beside it.
 
-Filing is routine (ADR 0011): make these changes directly and `docket commit "clarify inbox" --actor agent`. Then report them as one list grouped by outcome, do-now items first, one line each: `Inbox/<file> → <outcome> · <path> · tags · dates`, and the commit hash, so the user can name anything to change (`git revert` undoes the lot).
+Filing is routine: make these changes directly and `docket commit "clarify inbox" --actor agent`. Then report them as one list grouped by outcome, do-now items first, one line each: `Inbox/<file> → <outcome> · <path> · tags · dates`, and the commit hash, so the user can name anything to change (`git revert` undoes the lot).
 
 Leave for step 3, not step 2: trashing anything that is not plainly junk, a new area, and anything you are unsure of.
 

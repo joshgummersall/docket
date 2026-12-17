@@ -12,7 +12,7 @@ If the `docket` skill is not loaded, load it in the same step as the first searc
    ```markdown
    ---
    kind: decision
-   revisit: 2027-06-01
+   revisit: <YYYY-MM-DD; leave the line out when a condition, not a date, should reopen it>
    ---
    ## Context
    <the situation and the question>

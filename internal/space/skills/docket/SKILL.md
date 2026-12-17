@@ -24,7 +24,7 @@ One plain file per person in `People/`, named as the user names them (`People/Da
 
 ```markdown
 # Dana Lee
-Who: the user's sister-in-law, in Denver.
+Who: <Name>'s sister-in-law, in Denver.
 Reach: text; slow on email.
 Decides: holiday plans for her side of the family.
 Prefers: plans settled a month ahead.
