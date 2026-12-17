@@ -102,6 +102,8 @@ Each source is checked every ` + "`interval`" + `, and less often while it stays
 
 Scout and the agenda suggest a review when ` + "`review`" + ` has passed since the last one; ` + "`review: off`" + ` stops that.
 
+To stop all checks at night, add a line such as ` + "`quiet: 22:00-07:00`" + ` (local time) beside the values above. Scout then sleeps until the end, and even an urgent finding waits. A source may set its own ` + "`quiet`" + `, or ` + "`quiet: off`" + ` to be checked all night.
+
 ## Sources
 
 One ` + "`### <name>`" + ` section per source: what to read, and what counts as actionable, in plain words. With no sources, Scout does not start.

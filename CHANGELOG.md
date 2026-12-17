@@ -2,6 +2,25 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.18.0
+
+Quiet hours for Scout.
+
+### What changed
+
+- A line such as `quiet: 22:00-07:00` at the top of `.docket/scout.md` stops Scout's checks in those hours, in local time. Scout sleeps until they end, then reads everything new since its last check.
+- A source may set its own `quiet:`, or `quiet: off` to be checked all night.
+- With no `quiet:` line, Scout works as before.
+
+### Watch for
+
+- An urgent finding that arrives in quiet hours waits until they end.
+
+### After upgrading
+
+- If `.docket/scout.md` lists sources, ask the user whether they want quiet hours, and which. If they do, add the line beside `interval`, then ask whether any source must be checked all night, and commit.
+- If Scout is running, tell it to read its skill (`.claude/skills/scout/SKILL.md`) and `.docket/scout.md` again.
+
 ## 0.17.0
 
 docket works with any terminal.
