@@ -2,6 +2,24 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.15.1
+
+`--resume` returns straight to the last conversation.
+
+### What changed
+
+- `docket chief --resume`, `docket scout --resume` and `docket delegate <id> --resume` open the latest conversation of that session. Before, Claude Code showed a list to pick from, because every Chief has the same name.
+- docket keeps each session's latest conversation ID in `.docket/sessions/`, which git ignores. It follows `/clear`.
+
+### Watch for
+
+- A session opened with an older docket has no ID kept, so its first `--resume` may still show the list. Pick the newest; after that it is direct.
+- `--resume` after `/clear` returns to the cleared conversation. The one before it is in `claude --resume`.
+
+### After upgrading
+
+- Nothing to change. Sessions that are open now keep working.
+
 ## 0.15.0
 
 Each session has its own command: `docket chief`, `docket scout` and `docket delegate <id>`.

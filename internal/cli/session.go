@@ -39,17 +39,20 @@ func (a *App) needTerminal(command string) error {
 	return fmt.Errorf("nothing changed; %s opens a Claude session, so it needs a terminal: run it in a new split or tab", command)
 }
 
-// nameFlag is the claude flag that comes before a session's name.
-func nameFlag(resume bool) string {
-	if resume {
-		return "--resume"
+// openSession replaces docket with claude as session, with prompt as its first
+// message. flags go before the rest: --tools takes every word up to the next
+// flag, so it must not come right before the prompt.
+func (a *App) openSession(root, session, prompt string, resume bool, flags ...string) error {
+	args, err := space.SessionArgs(root, session, resume)
+	if err != nil {
+		return err
 	}
-	return "--name"
+	return a.claude(root, append(append(flags, args...), prompt))
 }
 
 // newSessionCommand makes chief or scout: a command that opens one of the
-// space's two standing sessions with the claude arguments args returns.
-func (a *App) newSessionCommand(name, short, long string, args func(cfg space.Config, resume bool) []string) *cobra.Command {
+// space's two standing sessions, as open does.
+func (a *App) newSessionCommand(name, short, long string, open func(root string, cfg space.Config, resume bool) error) *cobra.Command {
 	var resume bool
 	c := &cobra.Command{
 		Use:   name,
@@ -72,7 +75,7 @@ func (a *App) newSessionCommand(name, short, long string, args func(cfg space.Co
 			if err != nil {
 				return err
 			}
-			return a.claude(root, args(cfg, resume))
+			return open(root, cfg, resume)
 		},
 	}
 	c.Flags().BoolVar(&resume, "resume", false, "return to the last session instead of starting a new one")
@@ -87,10 +90,11 @@ named <name>-chief, where name is the name in .docket/config.toml (the
 folder name when it has none). Its first prompt has the agent read
 AGENTS.md and .docket/space.md and give the agenda (the agenda skill):
 reports ready, what is due, the inbox, and a line per area. After a
-crash or restart, chief --resume returns to the same thread, with the same
-prompt. docket does not check whether the thread exists.`,
-		func(cfg space.Config, resume bool) []string {
-			return []string{nameFlag(resume), space.ChiefSession(cfg.Name), space.ChiefPrompt(cfg.Name, resume)}
+crash or restart, chief --resume returns to its latest conversation, with the
+same prompt. A hook keeps that conversation's ID in .docket/sessions/, which
+git ignores.`,
+		func(root string, cfg space.Config, resume bool) error {
+			return a.openSession(root, space.ChiefSession(cfg.Name), space.ChiefPrompt(cfg.Name, resume), resume)
 		})
 }
 
@@ -103,20 +107,18 @@ messages Chief what needs the user (the scout skill). Chief opens it when
 .docket/scout.md lists sources; scout --resume returns to it. It runs on
 scout_model in .docket/config.toml: sonnet unless you change it. scout_tools
 and scout_autocompact there keep its context small.`,
-		func(cfg space.Config, resume bool) []string {
-			var args []string
+		func(root string, cfg space.Config, resume bool) error {
+			var flags []string
 			if cfg.ScoutTools != "" {
-				args = append(args, "--tools", cfg.ScoutTools)
+				flags = append(flags, "--tools", cfg.ScoutTools)
 			}
 			if cfg.ScoutAutocompact != 0 {
-				args = append(args, "--autocompact", strconv.Itoa(cfg.ScoutAutocompact))
+				flags = append(flags, "--autocompact", strconv.Itoa(cfg.ScoutAutocompact))
 			}
 			if cfg.ScoutModel != "" {
-				args = append(args, "--model", cfg.ScoutModel)
+				flags = append(flags, "--model", cfg.ScoutModel)
 			}
-			// The name goes last: --tools takes every word up to the next
-			// flag, so it must not come right before the prompt.
-			return append(args, nameFlag(resume), space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name))
+			return a.openSession(root, space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name), resume, flags...)
 		})
 }
 
@@ -160,7 +162,7 @@ with --resume to return to the last one; neither changes the space.`,
 					return err
 				}
 			}
-			return a.claude(sp.Root, []string{nameFlag(resume), session, sp.DelegatePrompt(it)})
+			return a.openSession(sp.Root, session, sp.DelegatePrompt(it), resume)
 		},
 	}
 	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: delegate: <title> to <session>)")

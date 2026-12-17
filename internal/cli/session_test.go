@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -180,7 +181,53 @@ func open(t *testing.T, wd string, args ...string) (string, []string) {
 	if err := a.run(args); err != nil {
 		t.Fatal(err)
 	}
+	// TestResumeReturnsToTheLatestConversation covers --settings.
+	if i := slices.Index(got, "--settings"); i >= 0 {
+		got = slices.Delete(got, i, i+2)
+	} else {
+		t.Errorf("%v: no --settings: %q", args, got)
+	}
 	return dir, got
+}
+
+func TestResumeReturnsToTheLatestConversation(t *testing.T) {
+	root := newTestSpace(t, "Josh's space")
+	writeFile(t, root, "Plan.md", brief)
+	for _, args := range [][]string{{"chief"}, {"scout"}, {"delegate", "x8w5"}} {
+		var got []string
+		a := NewApp(&bytes.Buffer{})
+		a.getwd = func() (string, error) { return root, nil }
+		a.terminal = func() bool { return true }
+		a.claude = func(_ string, args []string) error { got = args; return nil }
+		if err := a.run(args); err != nil {
+			t.Fatal(err)
+		}
+		var settings struct {
+			Hooks struct {
+				SessionStart []struct{ Hooks []struct{ Command string } }
+			}
+		}
+		if err := json.Unmarshal([]byte(got[slices.Index(got, "--settings")+1]), &settings); err != nil {
+			t.Fatal(err)
+		}
+		name := got[slices.Index(got, "--name")+1]
+		// Claude Code runs the hook at the start and again after /clear.
+		for _, id := range []string{"first-conversation", "after-clear"} {
+			hook := exec.Command("sh", "-c", settings.Hooks.SessionStart[0].Hooks[0].Command)
+			hook.Env = append(os.Environ(), "CLAUDE_PROJECT_DIR="+root)
+			hook.Stdin = strings.NewReader(`{"session_id":"` + id + `","source":"clear"}`)
+			if out, err := hook.CombinedOutput(); err != nil || len(out) != 0 {
+				t.Fatalf("hook: %v, printed %q", err, out)
+			}
+		}
+		_, got = open(t, root, append(args, "--resume")...)
+		if s := strings.Join(got[:len(got)-1], " "); !strings.HasSuffix(s, "--resume after-clear --name "+name) {
+			t.Errorf("%v --resume: claude %q", args, got)
+		}
+	}
+	if st := gitOut(t, root, "status", "--porcelain"); st != "" {
+		t.Errorf("git sees the session files:\n%s", st)
+	}
 }
 
 func TestChiefOpensChief(t *testing.T) {
