@@ -15,10 +15,10 @@ done'
 # state prints a file's state: from its frontmatter, nothing when active.
 state() { sed -n '2,/^---/s/^state: *//p' "$1"; }
 
-# actions counts the active actions and decisions under a folder. The lists
+# actions counts the active actions under a folder. A decision is a record, not work. The lists
 # above show only 30 days, so an area can have open work that they lack.
 actions() {
-  find "$1" -name '*.md' -exec grep -lE '^kind: (action|decision)$' {} + | while IFS= read -r a; do
+  find "$1" -name '*.md' -exec grep -lE '^kind: action$' {} + | while IFS= read -r a; do
     [ -z "$(state "$a")" ] || [ "$(state "$a")" = active ] && echo x
   done | wc -l | tr -d ' '
 }

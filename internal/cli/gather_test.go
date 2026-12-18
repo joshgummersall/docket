@@ -43,6 +43,7 @@ func TestAgendaGather(t *testing.T) {
 	writeFile(t, root, "_archive/Old/project.md", "---\nkind: project\n---\n")
 	writeFile(t, root, "Home/Research decks.md", "---\nkind: action\nid: k3f9\nwaiting_on: docket-delegate-k3f9\n---\nlong brief\n\n## Report\n\nCedar wins.\n\nAccepted by the user: 2026-12-16\n")
 	writeFile(t, root, "Home/Over/Next July.md", "---\nkind: action\nstart: 2027-07-01\n---\n")
+	writeFile(t, root, "Home/Chose Monarch.md", "---\nkind: decision\n---\n")
 	writeFile(t, root, "Home/Learn piano.md", "---\nkind: action\nstate: someday\n---\n")
 	writeFile(t, root, "Inbox/a note.md", "call the plumber\n")
 	writeFile(t, root, "Inbox/long.txt", strings.Repeat("line\n", 25))

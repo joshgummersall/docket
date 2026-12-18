@@ -2,6 +2,22 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.22.1
+
+The agenda no longer counts decisions as open actions.
+
+### What changed
+
+- `gather.sh` counts only files with `kind: action` in each area's "open actions". Before, a settled decision with no `revisit:` date added to the count, so the agenda said "2 open actions" where `docket review` said "1 next action(s)", and a record looked like unfinished work.
+
+### Watch for
+
+- A decision with a `revisit:` date still shows under Due when its date arrives. A decision with no date stays active and shows nowhere in the area counts.
+
+### After upgrading
+
+- Nothing. `docket upgrade` refreshes the skill.
+
 ## 0.22.0
 
 Chief can add Apple Reminders, Notes, Calendar, Mail and Antinote to Scout from a recipe, so the user does not have to write the query.
