@@ -2,6 +2,22 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.23.1
+
+Builds docket with Go 1.26.12.
+
+### What changed
+
+- Go 1.26.12 fixes a standard library flaw in `net/http` (GO-2026-7052, excessive CPU in `ReverseProxy`). docket does not use `ReverseProxy`, but `docket triage` is the first command to import `net/http`, so the vulnerability check began to flag it.
+
+### Watch for
+
+- Nothing changes in how docket works.
+
+### After upgrading
+
+- Nothing.
+
 ## 0.23.0
 
 Adds `/triage` and `docket triage`: go through many open actions on a keyboard page.
