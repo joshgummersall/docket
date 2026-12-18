@@ -36,6 +36,10 @@ type Config struct {
 	// TriageLaterDays is how far a Later answer in docket triage defers an
 	// action (ADR 0045).
 	TriageLaterDays int `toml:"triage_later_days"`
+	// ReviewDays is how many days pass before Scout and the agenda suggest a
+	// review; 0 stops the suggestion. Unset, they read `review:` in
+	// .docket/scout.md, as before, and 14 when that is missing too.
+	ReviewDays *int `toml:"review_days"`
 }
 
 // defaultScoutTools is what a pass needs: run commands, read and write its
@@ -62,6 +66,7 @@ const configTemplate = `# docket settings for this space. Each line below shows 
 # scout_model          = "sonnet"  # docket scout: a claude --model value; "" for your default model; --model overrides it
 # delegate_model       = ""      # docket delegate: a claude --model value; "" for your default model; --model overrides it
 # triage_later_days    = 7       # docket triage: how far Later defers an action
+# review_days          = 14      # Scout and the agenda suggest a review after this many days; 0 for never; unset, review: in .docket/scout.md applies
 # scout_autocompact    = 0       # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
 # scout_tools          = "..."   # docket scout: built-in Claude Code tools, separated by commas; "" for all; the default is the few Scout needs
 `
@@ -118,6 +123,9 @@ func loadConfig(root string) (Config, error) {
 	}
 	if c.TriageLaterDays < 1 {
 		return c, fmt.Errorf("read %s: triage_later_days %d: want 1 or more", p, c.TriageLaterDays)
+	}
+	if c.ReviewDays != nil && *c.ReviewDays < 0 {
+		return c, fmt.Errorf("read %s: review_days %d: want 0 or more", p, *c.ReviewDays)
 	}
 	for _, n := range []int{c.DeadlineWindowDays, c.StaleProjectDays, c.WaitingDays, c.ChronicDeferCount} {
 		if n < 0 {

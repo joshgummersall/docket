@@ -72,4 +72,13 @@ func TestAgendaGather(t *testing.T) {
 	if after := gitOut(t, root, "status", "--porcelain"); after != before {
 		t.Errorf("gather changed the space: %q, was %q", after, before)
 	}
+
+	// review_days in config.toml wins over scout.md's review: line; 0 means off.
+	for cfg, want := range map[string]string{"review_days = 21\n": "review: 21d", "review_days = 0\n": "review: off"} {
+		writeFile(t, root, ".docket/config.toml", cfg)
+		got := gather()
+		if !strings.Contains(got, want) || strings.Contains(got, "review: 7d") {
+			t.Errorf("with %q, want %q and not scout.md's:\n%s", cfg, want, got)
+		}
+	}
 }

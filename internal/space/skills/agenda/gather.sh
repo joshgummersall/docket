@@ -59,7 +59,15 @@ else
 fi
 
 echo '# Review'
-grep '^review:' .docket/scout.md 2>/dev/null
+# review_days in config.toml wins; scout.md's review: line is the fallback.
+days=$(sed -n 's/^review_days *= *\([0-9][0-9]*\).*/\1/p' .docket/config.toml 2>/dev/null | head -n 1)
+if [ "$days" = 0 ]; then
+  echo 'review: off'
+elif [ -n "$days" ]; then
+  echo "review: ${days}d"
+else
+  grep '^review:' .docket/scout.md 2>/dev/null
+fi
 if [ -f .docket/last-review ]; then
   echo "last review: $(cat .docket/last-review)"
 else

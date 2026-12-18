@@ -2,6 +2,23 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.24.0
+
+A delegate accepts "done", and the review cadence moves to `config.toml`.
+
+### What changed
+
+- A delegate now treats a plain "done", "we're done" or "done chief" as the user accepting the outcome. Before, it wanted "let chief know we're done". If "done" could mean only part of the work, the delegate asks one question first. Delegates already running keep their old brief until you delegate again.
+- `review_days` in `.docket/config.toml` sets how many days pass before Scout and the agenda suggest a review (`0` for never). Unset, the `review:` line in `.docket/scout.md` still applies, and 14 days when that is missing too. New spaces no longer get a `review:` line in `scout.md`.
+
+### Watch for
+
+- If both are set, `review_days` wins over `review:`.
+
+### After upgrading
+
+- Nothing is required. To move your cadence, add `review_days` to `.docket/config.toml` and delete the `review:` line from `.docket/scout.md`.
+
 ## 0.23.1
 
 Builds docket with Go 1.26.12.

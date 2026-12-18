@@ -141,7 +141,7 @@ A tag starting with `@` (`@calls`, `@errands`) that says where an Action can be 
 `every N day|week|month|year`, anchored on schedule or on completion. `docket done` writes the next occurrence.
 
 **Review**:
-A pass over the nine review checks, whenever the user wants one. The agenda and Scout suggest one when `review:` in `.docket/scout.md` (14 days by default) has passed since the last, whose date is in `.docket/last-review`.
+A pass over the nine review checks, whenever the user wants one. The agenda and Scout suggest one when `review_days` in `.docket/config.toml` (else `review:` in `.docket/scout.md`; 14 days by default) has passed since the last, whose date is in `.docket/last-review`.
 _Avoid_: Weekly review, retro
 
 **Triage**:

@@ -114,11 +114,10 @@ Scout (` + "`docket scout`" + `) reads these sources on a loop and messages Chie
 
 interval: 30m
 lookback: 2d
-review: 14d
 
 Each source is checked every ` + "`interval`" + `, and less often while it stays quiet: up to four times the interval, but never past 2h. ` + "`backoff: off`" + `, here or in a source, stops that. Each wake costs tokens, so use a short interval only where an urgent finding cannot wait. With no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own. Scout wakes when the next source is due.
 
-Scout and the agenda suggest a review when ` + "`review`" + ` has passed since the last one; ` + "`review: off`" + ` stops that.
+How often Scout and the agenda suggest a review is ` + "`review_days`" + ` in ` + "`.docket/config.toml`" + `. A ` + "`review: 14d`" + ` line here still works when config.toml sets no ` + "`review_days`" + `.
 
 To stop all checks at night, add a line such as ` + "`quiet: 22:00-07:00`" + ` (local time) beside the values above. Scout then sleeps until the end, and even an urgent finding waits. A source may set its own ` + "`quiet`" + `, or ` + "`quiet: off`" + ` to be checked all night.
 
