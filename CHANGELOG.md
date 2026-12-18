@@ -2,6 +2,27 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.23.0
+
+Adds `/triage` and `docket triage`: go through many open actions on a keyboard page.
+
+### What changed
+
+- A `triage` skill. Ask Chief to triage (everything open, or a project, a state, an age, a list). Chief writes a card for each action with a suggested move and the context to decide, and `docket triage <cards.json>` opens them in your browser. Keys: Enter takes Chief's suggestion, K keep, D done, L later, S someday, X cancel, C discuss, D context, N note, I context, U undo, ? lists the keys.
+- `docket triage` is the fourteenth command. It only serves the page and prints each answer as a line; it changes nothing. Chief applies the answers after the last card: Done runs `docket done`, Later runs `docket defer`, Someday sets the state, Cancel runs `docket cancel`. Chief raises Discuss cards in chat while you walk.
+- `triage_later_days` in `.docket/config.toml` (7 by default) sets how far Later defers.
+- `.docket/triage/judgment.md` keeps your rules and the moves where you went against the suggestion. `docket upgrade` never changes it.
+- `docket upgrade` adds `.docket/triage/cards-*.json` to `.gitignore`.
+
+### Watch for
+
+- Later counts as a deferral, so a bulk run can push actions toward the "deferred 3 times" review check.
+- The page listens on 127.0.0.1 only and stops when you finish, interrupt it, or leave it idle for two hours.
+
+### After upgrading
+
+- Nothing. `docket upgrade` writes the skill and the `.gitignore` line.
+
 ## 0.22.1
 
 The agenda no longer counts decisions as open actions.

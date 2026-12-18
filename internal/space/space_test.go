@@ -82,7 +82,7 @@ func home(t *testing.T) string {
 func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	root := newSpace(t)
 	for _, f := range []string{".docket/config.toml", ".gitignore", "AGENTS.md", ".docket/space.md", "Inbox/.gitkeep", "_archive/.gitkeep", "Resources/.gitkeep",
-		".claude/skills/docket/SKILL.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/review/SKILL.md", ".claude/skills/scout/SKILL.md", ".docket/scout.md"} {
+		".claude/skills/docket/SKILL.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/review/SKILL.md", ".claude/skills/scout/SKILL.md", ".claude/skills/triage/SKILL.md", ".docket/scout.md"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("init did not write %s", f)
 		}

@@ -33,6 +33,9 @@ type Config struct {
 	// --model names another (ADR 0042). Empty, a delegate uses the user's
 	// default model.
 	DelegateModel string `toml:"delegate_model"`
+	// TriageLaterDays is how far a Later answer in docket triage defers an
+	// action (ADR 0045).
+	TriageLaterDays int `toml:"triage_later_days"`
 }
 
 // defaultScoutTools is what a pass needs: run commands, read and write its
@@ -44,7 +47,7 @@ const minAutocompact = 100000
 
 // DefaultConfig is the settings a space starts with.
 func DefaultConfig() Config {
-	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3,
+	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3, TriageLaterDays: 7,
 		ScoutModel: "sonnet", ScoutTools: defaultScoutTools}
 }
 
@@ -58,6 +61,7 @@ const configTemplate = `# docket settings for this space. Each line below shows 
 # chronic_defer_count  = 3       # docket review: actions deferred this often
 # scout_model          = "sonnet"  # docket scout: a claude --model value; "" for your default model; --model overrides it
 # delegate_model       = ""      # docket delegate: a claude --model value; "" for your default model; --model overrides it
+# triage_later_days    = 7       # docket triage: how far Later defers an action
 # scout_autocompact    = 0       # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
 # scout_tools          = "..."   # docket scout: built-in Claude Code tools, separated by commas; "" for all; the default is the few Scout needs
 `
@@ -111,6 +115,9 @@ func loadConfig(root string) (Config, error) {
 	}
 	if c.ScoutAutocompact != 0 && c.ScoutAutocompact < minAutocompact {
 		return c, fmt.Errorf("read %s: scout_autocompact %d: want 0, or %d or more", p, c.ScoutAutocompact, minAutocompact)
+	}
+	if c.TriageLaterDays < 1 {
+		return c, fmt.Errorf("read %s: triage_later_days %d: want 1 or more", p, c.TriageLaterDays)
 	}
 	for _, n := range []int{c.DeadlineWindowDays, c.StaleProjectDays, c.WaitingDays, c.ChronicDeferCount} {
 		if n < 0 {

@@ -1,5 +1,5 @@
-// Package cli wires the thirteen docket commands (ADR 0011, revised by ADRs
-// 0012, 0029 and 0033).
+// Package cli wires the fourteen docket commands (ADR 0011, revised by ADRs
+// 0012, 0029, 0033 and 0045).
 package cli
 
 import (
@@ -113,6 +113,7 @@ func (a *App) newRootCommand() *cobra.Command {
 		a.newChiefCommand(),
 		a.newScoutCommand(),
 		a.newDelegateCommand(),
+		a.newTriageCommand(),
 	)
 	return root
 }

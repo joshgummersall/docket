@@ -181,6 +181,8 @@ const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 
 *.key
 # Scout's progress markers and heartbeat are machine state (ADR 0021).
 .docket/scout/
+# The cards Chief writes for docket triage hold item context; judgment.md next to them stays in git (ADR 0045).
+.docket/triage/cards-*.json
 `
 
 // agentsMD is the space's operating manual for any coding agent (ADR 0014).
@@ -193,9 +195,9 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 ` + "`docket chief`" + ` opens a new Chief session: the one agent session that works here for the user, named ` + "`<name>-chief`" + ` after the ` + "`name`" + ` in ` + "`.docket/config.toml`" + `. ` + "`docket chief --resume`" + ` returns to the last one after a crash or a restart. It starts by reading this file and ` + "`.docket/space.md`" + `.
 
-Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. The same skill plans the day, only when the user asks. Run ` + "`/review`" + ` when the user asks for a review; there is no set schedule.
+Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. Run it again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. The same skill plans the day, only when the user asks. Run ` + "`/review`" + ` when the user asks for a review; there is no set schedule. Run ` + "`/triage`" + ` when the user asks to go through many open actions at once.
 
-The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/review`, `/scout`" + `. ` + "`docket upgrade`" + ` refreshes them and this file.
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/review`, `/scout`, `/triage`" + `. ` + "`docket upgrade`" + ` refreshes them and this file.
 
 When ` + "`docket today`" + ` says that a newer docket is installed, offer the user the upgrade in one line. When they agree, settle any uncommitted changes, run ` + "`docket upgrade --actor agent`" + `, tell them in a few lines what changes for them, and do the steps it prints under "After upgrading".
 
@@ -271,7 +273,7 @@ When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate 
 
 ## Space rules
 
-` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as how to open a new terminal), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket upgrade`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`People/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`review`" + `, ` + "`scout`" + `); ` + "`docket upgrade`" + ` leaves them alone too.
+` + "`.docket/space.md`" + `, imported at the end of this file, holds what is particular to this space: rules the user set, the tools and skills to use here (such as how to open a new terminal), and corrections that should outlast this session. When the user tells you how to work here, or corrects you in a way that should stick, add it to ` + "`.docket/space.md`" + ` and commit. Never put such rules in this file: ` + "`docket upgrade`" + ` rewrites it and never touches ` + "`.docket/space.md`" + `. Facts about the user go in ` + "`about-me.md`" + `, and about a person in ` + "`People/`" + `. The user's own skills go in ` + "`.claude/skills/<name>/`" + `, under a name docket does not ship (` + "`docket`" + `, ` + "`agenda`" + `, ` + "`capture`" + `, ` + "`clarify`" + `, ` + "`decide`" + `, ` + "`review`" + `, ` + "`scout`" + `, ` + "`triage`" + `); ` + "`docket upgrade`" + ` leaves them alone too.
 
 @.docket/space.md
 `

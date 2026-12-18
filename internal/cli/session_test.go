@@ -594,6 +594,33 @@ func TestUpgradeKeepsAndAddsScoutMD(t *testing.T) {
 	}
 }
 
+func TestTriageFilesAndUpgrade(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	if got := gitOut(t, root, "check-ignore", ".docket/triage/cards-2026-12-18.json"); got == "" {
+		t.Error("git does not ignore the cards file")
+	}
+	writeFile(t, root, ".docket/triage/judgment.md", "# Triage judgment\n\n- 2026-12-18: keep tax items\n")
+	if _, err := run(t, root, "commit", "my judgment"); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, ".gitignore", "*.pdf\n")
+	if _, err := run(t, root, "commit", "old ignore"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, root, "upgrade"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, root, ".docket/triage/judgment.md"); !strings.Contains(got, "keep tax items") {
+		t.Errorf("upgrade changed judgment.md: %q", got)
+	}
+	if !strings.Contains(readFile(t, root, ".gitignore"), ".docket/triage/cards-*.json") {
+		t.Error("upgrade did not add the cards line to .gitignore")
+	}
+	if !strings.Contains(readFile(t, root, ".claude/skills/triage/SKILL.md"), "name: triage\n") {
+		t.Error("upgrade did not write the triage skill")
+	}
+}
+
 func TestUpgradeAddsAMissingSpaceMD(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	os.Remove(filepath.Join(root, ".docket/space.md"))

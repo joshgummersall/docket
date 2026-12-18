@@ -36,13 +36,13 @@ func isolateGit(t *testing.T) {
 	}
 }
 
-func TestExactlyThirteenCommands(t *testing.T) {
+func TestExactlyFourteenCommands(t *testing.T) {
 	var names []string
 	for _, c := range NewApp(nil).newRootCommand().Commands() {
 		names = append(names, c.Name())
 	}
 	sort.Strings(names)
-	if got := strings.Join(names, " "); got != "cancel chief commit defer delegate done init review scout today upcoming upgrade waiting" {
+	if got := strings.Join(names, " "); got != "cancel chief commit defer delegate done init review scout today triage upcoming upgrade waiting" {
 		t.Errorf("commands: %s", got)
 	}
 }

@@ -144,6 +144,10 @@ A tag starting with `@` (`@calls`, `@errands`) that says where an Action can be 
 A pass over the nine review checks, whenever the user wants one. The agenda and Scout suggest one when `review:` in `.docket/scout.md` (14 days by default) has passed since the last, whose date is in `.docket/last-review`.
 _Avoid_: Weekly review, retro
 
+**Triage**:
+Going through many open Actions at once: Chief writes a card for each (its suggested move and the context to decide), `docket triage` serves them as a keyboard page and prints each answer, and Chief applies the answers after the last card. The moves are Keep, Done, Later (a deferral), Someday, Cancel and Discuss. The user's rules and overrides are in `.docket/triage/judgment.md`.
+_Avoid_: Sorting, filtering
+
 ## Sessions
 
 **Chief**:
