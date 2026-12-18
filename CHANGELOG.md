@@ -2,6 +2,26 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.22.0
+
+Chief can add Apple Reminders, Notes, Calendar, Mail and Antinote to Scout from a recipe, so the user does not have to write the query.
+
+### What changed
+
+- Recipes in `.claude/skills/scout/sources/` guide Chief in adding a common source. Chief finds what differs on this Mac, asks the user one question at a time (which lists, which calendars to skip, what is shared), runs the query once to check it, then writes the source into `.docket/scout.md`.
+- `AGENTS.md` tells Chief to look for a recipe before it writes a source by hand.
+- The README says to set **Keep Downloaded** on a space in iCloud Drive, so iCloud does not remove files in `.git`.
+
+### Watch for
+
+- The recipes read Apple's private databases, which a macOS update can change. A broken query shows as an error in Scout's heartbeat and the agenda.
+- These sources need Full Disk Access for the terminal that runs Scout.
+- A source already in `.docket/scout.md` does not change. A later fix to a recipe reaches it only when Chief writes the source again.
+
+### After upgrading
+
+Nothing is required. If the space is in iCloud Drive, ask the user to right-click it in Finder and choose Keep Downloaded on the Mac that writes to it.
+
 ## 0.21.0
 
 Delegates and Scout can run on a chosen model, `config.toml` holds only your changes, and Scout no longer compacts early.

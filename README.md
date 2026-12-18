@@ -121,7 +121,7 @@ Scout also suggests a review when one is due, in case Chief stays open for weeks
 You can open and edit any of it yourself, except `AGENTS.md`: put your own rules in `.docket/space.md`. Finder hides `.docket/`; press Cmd+Shift+. to show it, or ask Claude to make the change. After you edit, run `docket commit "<reason>"`.
 
 - **Privacy:** the files stay on your computer, but Claude reads them to help you, so their contents go to your model provider. Don't store passwords; write where they live instead. `docket commit` refuses text that looks like a secret, but do not rely on it to catch every one.
-- **Backup:** git here is local history, not a backup, and it skips PDFs, images and office files. Keep the space in a backed-up folder, such as iCloud Drive.
+- **Backup:** git here is local history, not a backup, and it skips PDFs, images and office files. Keep the space in a backed-up folder, such as iCloud Drive. In iCloud Drive, right-click the space in Finder on the Mac that writes to it and choose **Keep Downloaded**: if iCloud removes the local copy of a file in `.git` to save space, git can fail.
 
 ## Commands
 
