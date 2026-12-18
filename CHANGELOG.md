@@ -2,6 +2,30 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.21.0
+
+Delegates and Scout can run on a chosen model, `config.toml` holds only your changes, and Scout no longer compacts early.
+
+### What changed
+
+- `delegate_model` in `.docket/config.toml` sets the model each delegate opens with. Without it, a delegate uses the user's default model, as before.
+- `docket delegate <id> --model <name>` and `docket scout --model <name>` pick the model for one session, such as a stronger one for hard research or code, or a cheaper one for a routine lookup. Scout's default stays `scout_model`, Sonnet unless changed.
+- `--resume`, for a delegate or Scout, returns on the model the session opened with, unless `--model` names another. Before, Scout resumed on the current `scout_model`.
+- `scout_autocompact` defaults to 0: Scout compacts at the user's own Claude Code setting, not at 100,000 tokens.
+- `docket init` writes only `name` into `config.toml`, with every other setting shown as a comment at its default.
+
+### Watch for
+
+- A model changed with `/model` inside a session is not kept; `--resume` uses the one docket opened it with.
+- A delegate or Scout opened before this release resumes on its setting.
+- If Scout's context grows too large between compactions, set `scout_autocompact = 100000`.
+
+### After upgrading
+
+- Read the new `AGENTS.md`: its Delegates section says when to pass `--model`. A fresh `docket chief` does the same.
+- Show the user the lines of `.docket/config.toml` other than `name` whose values equal the defaults: `deadline_window_days = 3`, `stale_project_days = 30`, `waiting_days = 7`, `chronic_defer_count = 3`, `scout_model = "sonnet"`, `delegate_model = ""`, and `scout_autocompact = 0`. A line `scout_autocompact = 100000` was the old default: ask whether to keep it. Delete the ones the user agrees to and commit, so the file holds only their choices.
+- To set a default for every delegate, ask the user which model they want, add `delegate_model = "<name>"` to `.docket/config.toml`, and commit.
+
 ## 0.20.1
 
 Fixes from a prompt audit: one conflict between rules, and examples that went against them.

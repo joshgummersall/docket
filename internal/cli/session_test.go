@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BurntSushi/toml"
 	"github.com/joshgummersall/docket/internal/space"
 )
 
@@ -274,12 +275,12 @@ func TestScoutOpensScout(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	for flag, args := range map[string][]string{"--name": {"scout"}, "--resume": {"scout", "--resume"}} {
 		dir, got := open(t, root, args...)
-		if dir != root || len(got) != 9 || got[0] != "--tools" || strings.Join(got[2:8], " ") != "--autocompact 100000 --model sonnet "+flag+" docket-scout" {
+		if dir != root || len(got) != 7 || got[0] != "--tools" || strings.Join(got[2:6], " ") != "--model sonnet "+flag+" docket-scout" {
 			t.Fatalf("%v: claude in %s with %q", args, dir, got)
 		}
 		for _, s := range []string{"docket-scout", "docket-chief", ".docket/scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
-			if !strings.Contains(got[8], s) {
-				t.Errorf("scout prompt lacks %q: %s", s, got[8])
+			if !strings.Contains(got[6], s) {
+				t.Errorf("scout prompt lacks %q: %s", s, got[6])
 			}
 		}
 	}
@@ -289,7 +290,7 @@ func TestScoutSettingsComeFromConfig(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	for cfg, want := range map[string]string{
 		// a config from before the settings
-		"": "--tools " + space.DefaultConfig().ScoutTools + " --autocompact 100000 --model sonnet --name docket-scout",
+		"": "--tools " + space.DefaultConfig().ScoutTools + " --model sonnet --name docket-scout",
 		"scout_tools = \"Bash,Read\"\nscout_autocompact = 150000\nscout_model = \"opus\"": "--tools Bash,Read --autocompact 150000 --model opus --name docket-scout",
 		"scout_tools = \"\"\nscout_autocompact = 0\nscout_model = \"\"":                   "--name docket-scout",
 	} {
@@ -306,6 +307,108 @@ func TestScoutSettingsComeFromConfig(t *testing.T) {
 		writeFile(t, root, ".docket/config.toml", key+" = "+value+"\n")
 		if _, err := run(t, root, "scout"); err == nil || !strings.Contains(err.Error(), key) {
 			t.Errorf("%s = %s: %v", key, value, err)
+		}
+	}
+}
+
+func TestSessionModel(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	if !strings.Contains(readFile(t, root, ".docket/config.toml"), "delegate_model") {
+		t.Error("init's config.toml lacks delegate_model")
+	}
+	writeFile(t, root, "Plan.md", brief)
+	model := func(args ...string) string {
+		t.Helper()
+		_, got := open(t, root, args...)
+		if i := slices.Index(got, "--model"); i >= 0 {
+			return got[i+1]
+		}
+		return ""
+	}
+	// A config from before the setting: the user's default model.
+	writeFile(t, root, ".docket/config.toml", "name = \"docket\"\n\n")
+	if _, err := run(t, root, "commit", "brief"); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		config string
+		args   []string
+		want   string
+	}{
+		{"", []string{"delegate", "x8w5"}, ""},
+		{"delegate_model = \"sonnet\"", []string{"delegate", "x8w5"}, "sonnet"},
+		{"delegate_model = \"sonnet\"", []string{"delegate", "x8w5", "--model", "opus"}, "opus"},
+		// --resume keeps the session's model, not the setting's.
+		{"delegate_model = \"haiku\"", []string{"delegate", "x8w5", "--resume"}, "opus"},
+		{"delegate_model = \"haiku\"", []string{"delegate", "x8w5", "--resume", "--model", "sonnet"}, "sonnet"},
+		{"delegate_model = \"haiku\"", []string{"delegate", "x8w5", "--resume"}, "sonnet"},
+		// "" on the command line means the user's default model.
+		{"delegate_model = \"haiku\"", []string{"delegate", "x8w5", "--model", ""}, ""},
+		{"delegate_model = \"haiku\"", []string{"delegate", "x8w5", "--resume"}, ""},
+		// A new session takes the setting again.
+		{"delegate_model = \"haiku\"", []string{"delegate", "x8w5"}, "haiku"},
+	} {
+		writeFile(t, root, ".docket/config.toml", "name = \"docket\"\n"+step.config+"\n")
+		if got := model(step.args...); got != step.want {
+			t.Errorf("%s, %v: --model %q, want %q", step.config, step.args, got, step.want)
+		}
+	}
+	// A session docket has no record of resumes on the setting.
+	os.Remove(filepath.Join(root, ".docket/sessions/docket-delegate-x8w5.model"))
+	if got := model("delegate", "x8w5", "--resume"); got != "haiku" {
+		t.Errorf("resume without a record: --model %q", got)
+	}
+	// Chief keeps the user's model.
+	if _, got := open(t, root, "chief"); slices.Contains(got, "--model") {
+		t.Errorf("Chief: claude %q", got)
+	}
+
+	// Scout works the same way, on scout_model.
+	for _, step := range []struct {
+		config string
+		args   []string
+		want   string
+	}{
+		{"", []string{"scout"}, "sonnet"},
+		{"scout_model = \"haiku\"", []string{"scout", "--model", "opus"}, "opus"},
+		{"scout_model = \"haiku\"", []string{"scout", "--resume"}, "opus"},
+		{"scout_model = \"haiku\"", []string{"scout"}, "haiku"},
+		{"scout_model = \"\"", []string{"scout", "--resume"}, "haiku"},
+	} {
+		writeFile(t, root, ".docket/config.toml", "name = \"docket\"\n"+step.config+"\n")
+		if got := model(step.args...); got != step.want {
+			t.Errorf("%s, %v: --model %q, want %q", step.config, step.args, got, step.want)
+		}
+	}
+	if _, err := run(t, root, "scout", "--model=--oops"); err == nil || !strings.Contains(err.Error(), "--model") {
+		t.Errorf("scout --model=--oops: %v", err)
+	}
+
+	writeFile(t, root, ".docket/config.toml", "delegate_model = \"--oops\"\n")
+	if _, err := run(t, root, "delegate", "x8w5"); err == nil || !strings.Contains(err.Error(), "delegate_model") {
+		t.Errorf("delegate_model = --oops: %v", err)
+	}
+	writeFile(t, root, ".docket/config.toml", "name = \"docket\"\n")
+	if _, err := run(t, root, "delegate", "x8w5", "--model=--oops"); err == nil || !strings.Contains(err.Error(), "--model") {
+		t.Errorf("--model=--oops: %v", err)
+	}
+	writeFile(t, root, ".docket/sessions/docket-delegate-x8w5.model", "--oops\n")
+	if _, err := run(t, root, "delegate", "x8w5", "--resume"); err == nil || !strings.Contains(err.Error(), ".model") {
+		t.Errorf("a saved --oops: %v", err)
+	}
+}
+
+// init's config.toml holds only overrides: its name (ADR 0043).
+func TestInitConfigSetsOnlyTheName(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	cfg := readFile(t, root, ".docket/config.toml")
+	var set map[string]any
+	if err := toml.Unmarshal([]byte(cfg), &set); err != nil || len(set) != 1 || set["name"] != "docket" {
+		t.Errorf("init's config.toml sets %v (%v):\n%s", set, err, cfg)
+	}
+	for _, key := range []string{"deadline_window_days", "stale_project_days", "waiting_days", "chronic_defer_count", "scout_model", "delegate_model", "scout_autocompact", "scout_tools"} {
+		if !strings.Contains(cfg, "# "+key) {
+			t.Errorf("config.toml does not show %s:\n%s", key, cfg)
 		}
 	}
 }

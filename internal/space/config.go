@@ -26,8 +26,13 @@ type Config struct {
 	// by commas (ADR 0032). Empty, it gets them all. Connectors always stay.
 	ScoutTools string `toml:"scout_tools"`
 	// ScoutAutocompact is the context size, in tokens, at which Claude Code
-	// compacts Scout (ADR 0032). 0 leaves it to the user's own setting.
+	// compacts Scout (ADR 0032). 0, the default (ADR 0043), leaves it to the
+	// user's own setting.
 	ScoutAutocompact int `toml:"scout_autocompact"`
+	// DelegateModel is the model docket delegate passes to claude unless
+	// --model names another (ADR 0042). Empty, a delegate uses the user's
+	// default model.
+	DelegateModel string `toml:"delegate_model"`
 }
 
 // defaultScoutTools is what a pass needs: run commands, read and write its
@@ -40,24 +45,31 @@ const minAutocompact = 100000
 // DefaultConfig is the settings a space starts with.
 func DefaultConfig() Config {
 	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3,
-		ScoutModel: "sonnet", ScoutTools: defaultScoutTools, ScoutAutocompact: minAutocompact}
+		ScoutModel: "sonnet", ScoutTools: defaultScoutTools}
 }
 
-// configTemplate is the config.toml docket init writes, after nameLine.
-const configTemplate = `# docket settings for this space. Delete a line to use its default.
-deadline_window_days = 3   # deadlines this close show in docket today
-stale_project_days   = 30  # docket review: projects untouched this long
-waiting_days         = 7   # docket review: waiting-fors this old
-chronic_defer_count  = 3   # docket review: actions deferred this often
-scout_model          = "sonnet"  # docket scout: a claude --model value; "" for your default model
-scout_autocompact    = 100000    # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
-# scout_tools = ""  # docket scout: built-in Claude Code tools, separated by commas; "" for all; without this line, the few Scout needs
+// configTemplate is the config.toml docket init writes, after nameLine. It
+// sets nothing (ADR 0043): each line shows a setting at its default, for the
+// user to uncomment and change.
+const configTemplate = `# docket settings for this space. Each line below shows a default; uncomment it to change it.
+# deadline_window_days = 3       # deadlines this close show in docket today
+# stale_project_days   = 30      # docket review: projects untouched this long
+# waiting_days         = 7       # docket review: waiting-fors this old
+# chronic_defer_count  = 3       # docket review: actions deferred this often
+# scout_model          = "sonnet"  # docket scout: a claude --model value; "" for your default model; --model overrides it
+# delegate_model       = ""      # docket delegate: a claude --model value; "" for your default model; --model overrides it
+# scout_autocompact    = 0       # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
+# scout_tools          = "..."   # docket scout: built-in Claude Code tools, separated by commas; "" for all; the default is the few Scout needs
 `
 
 // nameLine is config.toml's name setting.
 func nameLine(name string) string {
 	return "name = \"" + name + "\"   # names this space's agent sessions: " + name + "-chief, " + name + "-delegate-<id>\n"
 }
+
+// ValidModel tells whether m can follow claude --model: a name, never a
+// flag. "" means no --model.
+func ValidModel(m string) bool { return !strings.HasPrefix(m, "-") }
 
 var nonName = regexp.MustCompile(`[^a-z0-9]+`)
 
@@ -88,8 +100,11 @@ func loadConfig(root string) (Config, error) {
 	} else if !validName.MatchString(c.Name) {
 		return c, fmt.Errorf("read %s: name %q: use letters, digits, '.', '_' and '-', starting with a letter or digit", p, c.Name)
 	}
-	if strings.HasPrefix(c.ScoutModel, "-") {
+	if !ValidModel(c.ScoutModel) {
 		return c, fmt.Errorf("read %s: scout_model %q: want a model name", p, c.ScoutModel)
+	}
+	if !ValidModel(c.DelegateModel) {
+		return c, fmt.Errorf("read %s: delegate_model %q: want a model name", p, c.DelegateModel)
 	}
 	if strings.HasPrefix(c.ScoutTools, "-") {
 		return c, fmt.Errorf("read %s: scout_tools %q: want tool names separated by commas", p, c.ScoutTools)

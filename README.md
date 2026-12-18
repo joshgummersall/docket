@@ -76,7 +76,7 @@ Claude files, renames, tags, and closes what you say is done. It asks before it 
 
 ### Hand off bigger work
 
-Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief. Then run `docket delegate <id>` in another terminal, which opens a Claude session on that brief. If your terminal can be driven by commands or a skill, tell Chief how to open a new one, and it does that for you; it saves the answer in `.docket/space.md`.
+Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief. Then run `docket delegate <id>` in another terminal, which opens a Claude session on that brief. It runs on your default model, or on `delegate_model` in `.docket/config.toml`; `--model <name>` picks another for one brief, and `--resume` keeps it. If your terminal can be driven by commands or a skill, tell Chief how to open a new one, and it does that for you; it saves the answer in `.docket/space.md`.
 
 The delegate writes its report in the brief and tells you there, without interrupting Chief. When you are satisfied, tell it "let chief know we're done". Chief then files the next steps and closes the item.
 
@@ -90,7 +90,7 @@ interval: 10m
 Read #infra. Actionable: a question to me, or a decision I own. Skip bot posts.
 ```
 
-Then run `docket scout` in another terminal. When Scout is not running, the agenda asks whether to open it, and Chief does so if it knows how to open a terminal. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model.
+Then run `docket scout` in another terminal. When Scout is not running, the agenda asks whether to open it, and Chief does so if it knows how to open a terminal. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model, and `docket scout --model <name>` picks one for a single run.
 
 To let Scout sleep at night, add `quiet: 22:00-07:00` at the top of `.docket/scout.md`. It checks nothing in those hours, then catches up, so an urgent finding waits until morning. Put `quiet: off` under a source that cannot wait.
 
@@ -139,7 +139,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket commit "<reason>"` | Checks and saves your edits |
 | `docket chief` | Opens Chief; `--resume` returns to it |
 | `docket scout` | Opens Scout; `--resume` returns to it |
-| `docket delegate <id>` | Hands an action to a new Claude session and opens it; `--resume` returns to it |
+| `docket delegate <id>` | Hands an action to a new Claude session and opens it; `--resume` returns to it, `--model` picks its model |
 | `docket init [dir]` | Creates a space |
 | `docket upgrade` | Brings a space up to the installed docket and prints what changed |
 

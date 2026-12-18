@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 // SessionsDir holds, for each session docket opens, the Claude Code ID of its
@@ -82,4 +83,46 @@ func lastConversation(path string) (string, error) {
 		return "", fmt.Errorf("%s: session_id %q is not a conversation ID; delete the file to pick the session by name", path, start.ID)
 	}
 	return start.ID, nil
+}
+
+// modelFile holds the model a session last opened with, so --resume
+// keeps it (ADR 0042). It sits beside the session's ID, in machine state.
+func modelFile(root, session string) (string, error) {
+	if !validName.MatchString(session) {
+		return "", fmt.Errorf("session name %q: use letters, digits, '.', '_' and '-'", session)
+	}
+	return filepath.Join(root, SessionsDir, session+".model"), nil
+}
+
+// SaveSessionModel records the model session opens with; "" for none.
+func SaveSessionModel(root, session, model string) error {
+	p, err := modelFile(root, session)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(p, []byte(model+"\n"), 0o644)
+}
+
+// SessionModel returns the model session last opened with, and false when
+// docket has no record of it.
+func SessionModel(root, session string) (string, bool, error) {
+	p, err := modelFile(root, session)
+	if err != nil {
+		return "", false, err
+	}
+	b, err := os.ReadFile(p)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	m := strings.TrimSpace(string(b))
+	if !ValidModel(m) {
+		return "", false, fmt.Errorf("%s: %q is not a model name; delete the file to use the setting in .docket/config.toml", p, m)
+	}
+	return m, true, nil
 }

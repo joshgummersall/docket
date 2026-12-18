@@ -99,14 +99,17 @@ git ignores.`,
 }
 
 func (a *App) newScoutCommand() *cobra.Command {
-	return a.newSessionCommand("scout",
+	var model string
+	var c *cobra.Command
+	c = a.newSessionCommand("scout",
 		"Open Scout (<name>-scout), which watches your sources, in this terminal; --resume returns to it",
 		`scout replaces docket with claude in the space folder, as a session named
 <name>-scout that loops over the sources in .docket/scout.md, reads only, and
 messages Chief what needs the user (the scout skill). The agenda asks
 whether to open it when it is not running; scout --resume returns to it. It runs on
-scout_model in .docket/config.toml: sonnet unless you change it. scout_tools
-and scout_autocompact there keep its context small.`,
+--model, else on scout_model in .docket/config.toml: sonnet unless you change
+it. --resume keeps the model Scout opened with unless --model names another.
+scout_tools and scout_autocompact there keep its context small.`,
 		func(root string, cfg space.Config, resume bool) error {
 			var flags []string
 			if cfg.ScoutTools != "" {
@@ -115,15 +118,19 @@ and scout_autocompact there keep its context small.`,
 			if cfg.ScoutAutocompact != 0 {
 				flags = append(flags, "--autocompact", strconv.Itoa(cfg.ScoutAutocompact))
 			}
-			if cfg.ScoutModel != "" {
-				flags = append(flags, "--model", cfg.ScoutModel)
+			session := space.ScoutSession(cfg.Name)
+			m, err := chooseModel(root, session, resume, c.Flags().Changed("model"), model, cfg.ScoutModel)
+			if err != nil {
+				return err
 			}
-			return a.openSession(root, space.ScoutSession(cfg.Name), space.ScoutPrompt(cfg.Name), resume, flags...)
+			return a.openSession(root, session, space.ScoutPrompt(cfg.Name), resume, append(flags, m...)...)
 		})
+	c.Flags().StringVar(&model, "model", "", "the claude --model for this session (default: scout_model in .docket/config.toml; on --resume, the session's own)")
+	return c
 }
 
 func (a *App) newDelegateCommand() *cobra.Command {
-	var reason string
+	var reason, model string
 	var resume bool
 	c := &cobra.Command{
 		Use:     "delegate <id|path>",
@@ -136,11 +143,18 @@ Then it replaces docket with claude in the space folder, as that session, with
 a first prompt that names the brief.
 
 Run it again on a delegated action to open a new session on the same brief, or
-with --resume to return to the last one; neither changes the space.`,
+with --resume to return to the last one; neither changes the space.
+
+The session runs on --model, else on delegate_model in .docket/config.toml,
+else on your default model. --resume keeps the model the session opened with
+unless --model names another.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := a.needTerminal("docket delegate"); err != nil {
 				return err
+			}
+			if !space.ValidModel(model) {
+				return fmt.Errorf("--model %q: want a model name", model)
 			}
 			sp, cwd, err := a.load()
 			if err != nil {
@@ -162,12 +176,45 @@ with --resume to return to the last one; neither changes the space.`,
 					return err
 				}
 			}
-			return a.openSession(sp.Root, session, sp.DelegatePrompt(it), resume)
+			flags, err := chooseModel(sp.Root, session, resume, cmd.Flags().Changed("model"), model, sp.Cfg.DelegateModel)
+			if err != nil {
+				return err
+			}
+			return a.openSession(sp.Root, session, sp.DelegatePrompt(it), resume, flags...)
 		},
 	}
 	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: delegate: <title> to <session>)")
+	c.Flags().StringVar(&model, "model", "", "the claude --model for this session (default: delegate_model in .docket/config.toml; on --resume, the session's own)")
 	c.Flags().BoolVar(&resume, "resume", false, "return to the delegate's last session instead of starting a new one")
 	return c
+}
+
+// chooseModel returns the claude flags for session's model (ADR 0042): the
+// --model given, else on resume the one it last opened with, else setting.
+// It saves the choice, so the next resume keeps it.
+func chooseModel(root, session string, resume, given bool, model, setting string) ([]string, error) {
+	if !space.ValidModel(model) {
+		return nil, fmt.Errorf("--model %q: want a model name", model)
+	}
+	if !given {
+		model = setting
+		if resume {
+			m, ok, err := space.SessionModel(root, session)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				model = m
+			}
+		}
+	}
+	if err := space.SaveSessionModel(root, session, model); err != nil {
+		return nil, err
+	}
+	if model == "" {
+		return nil, nil
+	}
+	return []string{"--model", model}, nil
 }
 
 // delegate makes it a Waiting for on its delegate, commits that, and returns
