@@ -56,13 +56,14 @@ Just talk. Claude matches what you say to a workflow, or you can type its comman
 | You settle a question | "We're going with Ace Plumbing because they can come this week" | `/decide` |
 | Files pile up in `Inbox/` | "Clear my inbox" | `/clarify` |
 | The lists feel stale | "Let's do a review" | `/review` |
+| Many open actions to sort | "Triage my open actions" | `/triage` |
 
 You can also ask about the past: "What am I waiting on?", "Why did we choose Ace?", "Where is my W-2?"
 
 ### Habits that make it work
 
 - **Capture at once, even if it is vague.** Claude turns it into a next step.
-- **Do a review now and then.** There is no set day. It finds projects with no next step, people who have not replied, and things you keep putting off. The agenda reminds you when 14 days have passed since the last one.
+- **Do a review now and then.** There is no set day. It finds projects with no next step, people who have not replied, and things you keep putting off, and shows each as a card on a keyboard page. Claude learns from the answers that differ from its suggestion. The agenda reminds you when 14 days have passed since the last one.
 - **Give a deadline only when the date is real.** Claude never invents one, so a deadline in your agenda means something.
 - **Say why.** Your reason goes into the history, where you can find it months later.
 - **Use `Inbox/` as a drop box.** Save scans, PDFs and notes there from any app, then have Claude file them.
@@ -133,6 +134,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket upcoming` | Shows dates in the next 30 days; `--all` shows every one |
 | `docket waiting` | Shows what you are waiting on, longest first |
 | `docket review` | Runs the review checks |
+| `docket cards <file>` | Serves a page of decision cards that `/review` and `/triage` prepare, and prints each answer |
 | `docket done <id>` | Closes an item; a repeating action gets its next date |
 | `docket cancel <id>` | Drops an item and archives it |
 | `docket defer <id> <date>` | Moves a start date: `fri`, `+2w`, `2027-01-10` |

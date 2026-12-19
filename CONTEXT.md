@@ -141,11 +141,15 @@ A tag starting with `@` (`@calls`, `@errands`) that says where an Action can be 
 `every N day|week|month|year`, anchored on schedule or on completion. `docket done` writes the next occurrence.
 
 **Review**:
-A pass over the nine review checks, whenever the user wants one. The agenda and Scout suggest one when `review_days` in `.docket/config.toml` (else `review:` in `.docket/scout.md`; 14 days by default) has passed since the last, whose date is in `.docket/last-review`.
+A pass over the nine review checks, whenever the user wants one. The agenda and Scout suggest one when `review_days` in `.docket/config.toml` (else `review:` in `.docket/scout.md`; 14 days by default) has passed since the last, whose date is in `.docket/review/last-review`. Each finding is a Card on the keyboard page; the user's rules and overrides are in `.docket/review/judgment.md`.
 _Avoid_: Weekly review, retro
 
+**Card**:
+One decision on the keyboard page that `docket cards` serves: the item, Chief's suggested move, the context to decide and the moves on offer (some take a date or text). `/review` and `/triage` both write cards; Chief applies the answers after the last one. A card of kind `note` names no item (a proposed rule, a compaction). Every card also offers Discuss.
+_Avoid_: Question, prompt
+
 **Triage**:
-Going through many open Actions at once: Chief writes a card for each (its suggested move and the context to decide), `docket triage` serves them as a keyboard page and prints each answer, and Chief applies the answers after the last card. The moves are Keep, Done, Later (a deferral), Someday, Cancel and Discuss. The user's rules and overrides are in `.docket/triage/judgment.md`.
+Going through many open Actions at once: Chief writes a card for each (its suggested move and the context to decide), `docket cards` serves them as a keyboard page and prints each answer, and Chief applies the answers after the last card. The moves are Keep, Done, Later (a deferral), Someday, Cancel and Discuss. The user's rules and overrides are in `.docket/triage/judgment.md`.
 _Avoid_: Sorting, filtering
 
 ## Sessions

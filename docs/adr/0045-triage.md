@@ -1,6 +1,6 @@
 # Triage: a skill and a command to go through open actions on a page
 
-Josh built a `triage` skill in his own space and asked to ship it (2026-12-18). `/review` walks nine fixed checks, not the whole action list, and one chat question per item is slow for 60 or more open actions. He asked that Chief run a local server, open the page and watch its output, and said the rule that a command holds only what an agent cannot do was a default for the first design, not a limit. Revises ADR 0011, ADR 0012, ADR 0029 and ADR 0033: a fourteenth command; no new kinds or fields.
+Josh built a `triage` skill in his own space and asked to ship it (2026-12-18). `/review` walks nine fixed checks, not the whole action list, and one chat question per item is slow for 60 or more open actions. He asked that Chief run a local server, open the page and watch its output, and said the rule that a command holds only what an agent cannot do was a default for the first design, not a limit. Revises ADR 0011, ADR 0012, ADR 0029 and ADR 0033: a fourteenth command; no new kinds or fields. ADR 0046 renames the command `docket cards` and lets review use it.
 
 ## Decision
 

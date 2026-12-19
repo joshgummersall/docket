@@ -2,6 +2,32 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.25.0
+
+`/review` now shows its findings as decision cards on the keyboard page, as `/triage` does, and `docket triage` is now `docket cards`.
+
+### What changed
+
+- `docket cards <file>` replaces `docket triage`, with no alias. It serves any card file Chief writes and prints each answer as a line. A card may now offer its own options, ask for a date or for text (a follow-up message, a next action), and name no item (`"kind": "note"`). Undo works on every card. Answer lines carry text as a JSON string, so a multi-line message stays on one line.
+- `/review` still runs the nine checks, but checks 2 to 9 become cards: one for each finding, with Chief's suggestion and options. Check 1 (Inbox) stays in `/clarify`. Options that need your wording or a new item (break it down, record a decision, new action) are queued: Chief walks them in chat after you finish the cards. Chief never sends a follow-up message; it shows you the text.
+- `docket review` check 8 lists every someday item, not a sample of ten.
+- Both skills learn from you. Chief appends each answer that differs from its suggestion to `.docket/review/judgment.md` or `.docket/triage/judgment.md`, and after three of the same kind proposes a rule on a card. You adopt it, defer it or refuse it. Past about 100 lines of overrides, Chief proposes a compaction as a card.
+- The review date moved from `.docket/last-review` to `.docket/review/last-review`. `docket upgrade` moves the file with its history. The agenda reads either path for now.
+- Card files for either skill are `.docket/<skill>/cards-<date>.json`, which git ignores (the `.gitignore` line is now `.docket/*/cards-*.json`).
+- `AGENTS.md` now says that the cards page is the exception to one question at a time.
+
+### Watch for
+
+- `docket triage` no longer exists. A skill, script or rule in `.docket/space.md` that runs it must use `docket cards`.
+- A card file from an older docket still works (cards with no `options` offer the five old moves).
+- An old docket rejects a card file that has the new fields.
+
+### After upgrading
+
+- Run `docket upgrade`: it refreshes the skills and moves the review date.
+- Search your own skills and `.docket/space.md` for `docket triage` and change it to `docket cards`.
+- Nothing else is required. Your existing `.docket/triage/judgment.md` stays where it is.
+
 ## 0.24.0
 
 A delegate accepts "done", and the review cadence moves to `config.toml`.
