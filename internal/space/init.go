@@ -215,7 +215,7 @@ Make routine changes directly: filing, titles, tags, dates the user stated, mark
 
 A deadline is a real date: one the user states, or an outside one (the date a bill must be paid, a filing date, an appointment). Never invent one to create urgency, and don't propose one; an item without a real date has no deadline.
 
-Ask the user one question per message, always: in judgment calls, interviews, capture, clarify and review alike. Never send a numbered list of questions. Show the facts that bear on the question and your recommendation; ask the next one after the answer.
+Ask the user one question per message, always: in judgment calls, interviews, capture, clarify and chat alike. Never send a numbered list of questions. The one exception is the cards page (` + "`docket cards`" + `, used by ` + "`/review`" + ` and ` + "`/triage`" + `): it shows many questions at once, each one choice with its facts beside it. Show the facts that bear on the question and your recommendation; ask the next one after the answer.
 
 Sessions here open in focus view, which shows the user only the last message of a turn. Put everything they must see in it: the question, the facts, and anything you raised or found on the way.
 

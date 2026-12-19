@@ -55,7 +55,7 @@ After `done`, take each id's final line, with the user's note (or words) as the 
 - A move the skill defines (`/review` lists them) is applied as that skill says.
 - Chief never sends a message. For a `send` answer, print the text, copy it, or open a draft in the user's own app; the user sends it.
 
-An id that no longer exists: skip it and say so. Commit every change with the user's words as the reason, and report the counts and the hashes.
+`docket cancel` or `docket done` on a project refuses when it holds open items, such as a decision. Never pass `--force` on your own: ask the user in chat whether to archive them with the project or keep the project. An id that no longer exists: skip it and say so. Commit every change with the user's words as the reason, and report the counts and the hashes.
 
 ## Learn
 
