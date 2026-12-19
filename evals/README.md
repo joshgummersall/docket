@@ -1,0 +1,27 @@
+# Skill evals
+
+These run the docket skills with a real `claude` against a made-up space and grade what they do. They cost money (about $0.10 to $0.20 a case on Sonnet), so `mise run test` never runs them.
+
+```
+mise run eval                         # every case
+EVAL_RUN='TestReviewCards' mise run eval   # one case
+EVAL_MODEL=haiku mise run eval        # another model
+```
+
+Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 5178, cache read 219803, ...` and appends it to `evals/results.jsonl` (git ignores that file), so a change in cost shows over time.
+
+## What is in it
+
+- **`fixture_test.go`** builds the space: six areas, a project with no next action, a wait that went stale, an action deferred four times, a deadline in two days, a stale project, a decision due, a delegate with a report, three someday items, an empty area, and an inbox file. Every name, place and amount is invented. Dates are relative to today and commits are backdated, because the review reads age from git. `TestFixture` checks that `docket review` finds each of these, and it needs no `claude`.
+- **`harness_test.go`** builds the `docket` under test, runs `claude -p` in the space with only the space's own settings and a short list of allowed tools, and reads cost and tokens from its JSON output. A tool outside the list is refused, not asked, and the refusal is printed (`tools refused`); it is a hint that a skill wants something the eval does not allow.
+- **`cases_test.go`** has the cases:
+  - `TestAgenda`: sections, ids, no empty claim, about 25 lines, nothing committed.
+  - `TestReviewCards`: one valid card for each finding of checks 2 to 9, none for an area with work, a text option and a draft on the wait (graded by a Haiku judge against a rubric), nothing committed.
+  - `TestTriageFollowsJudgment`: a standing rule in `judgment.md` sets `rec.move`, and a someday item stays out of the set.
+  - `TestApplyAnswers`: `done`, `later` and a refused `cancel` are applied with the user's words as the reason, the project that holds a decision is not forced, and nothing is left uncommitted.
+
+## Adding a case
+
+Take a real failure (a Chief that did the wrong thing, a card that was awkward) and write the smallest synthetic space that shows it: add the files to `newFixture`, or put them in the case. Never copy text from a real space. Prefer a check on files, git and the cards file; use `judge` only for wording.
+
+Cases are not deterministic: run a new one three times before you trust it.

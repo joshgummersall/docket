@@ -9,6 +9,10 @@ run = "gofmt -w ./cmd ./internal"
 description = "Run Go tests"
 run = "go test ./..."
 
+[tasks.eval]
+description = "Run the skill evals with a real claude (costs money); EVAL_MODEL picks the model, EVAL_RUN narrows the cases"
+run = "go test -tags eval -count=1 -timeout 45m -v -run \"${EVAL_RUN:-.}\" ./evals"
+
 [tasks.vet]
 description = "Run go vet"
 run = "go vet ./..."
