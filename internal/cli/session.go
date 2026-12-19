@@ -43,7 +43,7 @@ func (a *App) needTerminal(command string) error {
 // message. flags go before the rest: --tools takes every word up to the next
 // flag, so it must not come right before the prompt.
 func (a *App) openSession(root, session, prompt string, resume bool, flags ...string) error {
-	args, err := space.SessionArgs(root, session, resume)
+	args, err := space.SessionArgs(root, session, prompt, resume)
 	if err != nil {
 		return err
 	}

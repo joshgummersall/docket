@@ -225,7 +225,10 @@ func TestResumeReturnsToTheLatestConversation(t *testing.T) {
 		}
 		var settings struct {
 			Hooks struct {
-				SessionStart []struct{ Hooks []struct{ Command string } }
+				SessionStart []struct {
+					Matcher string
+					Hooks   []struct{ Command string }
+				}
 			}
 		}
 		if err := json.Unmarshal([]byte(got[slices.Index(got, "--settings")+1]), &settings); err != nil {
@@ -240,6 +243,16 @@ func TestResumeReturnsToTheLatestConversation(t *testing.T) {
 			if out, err := hook.CombinedOutput(); err != nil || len(out) != 0 {
 				t.Fatalf("hook: %v, printed %q", err, out)
 			}
+		}
+		// After /clear a second hook gives the session its first prompt again (ADR 0050).
+		if h := settings.Hooks.SessionStart; len(h) != 2 || h[1].Matcher != "clear" {
+			t.Fatalf("%v: hooks %+v", args, h)
+		}
+		seed := exec.Command("sh", "-c", settings.Hooks.SessionStart[1].Hooks[0].Command)
+		seed.Env = append(os.Environ(), "CLAUDE_PROJECT_DIR="+root)
+		out, err := seed.CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "cleared this session") || !strings.Contains(string(out), "You are "+name) && args[0] != "delegate" {
+			t.Errorf("%v: the clear hook printed %q, %v", args, out, err)
 		}
 		_, got = open(t, root, append(args, "--resume")...)
 		if s := strings.Join(got[:len(got)-1], " "); !strings.HasSuffix(s, "--resume after-clear --name "+name) {

@@ -15,6 +15,9 @@ import (
 // latest conversation (ADR 0034). It is machine state: git ignores it.
 const SessionsDir = MarkerDir + "/sessions"
 
+// clearSeed introduces the first prompt a cleared session is given again.
+const clearSeed = "The user cleared this session to start fresh, and their next message may be only a nudge to begin. Start as you would have on this first prompt:\n\n"
+
 // conversationID matches Claude Code's IDs, which are UUIDs, and never a flag.
 var conversationID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 
@@ -22,8 +25,10 @@ var conversationID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 // return to its latest conversation. Names repeat, since each fresh Chief has
 // the same one and /clear keeps it, so resume goes by ID. The ID comes from a
 // hook that saves what Claude Code tells it whenever a conversation starts;
-// /clear starts one with a new ID.
-func SessionArgs(root, session string, resume bool) ([]string, error) {
+// /clear starts one with a new ID. After /clear a second hook prints seed, the
+// session's first prompt, so the cleared session still knows what it is
+// (ADR 0050); the user's next message, whatever it is, starts it.
+func SessionArgs(root, session, seed string, resume bool) ([]string, error) {
 	// The name goes into the hook's shell command and a file path. A delegate's
 	// holds an ID from a file that may not have passed docket commit.
 	if !validName.MatchString(session) {
@@ -39,10 +44,19 @@ func SessionArgs(root, session string, resume bool) ([]string, error) {
 	}
 	// tee overwrites even under
 	// noclobber, and what a SessionStart hook prints would go to the agent.
+	// The seed goes in a file so the hook's command needs no quoting.
+	seedFile := SessionsDir + "/" + session + ".seed"
+	if err := os.WriteFile(filepath.Join(root, seedFile), []byte(clearSeed+seed+"\n"), 0o644); err != nil {
+		return nil, err
+	}
 	settings, err := json.Marshal(map[string]any{"hooks": map[string]any{"SessionStart": []any{
 		map[string]any{"hooks": []any{map[string]any{
 			"type":    "command",
 			"command": `tee "$CLAUDE_PROJECT_DIR/` + SessionsDir + "/" + session + `.json" >/dev/null`,
+		}}},
+		map[string]any{"matcher": "clear", "hooks": []any{map[string]any{
+			"type":    "command",
+			"command": `cat "$CLAUDE_PROJECT_DIR/` + seedFile + `"`,
 		}}},
 	}}})
 	if err != nil {

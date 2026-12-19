@@ -2,6 +2,23 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.27.0
+
+After the context nudge, Chief can be reset with `/clear`.
+
+### What changed
+
+- `docket chief`, `docket scout` and `docket delegate` now add a hook that, after `/clear`, gives the session its first prompt again. In Chief, type `/clear`, then send any message (such as "go") and you get the agenda, without closing the terminal.
+- The context nudge now offers this first, and `docket chief` in a new terminal as the other way.
+
+### What to watch for
+
+- You still send one message after `/clear`; the hook only tells the session who it is. A session opened before this version has no hook, so `/clear` there gives a blank session: close it and run `docket chief` once.
+
+### After upgrading
+
+- `docket upgrade` refreshes the skill and `AGENTS.md`. Restart Chief once with `docket chief` to get the hook.
+
 ## 0.26.2
 
 The context check reads the right session's log.
