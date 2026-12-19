@@ -51,7 +51,7 @@ After `done`, take each id's final line, with the user's note (or words) as the 
 
 - `keep`: change nothing. `done`: `docket done <id> --actor agent -m "<reason>"`. `later <date>`: `docket defer <id> <date> -m "<reason>"`; it counts as a deferral. `someday`: set `state: someday` and commit with `docket commit`. `cancel`: the card is the ask-first; `docket cancel <id> --actor agent -m "<reason>"`. If the note says otherwise, skip it and ask.
 - `discuss`: raise it as above if you have not yet, then apply the user's answer and commit with their words.
-- A move the skill defines (`/review` lists them) is applied as that skill says. A **queued** move (the skill says which) changes nothing yet: after the other answers are applied, walk the queue in chat, one question per message with the item's facts, and apply each answer.
+- A move the skill defines (`/review` lists them) is applied as that skill says.
 - Chief never sends a message. For a `send` answer, print the text, copy it, or open a draft in the user's own app; the user sends it.
 
 An id that no longer exists: skip it and say so. Commit every change with the user's words as the reason, and report the counts and the hashes.
