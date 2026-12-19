@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -149,38 +148,30 @@ func TestAgendaSaysWhenNothingChanged(t *testing.T) {
 	}
 }
 
-// The docket skill's context script reads Chief's session log, picks Chief's among the space's logs,
-// and speaks only past context_nudge times the session's start (ADR 0049).
+// The docket skill's context script reads the session log that .docket/sessions names, whichever
+// log is newest, and speaks only past context_nudge times the session's start (ADR 0049).
 func TestContextScript(t *testing.T) {
 	root := newTestSpace(t, "Docket")
-	cfg := t.TempDir()
-	real, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	logs := filepath.Join(cfg, "projects", regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(real, "-"))
-	if err := os.MkdirAll(logs, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	logs := t.TempDir()
 	call := func(model string, in, read, write int) string {
 		return fmt.Sprintf(`{"type":"assistant","isSidechain":false,"message":{"model":%q,"usage":{"input_tokens":%d,"cache_creation_input_tokens":%d,"cache_read_input_tokens":%d,"output_tokens":9}}}`+"\n", model, in, write, read)
 	}
-	session := func(name, who string, mtime time.Time, calls ...string) {
+	// session writes a log and the file docket's hook saves for the session name.
+	session := func(name string, mtime time.Time, calls ...string) {
 		t.Helper()
-		first := fmt.Sprintf(`{"type":"user","message":{"content":"You are %s, a session of this space."}}`+"\n", who)
-		p := filepath.Join(logs, name)
-		if err := os.WriteFile(p, []byte(first+strings.Join(calls, "")), 0o644); err != nil {
+		p := filepath.Join(logs, name+".jsonl")
+		if err := os.WriteFile(p, []byte(strings.Join(calls, "")), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.Chtimes(p, mtime, mtime); err != nil {
 			t.Fatal(err)
 		}
+		writeFile(t, root, ".docket/sessions/"+name+".json", fmt.Sprintf(`{"session_id":"x","transcript_path":%q,"hook_event_name":"SessionStart"}`, p))
 	}
 	ctxRun := func(args ...string) string {
 		t.Helper()
 		c := exec.Command("sh", append([]string{filepath.Join(root, ".claude/skills/docket/context.sh")}, args...)...)
 		c.Dir = t.TempDir()
-		c.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+cfg)
 		out, err := c.CombinedOutput()
 		if err != nil {
 			t.Fatalf("%v\n%s", err, out)
@@ -191,22 +182,33 @@ func TestContextScript(t *testing.T) {
 
 	// A Chief that started at 40k, and a newer Scout that is large: only Chief's log counts. A
 	// synthetic call and a call with no usage do not set the start.
-	session("chief.jsonl", "docket-chief", now.Add(-time.Hour),
+	session("docket-chief", now.Add(-time.Hour),
 		call("<synthetic>", 0, 0, 0), call("m", 0, 0, 0), call("m", 2, 20000, 20000), call("m", 2, 30000, 10000))
-	session("scout.jsonl", "docket-scout", now, call("m", 2, 500000, 0))
+	session("docket-scout", now, call("m", 2, 500000, 0))
 	if out := ctxRun(); out != "" {
 		t.Errorf("a session at the start's size spoke: %q", out)
 	}
-	if out := ctxRun("-v"); !strings.Contains(out, "40k tokens, 1.0 times the 40k") {
+	if out := ctxRun("-v"); !strings.Contains(out, "40k tokens, 1.0 times the 40k") || !strings.Contains(out, "docket-chief.jsonl") {
 		t.Errorf("-v: %q", out)
+	}
+	// Scout and a delegate are measured on request, never nudged.
+	if out := ctxRun("scout"); !strings.Contains(out, "500k tokens, 1.0 times the 500k") || !strings.Contains(out, "docket-scout.jsonl") {
+		t.Errorf("scout: %q", out)
+	}
+	session("docket-delegate-ab12", now, call("m", 2, 20000, 0), call("m", 2, 300000, 0))
+	if out := ctxRun("delegate", "ab12"); !strings.Contains(out, "300k tokens, 15.0 times the 20k") || strings.Contains(out, "fresh") {
+		t.Errorf("delegate: %q", out)
+	}
+	if out := ctxRun("delegate", "zz99"); !strings.Contains(out, "no saved delegate zz99 session") {
+		t.Errorf("unknown delegate: %q", out)
 	}
 
 	// Past 2.5 times: the nudge. Past 5 times: compaction is near.
-	session("chief.jsonl", "docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 90000, 12000))
+	session("docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 90000, 12000))
 	if out := ctxRun(); !strings.Contains(out, "102k tokens, 2.5 times the 40k") || !strings.Contains(out, "why: this session has grown to 102k tokens") {
 		t.Errorf("nudge: %q", out)
 	}
-	session("chief.jsonl", "docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 190000, 12000))
+	session("docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 190000, 12000))
 	if out := ctxRun(); !strings.Contains(out, "Compaction is near") {
 		t.Errorf("second line: %q", out)
 	}
@@ -221,15 +223,21 @@ func TestContextScript(t *testing.T) {
 		t.Error("context_nudge = 1 was accepted")
 	}
 
-	// No Chief log at all: silent, and -v says why.
-	if err := os.Remove(filepath.Join(logs, "chief.jsonl")); err != nil {
+	// No Chief session saved, or its log not written yet: silent, and -v says why.
+	writeFile(t, root, ".docket/config.toml", "")
+	if err := os.Remove(filepath.Join(logs, "docket-chief.jsonl")); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, root, ".docket/config.toml", "")
 	if out := ctxRun(); out != "" {
-		t.Errorf("no Chief log: %q", out)
+		t.Errorf("no log yet: %q", out)
 	}
-	if out := ctxRun("-v"); !strings.Contains(out, "no Chief session log") {
+	if out := ctxRun("-v"); !strings.Contains(out, "no log yet for chief") {
 		t.Errorf("-v without a log: %q", out)
+	}
+	if err := os.Remove(filepath.Join(root, ".docket/sessions/docket-chief.json")); err != nil {
+		t.Fatal(err)
+	}
+	if out := ctxRun("-v"); !strings.Contains(out, "no saved chief session") {
+		t.Errorf("-v without a session: %q", out)
 	}
 }

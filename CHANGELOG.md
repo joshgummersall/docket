@@ -2,6 +2,23 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.26.2
+
+The context check reads the right session's log.
+
+### What changed
+
+- `context.sh` took the newest session log that began "You are <name>-chief". With two Chiefs open, or a new one with no log yet, it measured another session and could tell a fresh Chief to start over at once. It now reads the log that `.docket/sessions/<name>.json` names for this session.
+- `sh .claude/skills/docket/context.sh -v scout` and `-v delegate <id>` print the measured size, start and log path of Scout or a delegate. They never nudge. `-v` on Chief also prints the log path, so you can check which log it read.
+
+### What to watch for
+
+- The check stays quiet until docket has opened the session once with this version's hook, which has saved the session file since ADR 0034. A space whose Chief has never been opened by `docket chief` prints nothing (`-v` says why).
+
+### After upgrading
+
+- Nothing. `docket upgrade` refreshes the skill.
+
 ## 0.26.1
 
 A repeat `/agenda` shows the same agenda again.
