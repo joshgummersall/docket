@@ -36,7 +36,13 @@ Write `.docket/<skill>/cards-<YYYY-MM-DD>.json` (git ignores it):
 
 ## Run
 
-Run `docket cards <file>` in the background and watch the command's own output with Monitor; never `tail -f` a file, which does not end when the run does. It opens the page in the browser. Tell the user in one line how many cards. If the browser did not open, give the address from the first line.
+Run the cards under Monitor, in this order:
+
+1. If Monitor is a deferred tool (its schema is not loaded), load it with ToolSearch first. Do not skip this step: it is one extra call, and the run is useless without it.
+2. Call Monitor with the command `docket cards <file> 2>&1`. Monitor is the background run: do not start the command in a detached shell, and do not send its output to a file (`> out.txt`, `&`, `nohup`, `tee`). A file nothing reads hides every answer, and a user's shell may refuse to overwrite it (`noclobber`). Never `tail -f` a file either: it does not end when the run does.
+3. Only when the Monitor is running, tell the user in one line how many cards, and give the address from the first event if the browser did not open. Never say you will apply the answers until a Monitor is watching.
+
+If a run was started any other way, or you cannot say whether anything is watching it, stop it and start it again under Monitor before you tell the user anything.
 
 Each answer is a line:
 
