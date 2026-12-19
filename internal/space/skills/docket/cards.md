@@ -61,7 +61,7 @@ After `done`, take each id's final line, with the user's note (or words) as the 
 
 The last line for a `discuss` card says `discuss`, whatever the user then decided in chat. Judge and log the outcome they chose, not `discuss`.
 
-Append one dated line to the skill's `judgment.md` for each **override**: the move or text differed from your suggestion. Name the check or skill, the kind of item and the user's reason, if given. Do not log a move that matched. Create the file with a heading and the sections "Standing rules" and "Overrides" the first time; it lives in `.docket/<skill>/` because `docket upgrade` replaces the skill folders and never touches `.docket/`.
+Append one dated line to the skill's `judgment.md` for each **override**: the move or text differed from your suggestion. Name the check or skill, the kind of item and the user's reason, if given. Do not log a move that matched. Commit the line (and the new file, the first time) with `docket commit "<what you learned>" --actor agent`, so the run leaves nothing uncommitted. Create the file with a heading and the sections "Standing rules" and "Overrides" the first time; it lives in `.docket/<skill>/` because `docket upgrade` replaces the skill folders and never touches `.docket/`.
 
 Count overrides of the same kind. At the third, add a `note` card to the next run: state the rule in one sentence, with `adopt`, `not yet` and `never`. `adopt` moves it to "Standing rules"; `never` records that you must not ask again. Never adopt a rule on your own.
 
