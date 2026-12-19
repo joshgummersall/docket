@@ -180,6 +180,8 @@ const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 
 *.key
 # Scout's progress markers and heartbeat are machine state (ADR 0021).
 .docket/scout/
+# The agenda keeps the hash of its last output here, to say when nothing changed (ADR 0047).
+.docket/agenda/
 # The cards Chief writes for docket cards hold item context; a skill's judgment.md next to them stays in git (ADR 0045, ADR 0046).
 .docket/*/cards-*.json
 `

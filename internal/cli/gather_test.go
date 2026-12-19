@@ -82,3 +82,66 @@ func TestAgendaGather(t *testing.T) {
 		}
 	}
 }
+
+// A repeat agenda says so when nothing changed, and only a change that matters
+// (not Scout's clock) makes it print everything again (ADR 0047).
+func TestAgendaSaysWhenNothingChanged(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	bin := t.TempDir()
+	os.WriteFile(filepath.Join(bin, "docket"), []byte("#!/bin/sh\necho \"ran docket $1\"\n"), 0o755)
+	gather := func(args ...string) string {
+		t.Helper()
+		c := exec.Command("sh", append([]string{filepath.Join(root, ".claude/skills/agenda/gather.sh")}, args...)...)
+		c.Dir = t.TempDir()
+		c.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+		out, err := c.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return string(out)
+	}
+	unchanged := func(out string) bool { return strings.HasPrefix(out, "unchanged: the agenda is the same") }
+	writeFile(t, root, ".docket/scout.md", "# Scout\n\n### Gmail\nmail\n")
+	heartbeat := func(wake, line string) {
+		writeFile(t, root, ".docket/scout/heartbeat.md", "last pass: 2099-01-01T00:00:00+00:00\nnext wake: "+wake+"\n- Mail: "+line+"\n")
+	}
+	heartbeat("2099-01-01T01:00:00+00:00", "checked 06:56, next 12:56, nothing new")
+	before := gitOut(t, root, "status", "--porcelain")
+
+	if out := gather("--if-changed"); unchanged(out) || !strings.Contains(out, "ran docket today") {
+		t.Errorf("the first run must print everything:\n%s", out)
+	}
+	if out := gather(); !strings.Contains(out, "ran docket today") {
+		t.Errorf("a plain run must always print everything:\n%s", out)
+	}
+	if out := gather("--if-changed"); !unchanged(out) || strings.Contains(out, "ran docket") {
+		t.Errorf("same space, same output:\n%s", out)
+	}
+	// Scout's clock moved; the sources say the same.
+	heartbeat("2099-01-01T02:30:00+00:00", "checked 07:26, next 13:26, nothing new")
+	if out := gather("--if-changed"); !unchanged(out) {
+		t.Errorf("only times changed in the heartbeat:\n%s", out)
+	}
+	// A source that now says something is a change.
+	heartbeat("2099-01-01T02:30:00+00:00", "checked 07:26, next 13:26, error: login expired")
+	if out := gather("--if-changed"); unchanged(out) || !strings.Contains(out, "login expired") {
+		t.Errorf("a new heartbeat line:\n%s", out)
+	}
+	// Scout's next wake passes by more than 15 minutes: the agenda asks about it.
+	heartbeat("2020-01-01T01:00:00+00:00", "checked 07:26, next 13:26, error: login expired")
+	if out := gather("--if-changed"); unchanged(out) {
+		t.Errorf("a late Scout is a change:\n%s", out)
+	}
+	if out := gather("--if-changed"); !unchanged(out) {
+		t.Errorf("late, and the same as the last run:\n%s", out)
+	}
+	// A new file in the inbox is a change.
+	writeFile(t, root, "Inbox/a note.md", "call the plumber\n")
+	if out := gather("--if-changed"); unchanged(out) || !strings.Contains(out, "call the plumber") {
+		t.Errorf("a new inbox file:\n%s", out)
+	}
+	// The only change is the file the test added; the cache file is ignored.
+	if after := gitOut(t, root, "status", "--porcelain"); strings.Contains(after, ".docket/agenda") || !strings.HasPrefix(after, before) {
+		t.Errorf("the agenda left changes in the space: %q, was %q", after, before)
+	}
+}

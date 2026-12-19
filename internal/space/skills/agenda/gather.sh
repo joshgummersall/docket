@@ -1,6 +1,8 @@
 #!/bin/sh
-# Prints everything the agenda needs in one go; clarify uses it too. It only reads the space.
-# docket upgrade rewrites this file.
+# Prints everything the agenda needs in one go; clarify uses it too. It only reads the space, and
+# keeps one ignored file, .docket/agenda/last, to tell a repeat run that nothing changed (ADR 0047).
+# With --if-changed it prints one line instead of the output when that output is the same as the
+# last run's. docket upgrade rewrites this file.
 cd "$(dirname "$0")/../../.." || exit 1
 
 # show prints each file's path and, for a text file, its first lines.
@@ -23,56 +25,90 @@ actions() {
   done | wc -l | tr -d ' '
 }
 
-date '+Now: %Y-%m-%dT%H:%M:%S%z'
-docket today
-docket upcoming
-docket waiting
+gather() {
+  date '+Now: %Y-%m-%dT%H:%M:%S%z'
+  docket today
+  docket upcoming
+  docket waiting
 
-echo '# Areas and open projects'
-find . -path './.*' -prune -o -path ./_archive -prune -o \
-  \( -name area.md -o -name project.md \) -print | sort | while IFS= read -r f; do
-  s=$(state "$f")
-  case $s in done|canceled) continue ;; esac
-  case $f in */area.md) s="$(actions "${f%/*}") open actions" ;; esac
-  echo "- ${f#./}${s:+ ($s)}"
-done
+  echo '# Areas and open projects'
+  find . -path './.*' -prune -o -path ./_archive -prune -o \
+    \( -name area.md -o -name project.md \) -print | sort | while IFS= read -r f; do
+    s=$(state "$f")
+    case $s in done|canceled) continue ;; esac
+    case $f in */area.md) s="$(actions "${f%/*}") open actions" ;; esac
+    echo "- ${f#./}${s:+ ($s)}"
+  done
 
-echo '# Delegated items'
-find . -path './.*' -prune -o -path ./_archive -prune -o -name '*.md' \
-  -exec grep -lE '^waiting_on: .*-delegate-' {} + | sort | while IFS= read -r f; do
-  echo "== ${f#./}"
-  grep -E '^(id|deadline|waiting_on):|Accepted by the user:' "$f"
-  sed -n '/^## Report/,$p' "$f" | head -n 30
-done
+  echo '# Delegated items'
+  find . -path './.*' -prune -o -path ./_archive -prune -o -name '*.md' \
+    -exec grep -lE '^waiting_on: .*-delegate-' {} + | sort | while IFS= read -r f; do
+    echo "== ${f#./}"
+    grep -E '^(id|deadline|waiting_on):|Accepted by the user:' "$f"
+    sed -n '/^## Report/,$p' "$f" | head -n 30
+  done
 
-echo '# Inbox'
-find Inbox -type f ! -name '.*' -exec sh -c "$show" sh {} +
+  echo '# Inbox'
+  find Inbox -type f ! -name '.*' -exec sh -c "$show" sh {} +
 
-# The template's example source sits in an HTML comment.
-if sed -e '/<!--.*-->/d' -e '/<!--/,/-->/d' .docket/scout.md 2>/dev/null | grep -q '^### '; then
-  echo '# Scout findings'
-  [ -d .docket/scout/findings ] && find .docket/scout/findings -type f ! -name '.*' -exec sh -c "$show" sh {} +
-  echo '# Scout heartbeat'
-  cat .docket/scout/heartbeat.md 2>/dev/null || echo 'missing'
-else
-  echo '# Scout has no sources'
+  # The template's example source sits in an HTML comment.
+  if sed -e '/<!--.*-->/d' -e '/<!--/,/-->/d' .docket/scout.md 2>/dev/null | grep -q '^### '; then
+    echo '# Scout findings'
+    [ -d .docket/scout/findings ] && find .docket/scout/findings -type f ! -name '.*' -exec sh -c "$show" sh {} +
+    echo '# Scout heartbeat'
+    cat .docket/scout/heartbeat.md 2>/dev/null || echo 'missing'
+  else
+    echo '# Scout has no sources'
+  fi
+
+  echo '# Review'
+  # review_days in config.toml wins; scout.md's review: line is the fallback.
+  days=$(sed -n 's/^review_days *= *\([0-9][0-9]*\).*/\1/p' .docket/config.toml 2>/dev/null | head -n 1)
+  if [ "$days" = 0 ]; then
+    echo 'review: off'
+  elif [ -n "$days" ]; then
+    echo "review: ${days}d"
+  else
+    grep '^review:' .docket/scout.md 2>/dev/null
+  fi
+  # The date moved from .docket/last-review in ADR 0046; docket upgrade moves the file.
+  last=.docket/review/last-review
+  [ -f "$last" ] || last=.docket/last-review
+  if [ -f "$last" ]; then
+    echo "last review: $(cat "$last")"
+  else
+    echo "no review yet; first commit: $(git log --reverse --format=%cs | head -n 1)"
+  fi
+}
+
+# epoch prints a timestamp as seconds, on macOS or GNU date; nothing when it cannot.
+epoch() {
+  t=$(echo "$1" | sed 's/\([+-][0-9][0-9]\):\([0-9][0-9]\)$/\1\2/')
+  date -j -f '%Y-%m-%dT%H:%M:%S%z' "$t" +%s 2>/dev/null || date -d "$1" +%s 2>/dev/null
+}
+
+out=$(mktemp) || exit 1
+trap 'rm -f "$out"' EXIT
+gather > "$out"
+
+# Scout writes its heartbeat on every pass, so its times would change the output each time. Take
+# the times out of the heartbeat for the comparison, and add one line for what a time decides:
+# whether Scout's next wake is more than 15 minutes past.
+late=
+wake=$(sed -n 's/^next wake: *//p' .docket/scout/heartbeat.md 2>/dev/null | head -n 1)
+if [ -n "$wake" ]; then
+  w=$(epoch "$wake")
+  [ -n "$w" ] && [ "$(( $(date +%s) - w ))" -gt 900 ] && late=' scout-late'
 fi
+sum=$(grep -v '^Now:' "$out" | awk '
+  /^# Scout heartbeat/ { h = 1 }
+  h { gsub(/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:+-]+/, "T"); gsub(/[0-9][0-9]:[0-9][0-9]/, "HH:MM") }
+  { print }' | cksum | cut -d' ' -f1)"$late"
 
-echo '# Review'
-# review_days in config.toml wins; scout.md's review: line is the fallback.
-days=$(sed -n 's/^review_days *= *\([0-9][0-9]*\).*/\1/p' .docket/config.toml 2>/dev/null | head -n 1)
-if [ "$days" = 0 ]; then
-  echo 'review: off'
-elif [ -n "$days" ]; then
-  echo "review: ${days}d"
-else
-  grep '^review:' .docket/scout.md 2>/dev/null
+last=.docket/agenda/last
+if [ "$1" = --if-changed ] && [ -f "$last" ] && [ "$(sed 's/ [0-9:]*$//' "$last")" = "$sum" ]; then
+  echo "unchanged: the agenda is the same as the one printed at $(awk '{print $NF}' "$last")"
+  exit 0
 fi
-# The date moved from .docket/last-review in ADR 0046; docket upgrade moves the file.
-last=.docket/review/last-review
-[ -f "$last" ] || last=.docket/last-review
-if [ -f "$last" ]; then
-  echo "last review: $(cat "$last")"
-else
-  echo "no review yet; first commit: $(git log --reverse --format=%cs | head -n 1)"
-fi
+mkdir -p .docket/agenda && echo "$sum $(date +%H:%M)" > "$last"
+cat "$out"
