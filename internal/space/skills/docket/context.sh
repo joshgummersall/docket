@@ -42,9 +42,9 @@ grep '"type":"assistant"' "$log" | grep -v '"isSidechain":true' | awk -v nudge="
     ratio = now / start
     k = int(now / 1000 + 0.5); s = int(start / 1000 + 0.5)
     if (ratio >= 2 * nudge)
-      printf "Context: %dk tokens, %.1f times the %dk this session started with. Compaction is near and a fresh session costs far less. File what only the conversation holds now, then offer the user a reset at once: everything is filed, close this session and run `docket chief`.\n", k, ratio, s
+      printf "Context: %dk tokens, %.1f times the %dk this session started with. Compaction is near. Tell the user at once, first in your message and in plain words: this session has grown to %dk tokens, every turn rereads all of it, and Claude Code will soon compact it and may lose what only the conversation holds. File what only the conversation holds first, then say everything is filed and they can close this session and run `docket chief` for a fresh one.\n", k, ratio, s, k
     else if (ratio >= nudge)
-      printf "Context: %dk tokens, %.1f times the %dk this session started with. At the next break, put this first in your message: everything is filed, and the user can close this session and run `docket chief` to start fresh.\n", k, ratio, s
+      printf "Context: %dk tokens, %.1f times the %dk this session started with. At the next break, tell the user, first in your message and in plain words, why: this session has grown to %dk tokens (it started at %dk), and every turn rereads all of it, so a fresh session is cheaper and faster. Then say everything is filed and they can close this session and run `docket chief`.\n", k, ratio, s, k, s
     else if (verbose)
       printf "Context: %dk tokens, %.1f times the %dk this session started with; the nudge comes at %.1f times.\n", k, ratio, s, nudge
   }'

@@ -203,7 +203,7 @@ func TestContextScript(t *testing.T) {
 
 	// Past 2.5 times: the nudge. Past 5 times: compaction is near.
 	session("chief.jsonl", "docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 90000, 12000))
-	if out := ctxRun(); !strings.Contains(out, "102k tokens, 2.5 times the 40k") || !strings.Contains(out, "At the next break") {
+	if out := ctxRun(); !strings.Contains(out, "102k tokens, 2.5 times the 40k") || !strings.Contains(out, "why: this session has grown to 102k tokens") {
 		t.Errorf("nudge: %q", out)
 	}
 	session("chief.jsonl", "docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 190000, 12000))
