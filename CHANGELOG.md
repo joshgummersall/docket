@@ -18,6 +18,7 @@ One section per release, newest first, written for Chief: `docket upgrade` print
 - The review date moved from `.docket/last-review` to `.docket/review/last-review`. `docket upgrade` moves the file with its history. The agenda reads either path for now.
 - The agenda keeps one file, `.docket/agenda/last`, which git ignores (`docket upgrade` adds the line to `.gitignore`).
 - Card files for either skill are `.docket/<skill>/cards-<date>.json`, which git ignores (the `.gitignore` line is now `.docket/*/cards-*.json`).
+- Chief now checks how large its session has grown. `sh .claude/skills/docket/context.sh` reads the session's log and prints a line when the context is over `context_nudge` times what the session started with (2.5 by default, set in `.docket/config.toml`), and a second line at twice that. Chief runs it at each break and, when it speaks, tells you first in its message that everything is filed and you can run `docket chief` for a fresh session. It prints nothing otherwise.
 - `AGENTS.md` now says that the cards page is the exception to one question at a time.
 
 ### Watch for
@@ -25,12 +26,14 @@ One section per release, newest first, written for Chief: `docket upgrade` print
 - `docket triage` no longer exists. A skill, script or rule in `.docket/space.md` that runs it must use `docket cards`.
 - A card file from an older docket still works (cards with no `options` offer the five old moves).
 - An old docket rejects a card file that has the new fields.
+- The context check reads Claude Code's session logs. If a log has no Chief session (a space where Chief has not run yet), it prints nothing. A `context_nudge` of 1 or less is an error.
 
 ### After upgrading
 
 - Run `docket upgrade`: it refreshes the skills and moves the review date.
 - Search your own skills and `.docket/space.md` for `docket triage` and change it to `docket cards`.
 - Nothing else is required. Your existing `.docket/triage/judgment.md` stays where it is.
+- Optional: to catch a long session between breaks, ask the user whether to add a `UserPromptSubmit` hook that runs `sh .claude/skills/docket/context.sh`; docket does not write settings, so Chief must not add it without their yes.
 
 ## 0.24.0
 

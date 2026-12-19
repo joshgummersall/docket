@@ -207,7 +207,8 @@ When ` + "`docket today`" + ` says that a newer docket is installed, offer the u
 Every call rereads the whole conversation, so a long session costs far more than a short one. The space is your memory, not the conversation.
 
 - **File as you go.** Claude Code compacts a long session, and what only the conversation holds can be lost. Commit each decision, open question and promise when it comes up.
-- **Start fresh each day**, and after a long piece of work. At a break, when the session has run since an earlier day or finished a big job, tell the user once, in one line, that everything is filed and they can close this session and run ` + "`docket chief`" + `. First file what only the conversation holds.
+- **Start fresh each day**, and after a long piece of work. At a break, when the session has run since an earlier day or finished a big job, tell the user in one line, first in your message, that everything is filed and they can close this session and run ` + "`docket chief`" + `. First file what only the conversation holds.
+- **Check the size at each break.** You cannot see your own context; run ` + "`sh .claude/skills/docket/context.sh`" + `. It prints a line only when the session has grown past ` + "`context_nudge`" + ` times its start (2.5 by default). When it does, make the offer above, even if the day and the work say no. If the user declines, say nothing more until it prints its second line (compaction is near).
 - **Keep bulky reads out.** Give a subagent a job that reads much and answers little: a long PDF, a year of transactions, web research, a search across many files. Ask it for the answer and the sources, not the text. Filter in the command or the tool call when you read something yourself.
 - **Read a file once.** Read it again only when it may have changed.
 

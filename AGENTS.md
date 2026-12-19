@@ -2,7 +2,7 @@
 
 - Always run `go fmt` when making changes
 - Run tasks through mise (`mise run test`, `mise run build`); there is no Makefile
-- Use the terms in `CONTEXT.md`; read ADR 0011, the current design (it supersedes every earlier ADR), and ADRs 0012 to 0048, which revise it, before changing the space layout, frontmatter fields, commands, skills or Claude's authority
+- Use the terms in `CONTEXT.md`; read ADR 0011, the current design (it supersedes every earlier ADR), and ADRs 0012 to 0049, which revise it, before changing the space layout, frontmatter fields, commands, skills or Claude's authority
 - docket has fourteen commands (ADR 0011 as revised by ADRs 0012, 0029, 0033, 0045 and 0046); a new command should hold a rule, date logic or a process an agent cannot be (such as the server of `docket cards`), never an edit the agent can make to a file
 - Every change to a space ends in a git commit with a reason and an actor, made by `docket commit` or a state command
 - Each release needs a `## <version>` section at the top of `CHANGELOG.md`, written with the change: what changed, what to watch for, and what Chief must do after upgrading. `docket upgrade` prints it to Chief and the release page shows it, so write for a reader who does not know the code

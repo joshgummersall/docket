@@ -40,6 +40,9 @@ type Config struct {
 	// review; 0 stops the suggestion. Unset, they read `review:` in
 	// .docket/scout.md, as before, and 14 when that is missing too.
 	ReviewDays *int `toml:"review_days"`
+	// ContextNudge is how many times its starting size a Chief session's
+	// context may grow before Chief offers the user a fresh one (ADR 0049).
+	ContextNudge float64 `toml:"context_nudge"`
 }
 
 // defaultScoutTools is what a pass needs: run commands, read and write its
@@ -51,7 +54,7 @@ const minAutocompact = 100000
 
 // DefaultConfig is the settings a space starts with.
 func DefaultConfig() Config {
-	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3, TriageLaterDays: 7,
+	return Config{DeadlineWindowDays: 3, StaleProjectDays: 30, WaitingDays: 7, ChronicDeferCount: 3, TriageLaterDays: 7, ContextNudge: 2.5,
 		ScoutModel: "sonnet", ScoutTools: defaultScoutTools}
 }
 
@@ -67,6 +70,7 @@ const configTemplate = `# docket settings for this space. Each line below shows 
 # delegate_model       = ""      # docket delegate: a claude --model value; "" for your default model; --model overrides it
 # triage_later_days    = 7       # docket cards: how far Later defers an action
 # review_days          = 14      # Scout and the agenda suggest a review after this many days; 0 for never; unset, review: in .docket/scout.md applies
+# context_nudge        = 2.5     # Chief offers a fresh session when its context is this many times its size at the start
 # scout_autocompact    = 0       # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
 # scout_tools          = "..."   # docket scout: built-in Claude Code tools, separated by commas; "" for all; the default is the few Scout needs
 `
@@ -123,6 +127,9 @@ func loadConfig(root string) (Config, error) {
 	}
 	if c.TriageLaterDays < 1 {
 		return c, fmt.Errorf("read %s: triage_later_days %d: want 1 or more", p, c.TriageLaterDays)
+	}
+	if c.ContextNudge <= 1 {
+		return c, fmt.Errorf("read %s: context_nudge %v: want more than 1", p, c.ContextNudge)
 	}
 	if c.ReviewDays != nil && *c.ReviewDays < 0 {
 		return c, fmt.Errorf("read %s: review_days %d: want 0 or more", p, *c.ReviewDays)

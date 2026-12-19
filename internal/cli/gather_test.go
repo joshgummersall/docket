@@ -1,11 +1,14 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The agenda skill's script reads the space from any folder and changes nothing.
@@ -143,5 +146,90 @@ func TestAgendaSaysWhenNothingChanged(t *testing.T) {
 	// The only change is the file the test added; the cache file is ignored.
 	if after := gitOut(t, root, "status", "--porcelain"); strings.Contains(after, ".docket/agenda") || !strings.HasPrefix(after, before) {
 		t.Errorf("the agenda left changes in the space: %q, was %q", after, before)
+	}
+}
+
+// The docket skill's context script reads Chief's session log, picks Chief's among the space's logs,
+// and speaks only past context_nudge times the session's start (ADR 0049).
+func TestContextScript(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	cfg := t.TempDir()
+	real, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logs := filepath.Join(cfg, "projects", regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(real, "-"))
+	if err := os.MkdirAll(logs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	call := func(model string, in, read, write int) string {
+		return fmt.Sprintf(`{"type":"assistant","isSidechain":false,"message":{"model":%q,"usage":{"input_tokens":%d,"cache_creation_input_tokens":%d,"cache_read_input_tokens":%d,"output_tokens":9}}}`+"\n", model, in, write, read)
+	}
+	session := func(name, who string, mtime time.Time, calls ...string) {
+		t.Helper()
+		first := fmt.Sprintf(`{"type":"user","message":{"content":"You are %s, a session of this space."}}`+"\n", who)
+		p := filepath.Join(logs, name)
+		if err := os.WriteFile(p, []byte(first+strings.Join(calls, "")), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctxRun := func(args ...string) string {
+		t.Helper()
+		c := exec.Command("sh", append([]string{filepath.Join(root, ".claude/skills/docket/context.sh")}, args...)...)
+		c.Dir = t.TempDir()
+		c.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+cfg)
+		out, err := c.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return string(out)
+	}
+	now := time.Now()
+
+	// A Chief that started at 40k, and a newer Scout that is large: only Chief's log counts. A
+	// synthetic call and a call with no usage do not set the start.
+	session("chief.jsonl", "docket-chief", now.Add(-time.Hour),
+		call("<synthetic>", 0, 0, 0), call("m", 0, 0, 0), call("m", 2, 20000, 20000), call("m", 2, 30000, 10000))
+	session("scout.jsonl", "docket-scout", now, call("m", 2, 500000, 0))
+	if out := ctxRun(); out != "" {
+		t.Errorf("a session at the start's size spoke: %q", out)
+	}
+	if out := ctxRun("-v"); !strings.Contains(out, "40k tokens, 1.0 times the 40k") {
+		t.Errorf("-v: %q", out)
+	}
+
+	// Past 2.5 times: the nudge. Past 5 times: compaction is near.
+	session("chief.jsonl", "docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 90000, 12000))
+	if out := ctxRun(); !strings.Contains(out, "102k tokens, 2.5 times the 40k") || !strings.Contains(out, "At the next break") {
+		t.Errorf("nudge: %q", out)
+	}
+	session("chief.jsonl", "docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 190000, 12000))
+	if out := ctxRun(); !strings.Contains(out, "Compaction is near") {
+		t.Errorf("second line: %q", out)
+	}
+
+	// The multiplier is the space's own setting.
+	writeFile(t, root, ".docket/config.toml", "context_nudge = 6\n")
+	if out := ctxRun(); out != "" {
+		t.Errorf("context_nudge = 6 still spoke: %q", out)
+	}
+	writeFile(t, root, ".docket/config.toml", "context_nudge = 1\n")
+	if _, err := run(t, root, "today"); err == nil {
+		t.Error("context_nudge = 1 was accepted")
+	}
+
+	// No Chief log at all: silent, and -v says why.
+	if err := os.Remove(filepath.Join(logs, "chief.jsonl")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, ".docket/config.toml", "")
+	if out := ctxRun(); out != "" {
+		t.Errorf("no Chief log: %q", out)
+	}
+	if out := ctxRun("-v"); !strings.Contains(out, "no Chief session log") {
+		t.Errorf("-v without a log: %q", out)
 	}
 }

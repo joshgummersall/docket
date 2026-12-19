@@ -40,6 +40,7 @@ Prefers: plans settled a month ahead.
 
 ## Changing things
 
+- Session size: `sh .claude/skills/docket/context.sh` prints a line when this session's context has grown past `context_nudge` times its start (ADR 0049). Run it at each break; `-v` prints the size whatever it is.
 - Decision cards (`docket cards`, used by `/review` and `/triage`): read `cards.md` in this skill's folder before you write or run one.
 
 - If `docket commit` lists problems, fix the files and run it again. It refuses likely mistakes, such as a secret in added text; `done` and `cancel` refuse to close a project that holds open items. Show the user the message, and pass `--force` only when they choose it.
