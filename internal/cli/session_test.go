@@ -596,8 +596,10 @@ func TestUpgradeKeepsAndAddsScoutMD(t *testing.T) {
 
 func TestTriageFilesAndUpgrade(t *testing.T) {
 	root := newTestSpace(t, "sp")
-	if got := gitOut(t, root, "check-ignore", ".docket/triage/cards-2026-12-18.json"); got == "" {
-		t.Error("git does not ignore the cards file")
+	for _, f := range []string{".docket/triage/cards-2026-12-18.json", ".docket/review/cards-2026-12-19.json"} {
+		if got := gitOut(t, root, "check-ignore", f); got == "" {
+			t.Errorf("git does not ignore %s", f)
+		}
 	}
 	writeFile(t, root, ".docket/triage/judgment.md", "# Triage judgment\n\n- 2026-12-18: keep tax items\n")
 	if _, err := run(t, root, "commit", "my judgment"); err != nil {
@@ -613,11 +615,36 @@ func TestTriageFilesAndUpgrade(t *testing.T) {
 	if got := readFile(t, root, ".docket/triage/judgment.md"); !strings.Contains(got, "keep tax items") {
 		t.Errorf("upgrade changed judgment.md: %q", got)
 	}
-	if !strings.Contains(readFile(t, root, ".gitignore"), ".docket/triage/cards-*.json") {
+	if !strings.Contains(readFile(t, root, ".gitignore"), ".docket/*/cards-*.json") {
 		t.Error("upgrade did not add the cards line to .gitignore")
 	}
 	if !strings.Contains(readFile(t, root, ".claude/skills/triage/SKILL.md"), "name: triage\n") {
 		t.Error("upgrade did not write the triage skill")
+	}
+}
+
+// The review date moved into the review skill's folder (ADR 0046); upgrade
+// moves the file with its history, and keeps judgment.md where it is.
+func TestUpgradeMovesTheReviewDate(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	writeFile(t, root, ".docket/last-review", "2026-12-01\n")
+	if _, err := run(t, root, "commit", "review done", "--actor", "agent"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, root, "upgrade"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, root, ".docket/review/last-review"); got != "2026-12-01\n" {
+		t.Errorf("moved date: %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".docket", "last-review")); err == nil {
+		t.Error("the old file is still there")
+	}
+	if got := gitOut(t, root, "ls-files", ".docket/review/last-review"); got == "" {
+		t.Error("git does not track the moved file")
+	}
+	if got := gitOut(t, root, "status", "--porcelain"); got != "" {
+		t.Errorf("upgrade left changes: %q", got)
 	}
 }
 

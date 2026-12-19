@@ -42,7 +42,7 @@ func TestExactlyFourteenCommands(t *testing.T) {
 		names = append(names, c.Name())
 	}
 	sort.Strings(names)
-	if got := strings.Join(names, " "); got != "cancel chief commit defer delegate done init review scout today triage upcoming upgrade waiting" {
+	if got := strings.Join(names, " "); got != "cancel cards chief commit defer delegate done init review scout today upcoming upgrade waiting" {
 		t.Errorf("commands: %s", got)
 	}
 }

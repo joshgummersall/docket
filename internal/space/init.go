@@ -180,8 +180,8 @@ const gitignore = `# docket: git keeps only text; iCloud backs up the rest (ADR 
 *.key
 # Scout's progress markers and heartbeat are machine state (ADR 0021).
 .docket/scout/
-# The cards Chief writes for docket triage hold item context; judgment.md next to them stays in git (ADR 0045).
-.docket/triage/cards-*.json
+# The cards Chief writes for docket cards hold item context; a skill's judgment.md next to them stays in git (ADR 0045, ADR 0046).
+.docket/*/cards-*.json
 `
 
 // agentsMD is the space's operating manual for any coding agent (ADR 0014).
@@ -281,9 +281,12 @@ When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate 
 // init writes it once; docket upgrade never changes it.
 const SpaceFile = MarkerDir + "/space.md"
 
+// ReviewDateFile holds the date of the last review; the review skill writes it (ADR 0046).
+const ReviewDateFile = MarkerDir + "/review/last-review"
+
 // movedFiles maps where docket kept the user's files before ADR 0025 to
 // where they are now; docket upgrade moves them.
-var movedFiles = [][2]string{{"local.md", SpaceFile}, {"scout.md", ScoutFile}}
+var movedFiles = [][2]string{{"local.md", SpaceFile}, {"scout.md", ScoutFile}, {MarkerDir + "/last-review", ReviewDateFile}}
 
 const spaceTemplate = `# Space rules
 
@@ -408,6 +411,9 @@ func moveFiles(root string) error {
 		return err
 	}
 	for _, m := range moves {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, m[1])), 0o755); err != nil {
+			return err
+		}
 		if tracked, err := Git(root, "", "ls-files", "--", m[0]); err != nil {
 			return err
 		} else if tracked == "" {

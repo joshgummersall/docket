@@ -113,7 +113,7 @@ func (a *App) newRootCommand() *cobra.Command {
 		a.newChiefCommand(),
 		a.newScoutCommand(),
 		a.newDelegateCommand(),
-		a.newTriageCommand(),
+		a.newCardsCommand(),
 	)
 	return root
 }

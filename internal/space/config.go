@@ -33,7 +33,7 @@ type Config struct {
 	// --model names another (ADR 0042). Empty, a delegate uses the user's
 	// default model.
 	DelegateModel string `toml:"delegate_model"`
-	// TriageLaterDays is how far a Later answer in docket triage defers an
+	// TriageLaterDays is how far a Later answer in docket cards defers an
 	// action (ADR 0045).
 	TriageLaterDays int `toml:"triage_later_days"`
 	// ReviewDays is how many days pass before Scout and the agenda suggest a
@@ -65,7 +65,7 @@ const configTemplate = `# docket settings for this space. Each line below shows 
 # chronic_defer_count  = 3       # docket review: actions deferred this often
 # scout_model          = "sonnet"  # docket scout: a claude --model value; "" for your default model; --model overrides it
 # delegate_model       = ""      # docket delegate: a claude --model value; "" for your default model; --model overrides it
-# triage_later_days    = 7       # docket triage: how far Later defers an action
+# triage_later_days    = 7       # docket cards: how far Later defers an action
 # review_days          = 14      # Scout and the agenda suggest a review after this many days; 0 for never; unset, review: in .docket/scout.md applies
 # scout_autocompact    = 0       # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
 # scout_tools          = "..."   # docket scout: built-in Claude Code tools, separated by commas; "" for all; the default is the few Scout needs

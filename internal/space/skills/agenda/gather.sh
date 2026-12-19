@@ -68,8 +68,11 @@ elif [ -n "$days" ]; then
 else
   grep '^review:' .docket/scout.md 2>/dev/null
 fi
-if [ -f .docket/last-review ]; then
-  echo "last review: $(cat .docket/last-review)"
+# The date moved from .docket/last-review in ADR 0046; docket upgrade moves the file.
+last=.docket/review/last-review
+[ -f "$last" ] || last=.docket/last-review
+if [ -f "$last" ]; then
+  echo "last review: $(cat "$last")"
 else
   echo "no review yet; first commit: $(git log --reverse --format=%cs | head -n 1)"
 fi

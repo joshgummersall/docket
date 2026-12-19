@@ -2,7 +2,6 @@ package space
 
 import (
 	"fmt"
-	"hash/fnv"
 	"os"
 	"path/filepath"
 	"sort"
@@ -335,23 +334,12 @@ func (v *View) Review(lastChange func(dir string) string) string {
 	decisions := v.filter(func(it *Item) bool { return it.Kind == KindDecision && live(it) && v.arrived(it.Revisit) })
 	section(&b, "7. Decisions due for review", v.lines(decisions, nil), "No decisions due for review.")
 
-	// 8. Someday sample: about ten, a different set each week.
+	// 8. Someday: all of it, since a card each is quick (ADR 0046).
 	some := v.filter(func(it *Item) bool {
 		return !it.Archived && !it.InInbox && it.State == StateSomeday &&
 			(it.Project == nil || it.Project.State != StateSomeday)
 	})
-	year, week := v.Today.ISOWeek()
-	key := func(it *Item) uint64 {
-		h := fnv.New64a()
-		fmt.Fprintf(h, "%s/%s/%d-%d", it.ID, it.Path, year, week)
-		return h.Sum64()
-	}
-	sort.SliceStable(some, func(i, j int) bool { return key(some[i]) < key(some[j]) })
-	total := len(some)
-	if len(some) > 10 {
-		some = some[:10]
-	}
-	section(&b, fmt.Sprintf("8. Someday sample (%d of %d): activate, keep, or cancel", len(some), total),
+	section(&b, fmt.Sprintf("8. Someday (%d): activate, keep, or cancel", len(some)),
 		v.lines(some, nil), "Nothing is parked in Someday.")
 
 	// 9. Areas.
