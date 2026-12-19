@@ -25,3 +25,7 @@ Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 
 Take a real failure (a Chief that did the wrong thing, a card that was awkward) and write the smallest synthetic space that shows it: add the files to `newFixture`, or put them in the case. Never copy text from a real space. Prefer a check on files, git and the cards file; use `judge` only for wording.
 
 Cases are not deterministic: run a new one three times before you trust it.
+
+## Token use in a real space
+
+`go run ./evals/usage "<space folder>"` totals the tokens of a space's Claude Code sessions by role (Chief, Scout, delegates, other), from the logs in `~/.claude/projects`. It reads only the usage numbers and each session's first prompt, and prints no conversation text. `-since 2026-12-15` limits it to recent turns. Run it in a work space to see where its tokens go, and again after a change to see whether it helped. It counts tokens, not dollars: a cache read costs a fraction of an input token, and prices change.
