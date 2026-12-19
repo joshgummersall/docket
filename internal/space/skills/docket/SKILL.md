@@ -40,6 +40,8 @@ Prefers: plans settled a month ahead.
 
 ## Changing things
 
+- Decision cards (`docket cards`, used by `/review` and `/triage`): read `cards.md` in this skill's folder before you write or run one.
+
 - If `docket commit` lists problems, fix the files and run it again. It refuses likely mistakes, such as a secret in added text; `done` and `cancel` refuse to close a project that holds open items. Show the user the message, and pass `--force` only when they choose it.
 - State commands: `docket done <id|path>... --actor agent`, `docket cancel ...`, `docket defer <id|path> <date> --actor agent` (`fri`, `+2w`, `2027-01-10`). They commit by themselves. Never set `state: done` by hand.
 - Tell the user the commit hash after a change.
