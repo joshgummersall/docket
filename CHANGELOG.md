@@ -2,6 +2,22 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.26.1
+
+A repeat `/agenda` shows the same agenda again.
+
+### What changed
+
+- When nothing has changed since the last agenda in a conversation, Chief now prints that agenda again, word for word, instead of saying "Nothing has changed". It still does not rerun the lists.
+
+### What to watch for
+
+- Nothing else changes.
+
+### After upgrading
+
+- Nothing. `docket upgrade` refreshes the skill.
+
 ## 0.26.0
 
 Chief's replies now carry a few emojis.
