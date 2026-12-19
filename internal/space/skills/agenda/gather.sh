@@ -91,8 +91,8 @@ out=$(mktemp) || exit 1
 trap 'rm -f "$out"' EXIT
 gather > "$out"
 
-# Scout writes its heartbeat on every pass, so its times would change the output each time. Take
-# the times out of the heartbeat for the comparison, and add one line for what a time decides:
+# Scout writes its heartbeat on every pass, so its times and counts would change the output each
+# time. Take the times, the empty-check counts and the last-pass line out of the heartbeat for the comparison, and add one line for what a time decides:
 # whether Scout's next wake is more than 15 minutes past.
 late=
 wake=$(sed -n 's/^next wake: *//p' .docket/scout/heartbeat.md 2>/dev/null | head -n 1)
@@ -102,7 +102,8 @@ if [ -n "$wake" ]; then
 fi
 sum=$(grep -v '^Now:' "$out" | awk '
   /^# Scout heartbeat/ { h = 1 }
-  h { gsub(/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:+-]+/, "T"); gsub(/[0-9][0-9]:[0-9][0-9]/, "HH:MM") }
+  h && /^last pass:/ { next }
+  h { gsub(/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:+-]+/, "T"); gsub(/[0-9][0-9]:[0-9][0-9]/, "HH:MM"); gsub(/\([0-9]+ empty\)/, "(N empty)") }
   { print }' | cksum | cut -d' ' -f1)"$late"
 
 last=.docket/agenda/last

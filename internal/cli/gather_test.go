@@ -103,9 +103,9 @@ func TestAgendaSaysWhenNothingChanged(t *testing.T) {
 	unchanged := func(out string) bool { return strings.HasPrefix(out, "unchanged: the agenda is the same") }
 	writeFile(t, root, ".docket/scout.md", "# Scout\n\n### Gmail\nmail\n")
 	heartbeat := func(wake, line string) {
-		writeFile(t, root, ".docket/scout/heartbeat.md", "last pass: 2099-01-01T00:00:00+00:00\nnext wake: "+wake+"\n- Mail: "+line+"\n")
+		writeFile(t, root, ".docket/scout/heartbeat.md", "last pass: 2099-01-01T00:00:00+00:00 (asked by Chief)\nnext wake: "+wake+"\n- Mail: "+line+"\n")
 	}
-	heartbeat("2099-01-01T01:00:00+00:00", "checked 06:56, next 12:56, nothing new")
+	heartbeat("2099-01-01T01:00:00+00:00", "checked 06:56, next 12:56, nothing new (3 empty)")
 	before := gitOut(t, root, "status", "--porcelain")
 
 	if out := gather("--if-changed"); unchanged(out) || !strings.Contains(out, "ran docket today") {
@@ -118,7 +118,7 @@ func TestAgendaSaysWhenNothingChanged(t *testing.T) {
 		t.Errorf("same space, same output:\n%s", out)
 	}
 	// Scout's clock moved; the sources say the same.
-	heartbeat("2099-01-01T02:30:00+00:00", "checked 07:26, next 13:26, nothing new")
+	heartbeat("2099-01-01T02:30:00+00:00", "checked 07:26, next 13:26, nothing new (4 empty)")
 	if out := gather("--if-changed"); !unchanged(out) {
 		t.Errorf("only times changed in the heartbeat:\n%s", out)
 	}
