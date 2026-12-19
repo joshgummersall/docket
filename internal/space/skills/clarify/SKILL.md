@@ -30,4 +30,4 @@ For each file you could not settle: show what it says and what bears on it, your
 
 List do-now items for the user; `docket done` the ones they report finished.
 
-Done when `Inbox/` holds nothing but `.gitkeep`, or the user stops. Report how many files went to each outcome and the commit hashes.
+Done when `Inbox/` holds nothing but `.gitkeep`, or the user stops. Report how many files went to each outcome and the commit hashes; start with "📭 Inbox clear" when it is empty.

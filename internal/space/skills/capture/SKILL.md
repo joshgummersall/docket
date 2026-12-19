@@ -16,4 +16,4 @@ Decide the title, place, tags and dates on the spot. Ask only when you cannot te
 
 Then `docket commit "capture: <what, and where it came from: repo, branch, what the user was doing>" --actor agent`.
 
-Reply with one line per item: `[id] title · where`. Done when every distinct thing is filed and committed.
+Reply with one line per item: `📌 [id] title · where`. Done when every distinct thing is filed and committed.

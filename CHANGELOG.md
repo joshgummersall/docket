@@ -2,6 +2,22 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.26.0
+
+Chief's replies now carry a few emojis.
+
+### What changed
+
+- `/agenda` starts each section heading with an emoji (📥 Inbox, ⏰ Due, 🧭 Areas, 📬 Reports, 🤖 Delegates). `/capture`, `/clarify`, `/review` and `/decide` mark their closing lines (📌 📭 🔍 ⚖️). The wording is the same, and `docket` command output has no emojis.
+
+### What to watch for
+
+- Nothing else changes.
+
+### After upgrading
+
+- Nothing. `docket upgrade` refreshes the skills.
+
 ## 0.25.0
 
 `/review` now shows its findings as decision cards on the keyboard page, as `/triage` does, and `docket triage` is now `docket cards`.

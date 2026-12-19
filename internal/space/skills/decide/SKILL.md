@@ -30,4 +30,4 @@ If the `docket` skill is not loaded, load it in the same step as the first searc
 3. **Show** the draft, where it goes, and the earlier decision it replaces (its title and date). Ask one question: approve or change.
 4. **Write** it on approval and `docket commit "record decision: <title>" --actor agent`. If it replaces an earlier decision, then `docket cancel <old id> --actor agent --reason "replaced by <new title>"`.
 
-Done when the decision is committed and the user has its ID.
+Done when the decision is committed and the user has its ID; say it as "⚖️ Decided: [id] title".

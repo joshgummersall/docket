@@ -11,7 +11,7 @@ Run `sh .claude/skills/agenda/gather.sh` from the space's folder, once (see belo
 
 The first agenda in a conversation runs the script plain. When you have already shown an agenda in this conversation and the user asks again, run `sh .claude/skills/agenda/gather.sh --if-changed` instead. If it prints a line that starts "unchanged:", nothing the agenda reads has changed (Scout's clock does not count): answer in one sentence ("Nothing has changed since the agenda at 10:42.") and stop. Otherwise it prints everything; write the agenda as usual. Never add the flag to the first agenda of a session: the earlier one is not in your context. In the same step, look for `<name>-scout` in your list of sessions, if you have one.
 
-Show the sections in this order, with these headings. Omit an empty section completely: no heading, no "none" line.
+Show the sections in this order, with these headings, each starting with its emoji (📥 Inbox, ⏰ Due, 🧭 Areas, 📬 Reports, 🤖 Delegates). Omit an empty section completely: no heading, no "none" line.
 
 1. **Inbox**: one line per file, with where you would file it. Add one line per file in `.docket/scout/findings/` (Scout's queued findings), with where you would file it. File nothing until the user says so.
 2. **Due**: overdue items and deadlines in the next three days, actions whose start date has arrived, decisions to revisit. If Scout has sources, add any source whose heartbeat line shows an error.
@@ -21,13 +21,13 @@ Show the sections in this order, with these headings. Omit an empty section comp
 
 List a delegated item only under Reports or Delegates, never under Due, even when its deadline is near or past.
 
-End with one line when a review is due: "Last review 16 days ago; `/review` when you have time." It is due when the days in `review:` (14 when the output has no such line; never when it is `off`) have passed since the last review, or, with none, since the first commit ("No review yet"). If Scout queued a review suggestion, show only this line for it, not a second one under Inbox, and delete that file once you have shown it.
+End with one line when a review is due: "🔍 Last review 16 days ago; `/review` when you have time." It is due when the days in `review:` (14 when the output has no such line; never when it is `off`) have passed since the last review, or, with none, since the first commit ("No review yet"). If Scout queued a review suggestion, show only this line for it, not a second one under Inbox, and delete that file once you have shown it.
 
 When `docket today` starts with a line about the docket version, open the agenda with it in one line, such as "docket 0.13.0 is installed; say the word and I'll upgrade this space." (`AGENTS.md` says how.)
 
 If Scout has sources and is not running (`AGENTS.md`, Scout, says how to tell), make the very last line a question: "Scout is not running (last pass <time>). Open it?" Open it only when the user says yes. If they say no or do not answer it, do not ask again in this session unless they ask about Scout.
 
-Cite items as `[k3f9] Call Ace Plumbing`. If Inbox, Due and Reports are empty and no delegate's deadline is near or past, open with "Nothing needs you right now." Do not describe what you read or ran. Keep it under about 25 lines, ask no question but the one about Scout, and wait for the user.
+Cite items as `[k3f9] Call Ace Plumbing`. If Inbox, Due and Reports are empty and no delegate's deadline is near or past, open with "Nothing needs you right now. ☕" Use emojis only as the heading and line markers above, never inside item lines. Do not describe what you read or ran. Keep it under about 25 lines, ask no question but the one about Scout, and wait for the user.
 
 ## Plan the day
 
