@@ -25,4 +25,4 @@ Apply the moves as `cards.md` says, plus:
 - `activate`: remove `state: someday` and commit.
 - On a decision, `keep` removes `revisit:` and commits; `holds <date>` is `docket defer <id> <date> -m "<reason>"`.
 
-Done when every card has an answer or the user stops. Then write today's date (`YYYY-MM-DD`, from `docket today`) as the only line of `.docket/review/last-review` (overwrite it: the Write tool, since some shells refuse `>` on an existing file) and run `docket commit "review done" --actor agent` (say "review stopped at check <n>" if the user stopped early); Scout and the agenda suggest the next review from that date. Finish with what changed (commit hashes) and anything left open.
+Done when every card has an answer or the user stops. Then write today's date (`YYYY-MM-DD`, from `docket today`) as the only line of `.docket/review/last-review` and run `docket commit "review done" --actor agent` (say "review stopped at check <n>" if the user stopped early); Scout and the agenda suggest the next review from that date. Finish with what changed (commit hashes) and anything left open.
