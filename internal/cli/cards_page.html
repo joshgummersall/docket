@@ -23,6 +23,7 @@ h1{position:relative;font-size:1.3em;line-height:1.4;margin:0 0 22px;font-weight
 .ctx{white-space:pre-wrap;font-size:.88em;line-height:1.7;max-height:36vh;overflow:auto;padding:8px 8px 0 0;color:var(--mute);overflow-wrap:anywhere}
 .ctx.clamp{display:none}
 .ctx a,.links a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.rel{margin:0 0 18px;font-size:.88em;color:var(--mute)}.rel b{font-weight:600;color:var(--ink)}.rel div{padding:2px 0}
 .links{margin-top:18px;font-size:14px;display:flex;gap:18px;flex-wrap:wrap}
 textarea,input.val{width:100%;margin-top:22px;border:none;border-top:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 0 0;font:inherit;font-size:15px;resize:none;min-height:44px;outline:none;caret-color:var(--cur)}
 textarea::placeholder{color:var(--mute)}
@@ -115,6 +116,7 @@ function render(){
  card.append(meta,mk('h1',null,c.title));
  const rec=mk('div','rec');
  rec.append(mk('b',null,'Chief suggests: '+(r.move?lbl(c,r.move):'—')));if(r.reason)rec.append(mk('span','why',r.reason));card.append(rec);
+ if((c.related||[]).length){const R=mk('div','rel');R.append(mk('b',null,'Related'));c.related.forEach(x=>R.append(mk('div',null,'['+x.id+'] '+x.title)));card.append(R)}
  const cb=mk('div','ctxbox');cb.id='dt';if(c.context){const tg=document.createElement('button');tg.className='tg';const ctx=mk('div','ctx clamp');link(ctx,c.context);const set=on=>{ctx.classList.toggle('clamp',!on);tg.textContent=(on?'− ':'+ ')+'Context (I)'};tg.onclick=()=>set(ctx.classList.contains('clamp'));set(false);cb.append(tg,ctx)}card.append(cb)
  if((c.links||[]).length){const L=mk('div','links');c.links.forEach(l=>{const a=mk('a',null,l.label);a.href=l.url;a.target='_blank';a.rel='noopener';L.append(a)});card.append(L)}
  const ta=document.createElement('textarea');ta.placeholder='Note (optional): becomes the reason in the commit';ta.id='note';

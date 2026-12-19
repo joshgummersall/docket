@@ -26,6 +26,7 @@ Write `.docket/<skill>/cards-<YYYY-MM-DD>.json` (git ignores it):
    "links": [{"label": "Quote", "url": "https://example.com"}]}]}
 ```
 
+- `related` lists other items that bear on the card (a possible duplicate, a sibling action): `[{"id": "m2e4", "title": "Confirm 401k totals"}]`. Add it when you notice a likely duplicate or an item the user will want to compare.
 - `id` is the item's id (an area's too). A card that names no item has `"kind": "note"` and any short unique `id` (`rule-1`); its `context` names the file you will change.
 - Without `options` a card offers `keep`, `done`, `later`, `someday` and `cancel`. With `options`, only those. Every card also offers `discuss`; never suggest it. `rec.move` must be one of the card's moves.
 - An option's `input` is `"date"` or `"text"`. A text option starts from the card's `draft` (a message to send, or a proposed next action) and the user may edit it. `later` takes no input: it defers by `triage_later_days` days.
@@ -35,7 +36,7 @@ Write `.docket/<skill>/cards-<YYYY-MM-DD>.json` (git ignores it):
 
 ## Run
 
-Run `docket cards <file>` in the background and watch its output with Monitor. It opens the page in the browser. Tell the user in one line how many cards. If the browser did not open, give the address from the first line.
+Run `docket cards <file>` in the background and watch the command's own output with Monitor; never `tail -f` a file, which does not end when the run does. It opens the page in the browser. Tell the user in one line how many cards. If the browser did not open, give the address from the first line.
 
 Each answer is a line:
 
@@ -57,6 +58,8 @@ After `done`, take each id's final line, with the user's note (or words) as the 
 An id that no longer exists: skip it and say so. Commit every change with the user's words as the reason, and report the counts and the hashes.
 
 ## Learn
+
+The last line for a `discuss` card says `discuss`, whatever the user then decided in chat. Judge and log the outcome they chose, not `discuss`.
 
 Append one dated line to the skill's `judgment.md` for each **override**: the move or text differed from your suggestion. Name the check or skill, the kind of item and the user's reason, if given. Do not log a move that matched. Create the file with a heading and the sections "Standing rules" and "Overrides" the first time; it lives in `.docket/<skill>/` because `docket upgrade` replaces the skill folders and never touches `.docket/`.
 

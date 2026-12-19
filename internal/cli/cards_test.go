@@ -246,7 +246,7 @@ func TestCardsOptionsValuesAndNoteCards(t *testing.T) {
 	os.WriteFile(cards, []byte(`{"scope":"Review","cards":[
  {"id":"`+id+`","title":"Wait on Dana","rec":{"move":"follow-up"},"draft":"Hi Dana,\nany news on \"the quote\" | thanks?",
   "options":[{"move":"keep-waiting","label":"Keep waiting"},{"move":"follow-up","label":"Send follow-up","input":"text"},{"move":"later","label":"Later"},{"move":"revisit","label":"New date","input":"date"}]},
- {"kind":"note","id":"rule-1","title":"Adopt a rule?","options":[{"move":"adopt","label":"Adopt"},{"move":"never","label":"Never"}]}]}`), 0o644)
+ {"kind":"note","id":"rule-1","title":"Adopt a rule?","related":[{"id":"m2e4","title":"A sibling"}],"options":[{"move":"adopt","label":"Adopt"},{"move":"never","label":"Never"}]}]}`), 0o644)
 	base, tok, next, errc := runCards(t, root, cards)
 	post := func(path, body string) int {
 		res, err := http.Post(base+path+"?t="+tok, "application/json", strings.NewReader(body))
@@ -260,6 +260,9 @@ func TestCardsOptionsValuesAndNoteCards(t *testing.T) {
 	res, _ := http.Get(base + "/?t=" + tok)
 	page, _ := io.ReadAll(res.Body)
 	res.Body.Close()
+	if !strings.Contains(string(page), `"related":[{"id":"m2e4","title":"A sibling"}]`) {
+		t.Errorf("page lacks the related item")
+	}
 	if !strings.Contains(string(page), `"move":"follow-up"`) || strings.Contains(string(page), `"move":"someday"`) {
 		t.Errorf("page options: %s", page)
 	}
@@ -314,18 +317,19 @@ func TestCardsOptionsValuesAndNoteCards(t *testing.T) {
 func TestCardsRefusesBadOptions(t *testing.T) {
 	root, cards := cardsSpace(t)
 	for name, body := range map[string]string{
-		"discuss as an option": `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"discuss","label":"d"}]}]}`,
-		"bad move word":        `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"Send It","label":"d"}]}]}`,
-		"no label":             `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a"}]}]}`,
-		"bad input":            `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","input":"file"}]}]}`,
-		"later with input":     `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"later","label":"a","input":"date"}]}]}`,
-		"same move twice":      `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a"},{"move":"a","label":"b"}]}]}`,
-		"rec outside options":  `{"cards":[{"kind":"note","id":"x","title":"t","rec":{"move":"keep"},"options":[{"move":"a","label":"a"}]}]}`,
-		"a reserved key":       `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","key":"c"}]}]}`,
-		"a key twice":          `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","key":"f"},{"move":"b","label":"b","key":"f"}]}]}`,
-		"a key of two letters": `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","key":"fo"}]}]}`,
-		"bad kind":             `{"cards":[{"kind":"thing","id":"x","title":"t"}]}`,
-		"an item that is gone": `{"cards":[{"id":"zzzz","title":"t"}]}`,
+		"discuss as an option":    `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"discuss","label":"d"}]}]}`,
+		"bad move word":           `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"Send It","label":"d"}]}]}`,
+		"no label":                `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a"}]}]}`,
+		"bad input":               `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","input":"file"}]}]}`,
+		"later with input":        `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"later","label":"a","input":"date"}]}]}`,
+		"same move twice":         `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a"},{"move":"a","label":"b"}]}]}`,
+		"rec outside options":     `{"cards":[{"kind":"note","id":"x","title":"t","rec":{"move":"keep"},"options":[{"move":"a","label":"a"}]}]}`,
+		"a reserved key":          `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","key":"c"}]}]}`,
+		"a key twice":             `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","key":"f"},{"move":"b","label":"b","key":"f"}]}]}`,
+		"a key of two letters":    `{"cards":[{"kind":"note","id":"x","title":"t","options":[{"move":"a","label":"a","key":"fo"}]}]}`,
+		"a related item no title": `{"cards":[{"kind":"note","id":"x","title":"t","related":[{"id":"m2e4"}]}]}`,
+		"bad kind":                `{"cards":[{"kind":"thing","id":"x","title":"t"}]}`,
+		"an item that is gone":    `{"cards":[{"id":"zzzz","title":"t"}]}`,
 	} {
 		os.WriteFile(cards, []byte(body), 0o644)
 		var out bytes.Buffer

@@ -81,6 +81,12 @@ type cardItem struct {
 		Label string `json:"label"`
 		URL   string `json:"url"`
 	} `json:"links"`
+	// Related names other items that bear on the decision (a possible
+	// duplicate, a sibling), so the user can see them on the page.
+	Related []struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+	} `json:"related"`
 }
 
 // moves is what the card offers, without discuss, which is always there.
@@ -123,8 +129,8 @@ triage and review skills).
 
 The file is {"scope": "...", "cards": [{"id", "kind", "title", "project",
 "age", "deferrals", "waiting", "rec": {"move", "reason"}, "context",
-"options": [{"move", "label", "input", "key"}], "draft", "links": [{"label",
-"url"}]}]}. A card of kind "item" (the default) names an item or area in the
+"options": [{"move", "label", "input", "key"}], "draft", "related": [{"id",
+"title"}], "links": [{"label", "url"}]}]}. Related items show on the card. A card of kind "item" (the default) names an item or area in the
 space by id. A card of kind "note" names nothing: its id is any short unique
 string. Without options a card offers keep, done, later, someday and cancel;
 with options, those moves only. Every card also offers discuss. An option's
@@ -240,6 +246,11 @@ func readCardsFile(path string) (cardsFile, error) {
 		if m := c.Rec.Move; m != "" {
 			if _, ok := c.option(m); !ok || m == "discuss" {
 				return f, fmt.Errorf("%s: card %q: rec.move %q is not one of the card's moves", path, c.ID, m)
+			}
+		}
+		for _, r := range c.Related {
+			if r.ID == "" || strings.TrimSpace(r.Title) == "" {
+				return f, fmt.Errorf("%s: card %q: a related item needs an id and a title", path, c.ID)
 			}
 		}
 		for _, l := range c.Links {
