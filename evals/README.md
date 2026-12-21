@@ -16,7 +16,8 @@ Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 
 - **`harness_test.go`** builds the `docket` under test, runs `claude -p` in the space with only the space's own settings and a short list of allowed tools, and reads cost and tokens from its JSON output. A tool outside the list is refused, not asked, and the refusal is printed (`tools refused`); it is a hint that a skill wants something the eval does not allow.
 - **`cases_test.go`** has the cases:
   - `TestAgenda`: sections, ids, no empty claim, about 25 lines, nothing committed.
-  - `TestAgendaReadsAStaleCalendar`: with an old cache, Chief reads the calendar again as `.docket/calendar.md` says, writes the cache in the format the script accepts, leaves out what the file skips, and commits nothing.
+  - `TestAgendaReadsAStaleCalendar`: with an old cache, Chief reads the calendar again as `.docket/calendar.md` says, writes the cache in the format the script accepts, leaves out what the file skips and what is after today, and commits nothing.
+  - `TestAgendaWeek`: asked about the week, Chief shows events and dated items of the days ahead, and commits nothing.
   - `TestAgendaSaysTheCalendarFailed`: a calendar that cannot be read is reported, not shown as an empty day.
   - `TestReviewCards`: one valid card for each finding of checks 2 to 9, none for an area with work, a text option and a draft on the wait (graded by a Haiku judge against a rubric), nothing committed.
   - `TestTriageFollowsJudgment`: a standing rule in `judgment.md` sets `rec.move`, and a someday item stays out of the set.

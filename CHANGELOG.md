@@ -2,6 +2,27 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.31.0
+
+The agenda's calendar shows today only, and you can ask for the week.
+
+### What changed
+
+- The Calendar section holds only today's events that are not over. It used to add tomorrow, and what was out of the ordinary in the days after.
+- Ask "How does my week look?" for a weekly overview: today and the next 7 days, day by day, with events and dated items together. It works without a calendar too, from the items alone.
+- The calendar recipes no longer ask how many days to show.
+
+### What to watch for
+
+- The agenda no longer mentions an appointment later in the week. Deadlines still show three days ahead.
+- With a calendar read through a connector, a weekly overview reads it again each time.
+
+### After upgrading
+
+- If the space has `.docket/calendar.sh`, look at the number of days in its last `where` line (such as `'+1 day','+3 days'`: the second one counts). If it is less than 7, set it to `'+7 days'`, run the script to check it, and commit. Otherwise the weekly overview would be cut short without a word.
+- If the space has `.docket/calendar.md`, change its step 1 to read to the end of today, or of the date the script gives when the user asked for the week, and commit. Without this it still works, but reads more than the agenda shows.
+- If `.docket/space.md` says how many days of the calendar to show, ask the user whether to remove that text.
+
 ## 0.30.1
 
 The offer of a fresh session comes last in Chief's message, and does not repeat.

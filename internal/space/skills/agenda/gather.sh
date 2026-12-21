@@ -2,7 +2,8 @@
 # Prints everything the agenda needs in one go; clarify uses it too. It only reads the space, and
 # keeps one ignored file, .docket/agenda/last, to tell a repeat run that nothing changed (ADR 0047).
 # With --if-changed it prints one line instead of the output when that output is the same as the
-# last run's. docket upgrade rewrites this file.
+# last run's. With --week the calendar covers the next 7 days, not only today (ADR 0055), and the
+# output is not kept for that comparison. docket upgrade rewrites this file.
 cd "$(dirname "$0")/../../.." || exit 1
 
 # show prints each file's path and, for a text file, its first lines.
@@ -25,11 +26,18 @@ actions() {
   done | wc -l | tr -d ' '
 }
 
-# calendar prints the events that are not over, or one line that says why there are none (ADR 0054).
+# calendar prints today's events that are not over, or with --week those of the next 7 days too, or
+# one line that says why there are none (ADRs 0054 and 0055).
 # .docket/calendar.sh reads a calendar on this machine; .docket/calendar.md tells Chief how to read
 # one through a connector into a cache, which counts only when it is from the last hour, today.
+# That cache may hold today alone, so the week is always read again.
 calendar() {
   cache=.docket/agenda/calendar.md
+  through=$(date +%Y-%m-%d) left='nothing left today'
+  if [ -n "$week" ]; then
+    through=$(date -v+7d +%Y-%m-%d 2>/dev/null || date -d '7 days' +%Y-%m-%d)
+    left="no events through $through"
+  fi
   if [ -f .docket/calendar.sh ]; then
     fix='check .docket/calendar.sh'
     echo '# Calendar'
@@ -40,6 +48,10 @@ calendar() {
   elif [ -f .docket/calendar.md ]; then
     fix='for the agenda, read it now as .docket/calendar.md says'
     echo '# Calendar'
+    if [ -n "$week" ]; then
+      echo "calendar: for the week, read it now through $through as .docket/calendar.md says, whatever number of days it gives"
+      return
+    fi
     if [ ! -f "$cache" ]; then
       echo "calendar: not read yet; $fix"
       return
@@ -57,20 +69,20 @@ calendar() {
   fi
   # A time that ends before it starts ends the next day, so last night's event may still be going.
   yesterday=$(date -v-1d +%Y-%m-%d 2>/dev/null || date -d yesterday +%Y-%m-%d)
-  printf '%s\n' "$events" | awk -v yesterday="$yesterday" -v today="$(date +%Y-%m-%d)" -v now="$(date +%H:%M)" -v fix="$fix" '
+  printf '%s\n' "$events" | awk -v yesterday="$yesterday" -v today="$(date +%Y-%m-%d)" -v through="$through" -v left="$left" -v now="$(date +%H:%M)" -v fix="$fix" '
     BEGIN { d = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"; t = "[0-9][0-9]:[0-9][0-9]" }
     !NF { next }
-    $0 ~ "^- " d " to " d " ." { if ($4 >= today) out[++n] = $0; next }
-    $0 ~ "^- " d " all day ." { if ($2 >= today) out[++n] = $0; next }
+    $0 ~ "^- " d " to " d " ." { if ($4 >= today && $2 <= through) out[++n] = $0; next }
+    $0 ~ "^- " d " all day ." { if ($2 >= today && $2 <= through) out[++n] = $0; next }
     $0 ~ "^- " d " " t "-" t " ." {
       from = substr($3, 1, 5); to = substr($3, 7, 5)
-      if ($2 > today || ($2 == today && (to < from || to > now)) || ($2 == yesterday && to < from && to > now)) out[++n] = $0
+      if (($2 > today && $2 <= through) || ($2 == today && (to < from || to > now)) || ($2 == yesterday && to < from && to > now)) out[++n] = $0
       next
     }
     { if (!bad) bad = $0 }
     END {
       if (bad) { print "calendar: a line is not in the format; " fix ": " bad; exit }
-      if (!n) print "calendar: read, no events left"
+      if (!n) print "calendar: read, " left
       for (i = 1; i <= n; i++) print out[i]
     }'
 }
@@ -145,7 +157,13 @@ epoch() {
 # With no template, macOS's mktemp ignores TMPDIR, and Claude Code's sandbox refuses the write.
 out=$(mktemp "${TMPDIR:-/tmp}/docket.XXXXXX") || exit 1
 trap 'rm -f "$out"' EXIT
+week=
+[ "$1" != --week ] || week=1
 gather > "$out"
+if [ -n "$week" ]; then
+  cat "$out"
+  exit 0
+fi
 
 # Scout writes its heartbeat on every pass, so its times and counts would change the output each
 # time. Take the times, the empty-check counts and the last-pass line out of the heartbeat for the comparison, and add one line for what a time decides:

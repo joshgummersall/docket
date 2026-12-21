@@ -1,6 +1,6 @@
 # The agenda shows a calendar
 
-An audit of two spaces on 2026-12-20 found both wanted it. One user asked how the week looked and heard that nothing was due, with an appointment two days away that no item held. The other had built a calendar section from a paragraph in `space.md`: 14 of 101 agendas left it out, and 4 used data more than an hour old, because Chief had to judge the age itself. Josh asked for it with recipes for Apple Calendar and for Google Calendar through an MCP server. Extends ADR 0044 (recipes) to the agenda. No new commands, kinds or fields.
+An audit of two spaces on 2026-12-20 found both wanted it. One user asked how the week looked and heard that nothing was due, with an appointment two days away that no item held. The other had built a calendar section from a paragraph in `space.md`: 14 of 101 agendas left it out, and 4 used data more than an hour old, because Chief had to judge the age itself. Josh asked for it with recipes for Apple Calendar and for Google Calendar through an MCP server. Extends ADR 0044 (recipes) to the agenda. No new commands, kinds or fields. ADR 0055 revises which days it shows.
 
 ## Decision
 

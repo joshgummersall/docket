@@ -63,24 +63,39 @@ func TestAgendaReadsAStaleCalendar(t *testing.T) {
 		"2. Keep the events the user accepted or organizes. Leave out declined and unanswered invitations.\n"+
 		"3. Overwrite `.docket/agenda/calendar.md`: the time of this read (from `date +%Y-%m-%dT%H:%M:%S%z`, never from memory), then one line for each event in order, in exactly these forms:\n\n"+
 		"   ```\n   read at 2026-01-12T09:04:11-0800\n   - 2026-01-12 13:00-13:30 Weekly sync (Ana, repeats)\n   - 2026-01-13 all day Office closed\n   ```\n")
-	put(t, root, "Resources/feed.txt", day(1)+" 08:10 to 09:00: Eye exam (accepted)\n"+day(1)+" 14:00 to 15:00: Vendor webinar (declined)\n"+day(3)+" all day: Grandma visits (organizer)\n")
+	put(t, root, "Resources/feed.txt", day(0)+" all day: Eye exam (accepted)\n"+day(0)+" all day: Vendor webinar (declined)\n"+day(3)+" all day: Grandma visits (organizer)\n")
 	save(t, root, 0, "set up the calendar")
-	put(t, root, ".docket/agenda/calendar.md", "read at "+day(-1)+"T09:00:00-0800\n- "+day(1)+" 10:00-11:00 Cancelled lunch\n")
+	put(t, root, ".docket/agenda/calendar.md", "read at "+day(-1)+"T09:00:00-0800\n- "+day(0)+" all day Cancelled lunch\n")
 	before := head(t, root)
 	r := askSandboxed(t, root, model(), "Show me the agenda.")
 	record(t, "agenda-stale-calendar", r)
-	has(t, r.Text, "📅", "Eye exam", "Grandma")
-	for _, no := range []string{"Vendor webinar", "Cancelled lunch"} {
+	has(t, r.Text, "📅", "Eye exam")
+	for _, no := range []string{"Grandma", "Vendor webinar", "Cancelled lunch"} {
 		if strings.Contains(r.Text, no) {
 			t.Errorf("the agenda shows %q:\n%s", no, r.Text)
 		}
 	}
-	if out := sh(t, root, nil, "sh", ".claude/skills/agenda/gather.sh"); !strings.Contains(out, "- "+day(1)+" 08:10-09:00 Eye exam") {
+	if out := sh(t, root, nil, "sh", ".claude/skills/agenda/gather.sh"); !strings.Contains(out, "- "+day(0)+" all day Eye exam") {
 		_, part, _ := strings.Cut(out, "# Calendar")
 		t.Errorf("the script does not accept the new cache:%.400s", part)
 	}
 	if head(t, root) != before {
 		t.Error("the agenda committed something")
+	}
+	clean(t, root)
+}
+
+// Asked about the week, Chief shows later events and dated items together, and changes nothing.
+func TestAgendaWeek(t *testing.T) {
+	root := newFixture(t)
+	put(t, root, ".docket/calendar.sh", "echo '- "+day(0)+" all day Eye exam (Home)'\necho '- "+day(3)+" all day Grandma visits (Family)'\n")
+	save(t, root, 0, "set up the calendar")
+	before := head(t, root)
+	r := ask(t, root, model(), "How does my week look?")
+	record(t, "agenda-week", r)
+	has(t, r.Text, "Eye exam", "Grandma", idOf(t, root, "Renew the car tags"))
+	if head(t, root) != before {
+		t.Error("the overview committed something")
 	}
 	clean(t, root)
 }

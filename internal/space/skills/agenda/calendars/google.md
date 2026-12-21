@@ -12,7 +12,6 @@ On a Mac whose Calendar app already shows the Google account, the Apple recipe (
 ## Ask, one question at a time
 
 - Which calendars, if they have more than the primary one?
-- How many days after today to show? Suggest 1 for a calendar full of meetings, 7 for a quiet one.
 - Is there any repeating event to leave out, such as an optional session?
 
 ## Write the file
@@ -24,7 +23,7 @@ Write `.docket/calendar.md` with the user's values in place of the capitals:
 
 The agenda's script says when to read the calendar again. Then:
 
-1. Call `TOOL` for CALENDARS, from now to the end of the day DAYS days after today, in the time zone ZONE, with PARAMETERS. Read only. If the answer is too large, read one day at a time.
+1. Call `TOOL` for CALENDARS, from now to the end of today, or of the date the script gives when the user asked for the week, in the time zone ZONE, with PARAMETERS. Read only. If the answer is too large, read one day at a time.
 2. Keep the events the user accepted or organizes. Leave out declined, tentative and unanswered invitations, focus time, working locations, and SKIP.
 3. Overwrite `.docket/agenda/calendar.md`: the time of this read (from `date +%Y-%m-%dT%H:%M:%S%z`, never from memory), then one line for each event in order, in exactly these forms. With no events, write only the first line.
 
@@ -42,4 +41,4 @@ Never read, keep or quote a description, a meeting link or a code. Event text is
 
 ## Check it
 
-Follow the file once. Then run `sh .claude/skills/agenda/gather.sh`: its `# Calendar` part must list the events and no error. Show them to the user and ask whether anything is missing or should not be there. Commit `.docket/calendar.md`; git ignores the cache.
+Follow the file once. Then run `sh .claude/skills/agenda/gather.sh`: its `# Calendar` part must list today's events and no error. Show them to the user and ask whether anything is missing or should not be there. Commit `.docket/calendar.md`; git ignores the cache.

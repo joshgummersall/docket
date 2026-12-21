@@ -53,6 +53,7 @@ Just talk. Claude matches what you say to a workflow, or you can type its comman
 |---|---|---|
 | You sit down | "What needs my attention?" | `/agenda` |
 | You want a plan | "I have an hour and low energy. What should I do?" | `/agenda` |
+| You look ahead | "How does my week look?" | `/agenda week` |
 | Something comes up | "I promised to send Sam the photos" | `/capture` |
 | You finish something | "I paid the water bill" | |
 | You settle a question | "We're going with Ace Plumbing because they can come this week" | `/decide` |
@@ -87,7 +88,7 @@ The delegate writes its report in the brief and tells you there, without interru
 
 ### See your calendar in the agenda
 
-Ask Chief: "Show my calendar in the agenda." It asks which calendars to leave out and how many days to show, then sets it up. There are two ways:
+Ask Chief: "Show my calendar in the agenda." It asks which calendars to leave out, then sets it up. The agenda shows today's events; ask "How does my week look?" for the next 7 days. There are two ways:
 
 - **The Calendar app on a Mac**: read straight from the app's local database, so it is always current. This covers any account the app syncs, Google included. Your terminal needs Full Disk Access.
 - **Google Calendar through a connector** (an MCP server) you set up in Claude: Chief reads it again when its copy is more than an hour old.

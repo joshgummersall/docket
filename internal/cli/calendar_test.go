@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -42,15 +43,25 @@ func TestAgendaCalendar(t *testing.T) {
 	// A script on this machine.
 	keep := []string{
 		"- " + calDay(-2) + " to " + calDay(0) + " Trip (Family)", "- " + calDay(-1) + " 23:59-23:58 Sleepover (Family)", "- " + calDay(0) + " all day Holiday (Family)",
-		"- " + calDay(0) + " 23:58-00:30 Red-eye (Travel)", "- " + calDay(2) + " 08:10-09:00 Physical (Home)",
+		"- " + calDay(0) + " 23:58-00:30 Red-eye (Travel)",
 	}
+	later := []string{"- " + calDay(1) + " all day Day off (Home)", "- " + calDay(2) + " 08:10-09:00 Physical (Home)", "- " + calDay(7) + " to " + calDay(9) + " Offsite (Work)"}
+	tooFar := []string{"- " + calDay(8) + " all day Far (Home)", "- " + calDay(8) + " 10:00-11:00 Far (Home)", "- " + calDay(8) + " to " + calDay(9) + " Far (Home)"}
 	drop := []string{"- " + calDay(-3) + " to " + calDay(-1) + " Old trip (Family)", "- " + calDay(-1) + " all day Old day (Family)", "- " + calDay(-1) + " 23:00-00:00 Over at midnight (Home)", "- " + calDay(-1) + " 10:00-23:59 Yesterday (Home)", "- " + calDay(0) + " 00:00-00:00 Over (Home)"}
-	writeFile(t, root, ".docket/calendar.sh", "cat <<'E'\n"+strings.Join(append(drop, keep...), "\n")+"\nE\n")
+	writeFile(t, root, ".docket/calendar.sh", "cat <<'E'\n"+strings.Join(slices.Concat(drop, keep, later, tooFar), "\n")+"\nE\n")
 	if got, _ := calendarPart(t, root); got != strings.Join(keep, "\n") {
 		t.Errorf("events:\n%s\nwant:\n%s", got, strings.Join(keep, "\n"))
 	}
+	// The week adds the next 7 days, and leaves the agenda's comparison alone (ADR 0055).
+	week := slices.Concat(keep, later)
+	if got, _ := calendarPart(t, root, "--week"); got != strings.Join(week, "\n") {
+		t.Errorf("week:\n%s\nwant:\n%s", got, strings.Join(week, "\n"))
+	}
+	if _, all := calendarPart(t, root, "--if-changed"); !strings.HasPrefix(all, "unchanged:") {
+		t.Errorf("after a week:\n%s", all)
+	}
 	for script, want := range map[string]string{
-		"true\n": "calendar: read, no events left",
+		"true\n": "calendar: read, nothing left today",
 		"echo 'Error: authorization denied' >&2; exit 1\n": "calendar: could not be read: Error: authorization denied",
 		"echo 'lunch at noon'\n":                           "calendar: a line is not in the format; check .docket/calendar.sh: lunch at noon",
 	} {
@@ -58,6 +69,10 @@ func TestAgendaCalendar(t *testing.T) {
 		if got, _ := calendarPart(t, root); got != want {
 			t.Errorf("%q: got %q, want %q", script, got, want)
 		}
+	}
+	writeFile(t, root, ".docket/calendar.sh", "true\n")
+	if got, _ := calendarPart(t, root, "--week"); got != "calendar: read, no events through "+calDay(7) {
+		t.Errorf("empty week: %q", got)
 	}
 	os.Remove(filepath.Join(root, ".docket/calendar.sh"))
 
@@ -67,7 +82,7 @@ func TestAgendaCalendar(t *testing.T) {
 	if got, _ := calendarPart(t, root); got != "calendar: not read yet"+again {
 		t.Errorf("no cache: %q", got)
 	}
-	event := "- " + calDay(1) + " 13:00-13:30 Weekly sync (Ana, repeats)"
+	event := "- " + calDay(0) + " 23:58-00:30 Weekly sync (Ana, repeats)"
 	cache := func(at time.Time, body string) {
 		writeFile(t, root, ".docket/agenda/calendar.md", "read at "+at.Format("2006-01-02T15:04:05-07:00")+"\n"+body+"\n")
 	}
@@ -77,7 +92,8 @@ func TestAgendaCalendar(t *testing.T) {
 		body, want string
 	}{
 		"fresh":       {now, event, event},
-		"fresh empty": {now, "", "calendar: read, no events left"},
+		"fresh empty": {now, "", "calendar: read, nothing left today"},
+		"later":       {now, "- " + calDay(1) + " all day Offsite", "calendar: read, nothing left today"},
 		"old":         {now.Add(-61 * time.Minute), event, "calendar: out of date" + again},
 		"yesterday":   {now.AddDate(0, 0, -1), event, "calendar: out of date" + again},
 		"the future":  {now.Add(2 * time.Hour), event, "calendar: out of date" + again},
@@ -93,6 +109,12 @@ func TestAgendaCalendar(t *testing.T) {
 		t.Errorf("no time in the cache: %q", got)
 	}
 
+	// The cache may hold today alone, so the week is read again even when the cache is fresh.
+	cache(now, event)
+	if got, _ := calendarPart(t, root, "--week"); got != "calendar: for the week, read it now through "+calDay(7)+" as .docket/calendar.md says, whatever number of days it gives" {
+		t.Errorf("week from a connector: %q", got)
+	}
+
 	// Reading the same events again is no change; a new event is.
 	cache(now, event)
 	calendarPart(t, root)
@@ -100,7 +122,7 @@ func TestAgendaCalendar(t *testing.T) {
 	if _, all := calendarPart(t, root, "--if-changed"); !strings.HasPrefix(all, "unchanged:") {
 		t.Errorf("only the read time changed:\n%s", all)
 	}
-	cache(now, event+"\n- "+calDay(1)+" all day Offsite")
+	cache(now, event+"\n- "+calDay(0)+" all day Offsite")
 	if _, all := calendarPart(t, root, "--if-changed"); !strings.Contains(all, "Offsite") {
 		t.Errorf("a new event:\n%s", all)
 	}
@@ -120,7 +142,7 @@ func TestAppleCalendarRecipe(t *testing.T) {
 	if m == nil {
 		t.Fatal("no script in the recipe")
 	}
-	writeFile(t, root, ".docket/calendar.sh", strings.NewReplacer("SKIP", "'Birthdays','Dana''s'", "+DAYS", "+7").Replace(m[1]))
+	writeFile(t, root, ".docket/calendar.sh", strings.NewReplacer("SKIP", "'Birthdays','Dana''s'").Replace(m[1]))
 
 	home := t.TempDir()
 	db := filepath.Join(home, "Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb")
@@ -164,7 +186,7 @@ lesson',0,1,1),(5,'A birthday',1,1,2),(6,'Not mine',0,0,3),(7,'Too far',0,0,1),(
 		"- " + calDay(4) + " all day (no title) (Home)",
 		"- " + calDay(7) + " 22:00-23:00 Last day (Home)",
 	}, "\n")
-	if got, _ := calendarPart(t, root); got != want {
+	if got, _ := calendarPart(t, root, "--week"); got != want {
 		t.Errorf("events:\n%s\nwant:\n%s", got, want)
 	}
 }
