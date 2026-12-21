@@ -85,6 +85,15 @@ Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate
 
 The delegate writes its report in the brief and tells you there, without interrupting Chief. When you are satisfied, tell it "done". Chief then files the next steps and closes the item.
 
+### See your calendar in the agenda
+
+Ask Chief: "Show my calendar in the agenda." It asks which calendars to leave out and how many days to show, then sets it up. There are two ways:
+
+- **The Calendar app on a Mac**: read straight from the app's local database, so it is always current. This covers any account the app syncs, Google included. Your terminal needs Full Disk Access.
+- **Google Calendar through a connector** (an MCP server) you set up in Claude: Chief reads it again when its copy is more than an hour old.
+
+Docket only reads the calendar, and when it cannot, the agenda says so.
+
 ### Watch Slack, email and more
 
 **Scout** is a second Claude session that checks your sources and picks out what needs you. Describe each source in `.docket/scout.md`, in plain words:

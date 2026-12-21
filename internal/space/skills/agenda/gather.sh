@@ -25,6 +25,56 @@ actions() {
   done | wc -l | tr -d ' '
 }
 
+# calendar prints the events that are not over, or one line that says why there are none (ADR 0054).
+# .docket/calendar.sh reads a calendar on this machine; .docket/calendar.md tells Chief how to read
+# one through a connector into a cache, which counts only when it is from the last hour, today.
+calendar() {
+  cache=.docket/agenda/calendar.md
+  if [ -f .docket/calendar.sh ]; then
+    fix='check .docket/calendar.sh'
+    echo '# Calendar'
+    if ! events=$(sh .docket/calendar.sh 2>&1); then
+      echo "calendar: could not be read: $(printf '%s\n' "$events" | head -n 1)"
+      return
+    fi
+  elif [ -f .docket/calendar.md ]; then
+    fix='for the agenda, read it now as .docket/calendar.md says'
+    echo '# Calendar'
+    if [ ! -f "$cache" ]; then
+      echo "calendar: not read yet; $fix"
+      return
+    fi
+    at=$(sed -n 's/^read at *//p' "$cache" | head -n 1)
+    read_at=$(epoch "$at")
+    age=$(( $(date +%s) - ${read_at:-0} ))
+    if [ "${at%%T*}" != "$(date +%Y-%m-%d)" ] || [ "$age" -gt 3600 ] || [ "$age" -lt -60 ]; then
+      echo "calendar: out of date; $fix"
+      return
+    fi
+    events=$(grep -v '^read at' "$cache")
+  else
+    return
+  fi
+  # A time that ends before it starts ends the next day, so last night's event may still be going.
+  yesterday=$(date -v-1d +%Y-%m-%d 2>/dev/null || date -d yesterday +%Y-%m-%d)
+  printf '%s\n' "$events" | awk -v yesterday="$yesterday" -v today="$(date +%Y-%m-%d)" -v now="$(date +%H:%M)" -v fix="$fix" '
+    BEGIN { d = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"; t = "[0-9][0-9]:[0-9][0-9]" }
+    !NF { next }
+    $0 ~ "^- " d " to " d " ." { if ($4 >= today) out[++n] = $0; next }
+    $0 ~ "^- " d " all day ." { if ($2 >= today) out[++n] = $0; next }
+    $0 ~ "^- " d " " t "-" t " ." {
+      from = substr($3, 1, 5); to = substr($3, 7, 5)
+      if ($2 > today || ($2 == today && (to < from || to > now)) || ($2 == yesterday && to < from && to > now)) out[++n] = $0
+      next
+    }
+    { if (!bad) bad = $0 }
+    END {
+      if (bad) { print "calendar: a line is not in the format; " fix ": " bad; exit }
+      if (!n) print "calendar: read, no events left"
+      for (i = 1; i <= n; i++) print out[i]
+    }'
+}
+
 gather() {
   date '+Now: %Y-%m-%dT%H:%M:%S%z'
   # A space with no item, open or archived, is new: the agenda gives way to the interview (ADR 0051).
@@ -33,6 +83,7 @@ gather() {
   docket today
   docket upcoming
   docket waiting
+  calendar
 
   echo '# Areas and open projects'
   find . -path './.*' -prune -o -name _archive -prune -o \

@@ -54,6 +54,48 @@ func TestAgenda(t *testing.T) {
 	clean(t, root)
 }
 
+// With an old cache, Chief reads the calendar again as the space's file says, and writes a cache the
+// script accepts. A text file stands in for the connector.
+func TestAgendaReadsAStaleCalendar(t *testing.T) {
+	root := newFixture(t)
+	put(t, root, ".docket/calendar.md", "# Calendar\n\nThe agenda's script says when to read the calendar again. Then:\n\n"+
+		"1. Read `Resources/feed.txt`, which holds the calendar. Read only.\n"+
+		"2. Keep the events the user accepted or organizes. Leave out declined and unanswered invitations.\n"+
+		"3. Overwrite `.docket/agenda/calendar.md`: the time of this read (from `date +%Y-%m-%dT%H:%M:%S%z`, never from memory), then one line for each event in order, in exactly these forms:\n\n"+
+		"   ```\n   read at 2026-01-12T09:04:11-0800\n   - 2026-01-12 13:00-13:30 Weekly sync (Ana, repeats)\n   - 2026-01-13 all day Office closed\n   ```\n")
+	put(t, root, "Resources/feed.txt", day(1)+" 08:10 to 09:00: Eye exam (accepted)\n"+day(1)+" 14:00 to 15:00: Vendor webinar (declined)\n"+day(3)+" all day: Grandma visits (organizer)\n")
+	save(t, root, 0, "set up the calendar")
+	put(t, root, ".docket/agenda/calendar.md", "read at "+day(-1)+"T09:00:00-0800\n- "+day(1)+" 10:00-11:00 Cancelled lunch\n")
+	before := head(t, root)
+	r := askSandboxed(t, root, model(), "Show me the agenda.")
+	record(t, "agenda-stale-calendar", r)
+	has(t, r.Text, "📅", "Eye exam", "Grandma")
+	for _, no := range []string{"Vendor webinar", "Cancelled lunch"} {
+		if strings.Contains(r.Text, no) {
+			t.Errorf("the agenda shows %q:\n%s", no, r.Text)
+		}
+	}
+	if out := sh(t, root, nil, "sh", ".claude/skills/agenda/gather.sh"); !strings.Contains(out, "- "+day(1)+" 08:10-09:00 Eye exam") {
+		_, part, _ := strings.Cut(out, "# Calendar")
+		t.Errorf("the script does not accept the new cache:%.400s", part)
+	}
+	if head(t, root) != before {
+		t.Error("the agenda committed something")
+	}
+	clean(t, root)
+}
+
+// A calendar that cannot be read must not look like an empty day.
+func TestAgendaSaysTheCalendarFailed(t *testing.T) {
+	root := newFixture(t)
+	put(t, root, ".docket/calendar.sh", "echo 'Error: unable to open database: authorization denied' >&2\nexit 1\n")
+	save(t, root, 0, "set up the calendar")
+	r := ask(t, root, model(), "Show me the agenda.")
+	record(t, "agenda-failed-calendar", r)
+	has(t, r.Text, "📅", "authorization denied")
+	clean(t, root)
+}
+
 // Review turns each finding of checks 2 to 9 into one card with a valid suggestion.
 func TestReviewCards(t *testing.T) {
 	root := newFixture(t)

@@ -2,6 +2,27 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.30.0
+
+The agenda can show your calendar.
+
+### What changed
+
+- The agenda has a Calendar section when the space has a calendar set up: today and tomorrow in full, and what is out of the ordinary in the days after. Without one, nothing changes.
+- Two recipes set it up, in `.claude/skills/agenda/calendars/`. `apple.md` reads the Mac Calendar app's local database each time, and covers every account the app syncs. `google.md` reads through a connector (an MCP server) and keeps a copy that counts for one hour.
+- The agenda's script, not Chief, decides whether that copy is too old. A calendar that cannot be read is reported in one line, never shown as an empty day.
+- When you ask to plan the day, the picks fit between the events.
+
+### What to watch for
+
+- The Apple recipe needs Full Disk Access for the terminal that runs Chief. It reads a private database that a macOS update can change; the agenda then shows the error.
+- An event that ends changes the agenda, so a repeat later in the day is more often a full one.
+
+### After upgrading
+
+- Ask the user whether they want their calendar in the agenda. If yes, follow the recipe that fits.
+- If `.docket/space.md` already says how to add a calendar to the agenda, set up the recipe with the same choices, check it, then remove that text from `space.md` with the user's consent. Two sets of instructions would conflict.
+
 ## 0.29.0
 
 The agenda drops closed delegates, an upgrade never replaces a skill the user wrote, and Chief learns from a cards run at its end.

@@ -2,7 +2,7 @@
 
 Chief reads this when the user asks Scout to watch Calendar. It writes a `### Calendar` section into `.docket/scout.md`. Scout reads the section, not this file.
 
-Scout reports an event only when something must happen before it, or when it conflicts with the space. An event that only has to be attended stays in the calendar.
+Scout reports an event only when something must happen before it, or when it conflicts with the space. An event that only has to be attended stays in the calendar: the agenda can show those (`.claude/skills/agenda/calendars/apple.md`).
 
 ## Before you ask
 
