@@ -37,11 +37,13 @@ cd ~/docket && docket chief
 
 `init` creates your **space**, the folder that holds everything. `docket chief` opens **Chief**, the Claude session you talk to. Start a fresh one each day: your space holds everything, and long conversations cost more tokens. After a crash, `docket chief --resume` returns to the same conversation.
 
-For your first session:
+The first time, Chief interviews you:
 
-1. **Empty your head.** Say everything you owe, plan or worry about, in any order: "I need to renew my passport, plan Mom's birthday, and find out why the car is making that noise."
-2. **Agree on your areas.** These are the parts of life you keep up, such as Home, Health and Work. Claude asks before it creates one.
-3. **Tell it how you work.** "Never suggest calls before 10." Claude saves such rules in `.docket/space.md` and follows them in later sessions.
+1. **Empty your head.** Say everything you owe, plan or worry about, in any order: "I need to renew my passport, plan Mom's birthday, and find out why the car is making that noise." You can paste a list from another app too. Chief asks about parts of life you left out until you run dry.
+2. **Agree on the map.** Chief sorts your list into areas, the parts of life you keep up (Home, Health, Work), with the projects and next steps in each. Nothing is filed until you say yes.
+3. **See your first agenda.** Chief asks about the few things that were unclear, then shows what needs you.
+
+You can stop at any point: what you said is saved, and `/interview` picks it up again. After that, tell Claude how you work as it comes up ("Never suggest calls before 10"). It saves such rules in `.docket/space.md` and follows them in later sessions.
 
 ## Use it day to day
 
@@ -54,6 +56,7 @@ Just talk. Claude matches what you say to a workflow, or you can type its comman
 | Something comes up | "I promised to send Sam the photos" | `/capture` |
 | You finish something | "I paid the water bill" | |
 | You settle a question | "We're going with Ace Plumbing because they can come this week" | `/decide` |
+| Too much is on your mind | "Let me do a brain dump" | `/interview` |
 | Files pile up in `Inbox/` | "Clear my inbox" | `/clarify` |
 | The lists feel stale | "Let's do a review" | `/review` |
 | Many open actions to sort | "Triage my open actions" | `/triage` |

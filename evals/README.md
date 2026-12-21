@@ -1,6 +1,6 @@
 # Skill evals
 
-These run the docket skills with a real `claude` against a made-up space and grade what they do. They cost money (about $0.10 to $0.20 a case on Sonnet), so `mise run test` never runs them.
+These run the docket skills with a real `claude` against a made-up space and grade what they do. They cost money (about $0.10 to $0.20 a case on Sonnet, and up to $2 for `TestInterview`, which holds a whole conversation), so `mise run test` never runs them.
 
 ```
 mise run eval                         # every case
@@ -19,6 +19,7 @@ Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 
   - `TestReviewCards`: one valid card for each finding of checks 2 to 9, none for an area with work, a text option and a draft on the wait (graded by a Haiku judge against a rubric), nothing committed.
   - `TestTriageFollowsJudgment`: a standing rule in `judgment.md` sets `rec.move`, and a someday item stays out of the set.
   - `TestApplyAnswers`: `done`, `later` and a refused `cancel` are applied with the user's words as the reason, the project that holds a decision is not forced, and nothing is left uncommitted.
+  - `TestInterview`: a scripted new user in an empty space, over several turns: the opening asks only for a brain dump, each answer is saved, no area exists before the yes, the list is filed after it, nothing is left uncommitted. It may run any shell command, in Claude Code's sandbox, which lets it write only in the test space.
 
 ## Adding a case
 

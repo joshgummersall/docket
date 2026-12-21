@@ -32,7 +32,7 @@ func TestAgendaGather(t *testing.T) {
 
 	// A new space: the template's example source does not count.
 	out := gather()
-	for _, s := range []string{"ran docket today", "ran docket upcoming", "ran docket waiting", "# Scout has no sources", "no review yet; first commit: 2"} {
+	for _, s := range []string{"ran docket today", "ran docket upcoming", "ran docket waiting", "# New space", "# Scout has no sources", "no review yet; first commit: 2"} {
 		if !strings.Contains(out, s) {
 			t.Errorf("new space lacks %q:\n%s", s, out)
 		}
@@ -66,7 +66,7 @@ func TestAgendaGather(t *testing.T) {
 			t.Errorf("output lacks %q:\n%s", s, out)
 		}
 	}
-	for _, s := range []string{"Over", "Old", "BINARY", "long brief"} {
+	for _, s := range []string{"# New space", "Over", "Old", "BINARY", "long brief"} {
 		if strings.Contains(out, s) {
 			t.Errorf("output has %q:\n%s", s, out)
 		}

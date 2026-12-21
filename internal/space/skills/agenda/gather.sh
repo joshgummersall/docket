@@ -27,6 +27,9 @@ actions() {
 
 gather() {
   date '+Now: %Y-%m-%dT%H:%M:%S%z'
+  # A space with no item, open or archived, is new: the agenda gives way to the interview (ADR 0051).
+  find . -path './.*' -prune -o -name '*.md' -exec grep -lE '^kind: ' {} + | grep -q . ||
+    echo '# New space: no items yet'
   docket today
   docket upcoming
   docket waiting

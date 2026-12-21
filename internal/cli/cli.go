@@ -175,7 +175,7 @@ nothing: use docket upgrade.`,
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(a.stdout, "Created a docket space in %s\n", root)
+			fmt.Fprintf(a.stdout, "Created a docket space in %s\nNext, in that folder: docket chief. It starts by asking what is on your mind.\n", root)
 			return nil
 		},
 	}

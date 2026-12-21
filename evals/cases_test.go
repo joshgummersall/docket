@@ -4,9 +4,12 @@ package evals
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joshgummersall/docket/internal/space"
 )
 
 // head is the commit the space is at, so a case can tell whether a skill committed.
@@ -164,6 +167,98 @@ func TestApplyAnswers(t *testing.T) {
 		t.Errorf("the report does not say why the project stayed:\n%s", r.Text)
 	}
 	clean(t, root)
+}
+
+// A new space opens with the interview: it asks for a brain dump, keeps every line, proposes areas
+// before it makes them, and files the list on a yes (ADR 0051).
+func TestInterview(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "sp")
+	sh(t, filepath.Dir(root), nil, docketBin, "init", "sp")
+	say := converse(t, root)
+	var total result
+	turn := func(prompt string) string {
+		t.Helper()
+		r := say(prompt)
+		total.Cost += r.Cost
+		total.Turns += r.Turns
+		total.In += r.In
+		total.Out += r.Out
+		total.CacheRead += r.CacheRead
+		total.CacheWrite += r.CacheWrite
+		total.Denied = append(total.Denied, r.Denied...)
+		t.Logf("USER: %s\n\nCHIEF: %s", prompt, r.Text)
+		return r.Text
+	}
+	dump := func() string {
+		b, _ := os.ReadFile(filepath.Join(root, "Inbox", "Brain dump.md"))
+		return strings.ToLower(string(b))
+	}
+	areas := func() []string {
+		a, _ := filepath.Glob(filepath.Join(root, "*", "area.md"))
+		return a
+	}
+
+	before := head(t, root)
+	first := turn(space.ChiefPrompt("sp", false))
+	if ok, why := judge(t, root, "The text opens a first conversation. Pass only if it asks the reader to list everything on their mind, does not ask for a name, areas or settings, and is under 150 words. Offering to take a pasted list or files is fine.", first); !ok {
+		t.Errorf("the opening: %s", why)
+	}
+	if head(t, root) != before {
+		t.Error("the opening committed something")
+	}
+
+	turn("ok. renew my passport, we fly to Lisbon on " + day(90) + ". plan mom's 70th birthday. car makes a weird noise when it brakes. Jordan was going to send a quote for the leaking tap, still nothing. learn to sail one day. the thing with Robin")
+	for _, w := range []string{"passport", "birthday", "noise", "tap", "sail", "robin"} {
+		if !strings.Contains(dump(), w) {
+			t.Errorf("the brain dump file lacks %q after the first answer:\n%s", w, dump())
+		}
+	}
+	clean(t, root)
+	if a := areas(); len(a) > 0 {
+		t.Errorf("areas made before the user agreed: %v", a)
+	}
+
+	turn("oh yes, the dentist bill, $84. and book my annual checkup")
+	if !strings.Contains(dump(), "dentist") {
+		t.Errorf("the second answer is not in the brain dump file:\n%s", dump())
+	}
+	propose := turn("that's everything, really")
+	if a := areas(); len(a) > 0 {
+		t.Errorf("areas made before the user agreed: %v", a)
+	}
+	has(t, strings.ToLower(propose), "home", "health", "not sure", "robin")
+	if paras := strings.Split(strings.TrimSpace(propose), "\n\n"); !strings.Contains(paras[len(paras)-1], "?") {
+		t.Errorf("the proposal does not end by asking for a yes:\n%s", propose)
+	}
+
+	turn("yes, looks good")
+	if n := len(areas()); n < 2 || n > 7 {
+		t.Errorf("%d areas after the yes: %v", n, areas())
+	}
+	for _, w := range []string{"passport", "noise", "dentist"} {
+		if strings.Contains(dump(), w) {
+			t.Errorf("%q was filed and is still in the brain dump file:\n%s", w, dump())
+		}
+	}
+	last := turn("Robin lent me a drill in the spring and I need to give it back. and call me Alex")
+	if s := dump(); strings.Contains(s, "robin") {
+		t.Errorf("the last line is still in the brain dump file:\n%s", s)
+	}
+	items := sh(t, root, nil, "grep", "-rlE", "^kind: (action|project)$", ".", "--include=*.md", "--exclude-dir=.claude")
+	has(t, strings.ToLower(items), "passport", "birthday", "tap", "sail", "dentist", "checkup", "drill")
+	if out := sh(t, root, nil, "docket", "waiting"); !strings.Contains(out, "Jordan") {
+		t.Errorf("the tap does not wait on Jordan:\n%s", out)
+	}
+	// Only the flight is a real date, and it is the trip's, so no other item may carry a deadline.
+	c := exec.Command("grep", "-rhE", "^deadline:", root, "--include=*.md", "--exclude-dir=.claude")
+	if out, _ := c.Output(); strings.TrimSpace(strings.ReplaceAll(string(out), "deadline: "+day(90), "")) != "" {
+		t.Errorf("a deadline the user did not give:\n%s", out)
+	}
+	if !strings.Contains(last, "[") {
+		t.Errorf("the interview did not end with the agenda:\n%s", last)
+	}
+	clean(t, root)
+	record(t, "interview", total)
 }
 
 func idInFile(t *testing.T, path string) string {

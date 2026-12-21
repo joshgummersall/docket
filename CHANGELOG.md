@@ -2,6 +2,25 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.28.0
+
+A new space starts with an interview.
+
+### What changed
+
+- A new skill, `/interview`, gets what is on the user's mind into the space. It asks for a brain dump, prompts for the parts of life they left out, proposes areas and items from the list, files them after one yes, and ends with the agenda.
+- In a space with no items, `docket chief` starts the interview in place of the agenda.
+- What the user says is saved in `Inbox/Brain dump.md` as they go, so they can stop and run `/interview` later to go on.
+
+### What to watch for
+
+- A space that has any item opens with the agenda, as before. `/interview` works there too, as a mind sweep that uses the areas it has.
+- `interview` is now one of docket's skill names. If the user has their own skill in `.claude/skills/interview/`, `docket upgrade` replaces it: rename that folder and commit before you upgrade. The old version stays in git history.
+
+### After upgrading
+
+- Nothing.
+
 ## 0.27.0
 
 After the context nudge, Chief can be reset with `/clear`.

@@ -7,6 +7,7 @@ package evals
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -86,9 +87,48 @@ var allowed = []string{"Read", "Write", "Edit", "Glob", "Grep", "Skill",
 // settings load, and a tool outside the list is refused, not asked.
 func ask(t *testing.T, root, mdl, prompt string) result {
 	t.Helper()
+	return claude(t, root, mdl, prompt, "--no-session-persistence")
+}
+
+// sandbox lets a session run any shell command, but write only in its space: Chief files a whole
+// list in one go, which no list of allowed commands matches. Claude Code still refuses a write to
+// a path it cannot read from the command, so shellNote asks for plain ones.
+const (
+	sandbox   = `{"sandbox":{"enabled":true,"failIfUnavailable":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false}}`
+	shellNote = "In this session, create and edit files with the Write and Edit tools, never with shell redirection. Use only literal relative paths in shell commands: no variables, loops or functions."
+)
+
+// converse returns a function that sends the next message of one conversation. claude saves such
+// a session in the user's ~/.claude/projects; its log is deleted when the test ends.
+func converse(t *testing.T, root string) func(prompt string) result {
+	t.Helper()
+	b := make([]byte, 16)
+	rand.Read(b)
+	b[6], b[8] = b[6]&0x0f|0x40, b[8]&0x3f|0x80 // a version 4 UUID
+	id := fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:])
+	t.Cleanup(func() {
+		home, _ := os.UserHomeDir()
+		logs, _ := filepath.Glob(filepath.Join(home, ".claude", "projects", "*", id+".jsonl"))
+		for _, l := range logs {
+			os.Remove(l)
+			os.Remove(filepath.Dir(l)) // only when empty
+		}
+	})
+	flag := "--session-id"
+	return func(prompt string) result {
+		t.Helper()
+		r := claude(t, root, model(), prompt, flag, id, "--settings", sandbox, "--allowedTools", "Bash", "--append-system-prompt", shellNote)
+		flag = "--resume"
+		return r
+	}
+}
+
+func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
+	t.Helper()
 	args := []string{"-p", prompt, "--output-format", "json", "--model", mdl,
-		"--no-session-persistence", "--setting-sources", "project", "--permission-mode", "dontAsk",
+		"--setting-sources", "project", "--permission-mode", "dontAsk",
 		"--max-budget-usd", "3", "--allowedTools", strings.Join(allowed, ",")}
+	args = append(args, extra...)
 	c := exec.Command("claude", args...)
 	c.Dir = root
 	c.Env = env()
@@ -199,7 +239,7 @@ func readCards(t *testing.T, root, skill string) cardsFile {
 // judge asks a cheap model whether text meets a rubric. It returns its verdict and reason.
 func judge(t *testing.T, root, rubric, text string) (bool, string) {
 	t.Helper()
-	p := "You grade one piece of text against a rubric. Reply with only JSON: {\"pass\": true|false, \"reason\": \"one sentence\"}.\n\nRubric:\n" + rubric + "\n\nText:\n" + text
+	p := "You grade one piece of text against a rubric. Reply with only JSON: {\"reason\": \"one sentence\", \"pass\": true|false}.\n\nRubric:\n" + rubric + "\n\nText:\n" + text
 	r := ask(t, root, "haiku", p)
 	m := regexp.MustCompile(`(?s)\{.*\}`).FindString(r.Text)
 	var v struct {

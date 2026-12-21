@@ -8,7 +8,7 @@ A personal commitment tracker that combines GTD's workflow with PARA's structure
 A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
 
 **Docket skill**:
-An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/clarify`, `/review`), each a folder named after it. `docket upgrade` refreshes them.
+An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/interview`, `/clarify`, `/review`), each a folder named after it. `docket upgrade` refreshes them.
 _Avoid_: Plugin
 
 **Upgrade**:
@@ -97,6 +97,13 @@ Something in a Source that the user must do, decide, answer or know soon, with i
 
 **Capture**:
 Writing a new Item where it belongs, or a file into `Inbox/` when there is no time to decide.
+
+**Interview**:
+How a new Space gets its first Items, and a mind sweep later: `/interview` asks for a Brain dump, proposes Areas and Items from it, and files them on the user's yes. Chief starts it in place of the agenda when the Space has no Items.
+_Avoid_: Onboarding, setup wizard
+
+**Brain dump**:
+Everything on the user's mind, unsorted, in their words: `Inbox/Brain dump.md`, one line per thing. A line leaves the file when it is filed.
 
 **Clarify**:
 Deciding what an inbox file is: trash, do now, Action, Waiting for, Project, Someday, Note or Decision.
