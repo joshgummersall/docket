@@ -90,7 +90,8 @@ epoch() {
   date -j -f '%Y-%m-%dT%H:%M:%S%z' "$t" +%s 2>/dev/null || date -d "$1" +%s 2>/dev/null
 }
 
-out=$(mktemp) || exit 1
+# With no template, macOS's mktemp ignores TMPDIR, and Claude Code's sandbox refuses the write.
+out=$(mktemp "${TMPDIR:-/tmp}/docket.XXXXXX") || exit 1
 trap 'rm -f "$out"' EXIT
 gather > "$out"
 

@@ -2,6 +2,26 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.28.1
+
+`/interview` can probe the user again.
+
+### What changed
+
+- In a space that has items, `/interview` now reads the space first and asks about what may be missing: an area gone quiet, loose ends of a project that just closed, a date coming up.
+- It files the clear items at once and lists them, with no map to approve. It still asks before it creates an area.
+- A finished `/review` ends with a line that offers `/interview`. The review checks what the space holds; the interview asks for what it lacks.
+- `AGENTS.md` had a real name in an example ("Josh agreed"), and Chief could call a user by it. The example now says `<Name>`.
+- The agenda's script runs in Claude Code's sandbox on macOS.
+
+### What to watch for
+
+- Chief offers it in one line and starts it only when the user says so. A new space starts with the interview, as before.
+
+### After upgrading
+
+- If the user is not called Josh, search the space for "Josh" in notes you wrote, and correct any that mean the user.
+
 ## 0.28.0
 
 A new space starts with an interview.

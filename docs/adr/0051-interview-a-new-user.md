@@ -11,9 +11,11 @@ A new user's first `docket chief` ran the agenda on an empty space, and the step
 - **One yes covers the areas.** Chief still asks before it creates them (ADR 0011), once for the whole map.
 - **Preferences, people and Scout are not asked about.** Chief learns them in use; asking first puts setup in front of the value.
 
+- **In a space with items it probes from what is there** (0.28.1). Josh asked to be "re-probed" periodically (2026-12-20). Chief aims its prompts at quiet areas, projects that just closed and dates ahead, files clear lines without showing a map, and asks first only for a new area. A finished `/review` ends with a line that offers it, so it needs no schedule of its own.
+
 ## Consequences
 
-- The interview works again in a used space, as a mind sweep: it uses the areas there and adds only what is new.
+- `/review` checks what the space holds; `/interview` asks for what it lacks. Neither does the other's work.
 - Lines still unclear after five questions stay in the inbox, where the agenda shows them and `/clarify` files them.
 - A user who skips gets the offer again at the next `docket chief`, until the space has an item.
 

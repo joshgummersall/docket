@@ -99,7 +99,7 @@ Something in a Source that the user must do, decide, answer or know soon, with i
 Writing a new Item where it belongs, or a file into `Inbox/` when there is no time to decide.
 
 **Interview**:
-How a new Space gets its first Items, and a mind sweep later: `/interview` asks for a Brain dump, proposes Areas and Items from it, and files them on the user's yes. Chief starts it in place of the agenda when the Space has no Items.
+How a new Space gets its first Items: `/interview` asks for a Brain dump, proposes Areas and Items from it, and files them on the user's yes. Run again later, it probes for what the Space lacks, from what it holds. Chief starts it in place of the agenda when the Space has no Items.
 _Avoid_: Onboarding, setup wizard
 
 **Brain dump**:

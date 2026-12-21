@@ -1,6 +1,6 @@
 ---
 name: interview
-description: "Get everything the user owes, plans or worries about out of their head and into the docket space, then propose areas and file it. Use for a new space, when the user wants to do a brain dump or mind sweep, or says they are getting started or feel overwhelmed."
+description: "Get everything the user owes, plans or worries about out of their head and into the docket space, then file it. Use for a new space, to probe the user again for what the space lacks, when the user wants to do a brain dump or mind sweep, or says they are getting started or feel overwhelmed."
 ---
 
 The space is useful only once it holds what is on the user's mind. This interview gets it there: listen first, sort second. Setup that is not needed to file the list can wait for another day.
@@ -8,6 +8,15 @@ The space is useful only once it holds what is on the user's mind. This intervie
 `Inbox/Brain dump.md` is the record of progress: one line per thing, added as the user talks and removed when it is filed. If it already has lines, a session stopped partway: say how many are left, and go on from step 3 (or step 2, if the user has more to add).
 
 If the user wants to skip or stop at any point, stop. Commit what you have and say that `/interview` picks it up again.
+
+## In a space that has items
+
+The user is back to be probed again, so use what the space knows. In one step, load the `docket` skill if it is not loaded, and run `sh .claude/skills/agenda/gather.sh` (skip it when its output is already in the conversation) and `git log --since='60 days ago' --format='%cs %s'`. Then follow the steps below with these changes:
+
+- **Step 1**: two or three lines. Ask what is on their mind that is not in here yet, and give two or three openings drawn from the space in place of the examples: an area with little in it or no recent change, a project that just closed and may have loose ends, a date coming up that may need preparation.
+- **Step 2**: aim each prompt the same way, at one named area, project or date, and then at parts of life the space has no area for. Ask what is missing there, not for the status of items it holds: that is `/review`. If they mention something the space holds, say so in a few words ("already have the tap") and leave it out of the dump file, unless they add a fact: then put the fact in that item.
+- **Step 3**: skip the map. File the clear lines straight away (step 4) and report them as one list, one line each: `[id] title · where`. Only a new area needs a yes first: hold back the lines that need one, and ask about it as the first question of step 5.
+- **Step 6**: replaced by its last paragraph.
 
 ## 1. Ask for the dump
 
@@ -50,7 +59,7 @@ Apply their corrections, then file everything but the "Not sure yet" lines, and 
 
 - Write what the user said about an item (the reason, the worry, the person) in its body.
 - Add a `People/` file only for someone whom an item waits on or about whom the user said something lasting.
-- If `about-me.md` has no `Name:` line, use the first name from `git config user.name` and say so in your next message, so they can correct it. With none there, ask at the end of step 5.
+- If `about-me.md` has no `Name:` line, use the first name from `git config user.name` and say so in your next message, so they can correct it. With none there, never guess one: word the notes without a name, and ask at the end of step 5.
 
 ## 5. Ask about the unclear ones
 
@@ -58,9 +67,11 @@ Ask about the "Not sure yet" lines one at a time, those with a date or a person 
 
 ## 6. Show what they have
 
-Follow the `agenda` skill, so they see their own list working. After it, in place of its "nothing needs you" line if it has one, add:
+In a new space, follow the `agenda` skill, so they see their own list working. After it, in place of its "nothing needs you" line if it has one, add:
 
 - the one action you would start with, and why;
 - one line on what comes next: tell you things as they come up, and open `docket chief` tomorrow for a fresh agenda.
 
-Do not offer Scout, delegates, a review or any setting now. Done when the list is filed, the user has seen the agenda, and nothing is uncommitted.
+Do not offer Scout, delegates, a review or any setting now. Done when the list is filed and nothing is uncommitted.
+
+In a space that had items before, show no agenda and nothing that was already there, due or not. End with how many things were added, and which of them to start with.

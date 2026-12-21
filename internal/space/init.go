@@ -236,7 +236,7 @@ Close a project when no real actions remain, even if its outcome is still ahead 
 
 - Edit, create, rename and move files yourself, then run ` + "`docket commit \"<reason>\" --actor agent`" + `. The reason is the history: say why, in the user's words when they gave one. Commit each change when you make it: ` + "`done`" + `, ` + "`cancel`" + `, ` + "`defer`" + ` and ` + "`delegate`" + ` refuse while other files have uncommitted changes.
 - Use ` + "`docket done`, `docket cancel`" + ` and ` + "`docket defer`" + ` for state changes: they archive files, start the next repeat and count deferrals. Pass ` + "`--actor agent`" + `.
-- In what you write here (notes, people files, decisions, commit reasons), call the user by name, never "the user": "Josh agreed", not "the user agreed". The name is the ` + "`Name:`" + ` line at the top of ` + "`about-me.md`" + `; if it is missing, ask once and add it.
+- In what you write here (notes, people files, decisions, commit reasons), call the user by name, never "the user": "<Name> agreed", not "the user agreed". The name is the ` + "`Name:`" + ` line at the top of ` + "`about-me.md`" + `; if it is missing, ask once and add it.
 - Never write a secret; write where it lives ("in 1Password: Home Wi-Fi").
 - Undo is ` + "`git revert`" + `; history is ` + "`git log`" + `.
 

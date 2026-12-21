@@ -67,6 +67,7 @@ You can also ask about the past: "What am I waiting on?", "Why did we choose Ace
 
 - **Capture at once, even if it is vague.** Claude turns it into a next step.
 - **Do a review now and then.** There is no set day. It finds projects with no next step, people who have not replied, and things you keep putting off, and shows each as a card on a keyboard page. Claude learns from the answers that differ from its suggestion. The agenda reminds you when 14 days have passed since the last one.
+- **Run `/interview` again now and then.** Claude looks at what your space holds and asks about what may be missing: a quiet area, loose ends of a project you just closed, a date coming up. A finished review reminds you.
 - **Give a deadline only when the date is real.** Claude never invents one, so a deadline in your agenda means something.
 - **Say why.** Your reason goes into the history, where you can find it months later.
 - **Use `Inbox/` as a drop box.** Save scans, PDFs and notes there from any app, then have Claude file them.

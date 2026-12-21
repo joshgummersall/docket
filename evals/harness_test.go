@@ -98,9 +98,10 @@ const (
 	shellNote = "In this session, create and edit files with the Write and Edit tools, never with shell redirection. Use only literal relative paths in shell commands: no variables, loops or functions."
 )
 
-// converse returns a function that sends the next message of one conversation. claude saves such
+// converse returns a function that sends the next message of one conversation and returns the
+// reply, and the running total of what the conversation cost. claude saves such
 // a session in the user's ~/.claude/projects; its log is deleted when the test ends.
-func converse(t *testing.T, root string) func(prompt string) result {
+func converse(t *testing.T, root string) (say func(prompt string) string, total *result) {
 	t.Helper()
 	b := make([]byte, 16)
 	rand.Read(b)
@@ -115,12 +116,21 @@ func converse(t *testing.T, root string) func(prompt string) result {
 		}
 	})
 	flag := "--session-id"
-	return func(prompt string) result {
+	total = &result{}
+	return func(prompt string) string {
 		t.Helper()
 		r := claude(t, root, model(), prompt, flag, id, "--settings", sandbox, "--allowedTools", "Bash", "--append-system-prompt", shellNote)
 		flag = "--resume"
-		return r
-	}
+		total.Cost += r.Cost
+		total.Turns += r.Turns
+		total.In += r.In
+		total.Out += r.Out
+		total.CacheRead += r.CacheRead
+		total.CacheWrite += r.CacheWrite
+		total.Denied = append(total.Denied, r.Denied...)
+		t.Logf("USER: %s\n\nCHIEF: %s", prompt, r.Text)
+		return r.Text
+	}, total
 }
 
 func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {

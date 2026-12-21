@@ -174,21 +174,7 @@ func TestApplyAnswers(t *testing.T) {
 func TestInterview(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "sp")
 	sh(t, filepath.Dir(root), nil, docketBin, "init", "sp")
-	say := converse(t, root)
-	var total result
-	turn := func(prompt string) string {
-		t.Helper()
-		r := say(prompt)
-		total.Cost += r.Cost
-		total.Turns += r.Turns
-		total.In += r.In
-		total.Out += r.Out
-		total.CacheRead += r.CacheRead
-		total.CacheWrite += r.CacheWrite
-		total.Denied = append(total.Denied, r.Denied...)
-		t.Logf("USER: %s\n\nCHIEF: %s", prompt, r.Text)
-		return r.Text
-	}
+	turn, total := converse(t, root)
 	dump := func() string {
 		b, _ := os.ReadFile(filepath.Join(root, "Inbox", "Brain dump.md"))
 		return strings.ToLower(string(b))
@@ -258,7 +244,60 @@ func TestInterview(t *testing.T) {
 		t.Errorf("the interview did not end with the agenda:\n%s", last)
 	}
 	clean(t, root)
-	record(t, "interview", total)
+	record(t, "interview", *total)
+}
+
+// In a space with items the interview probes from what is there, files without a map, does not file
+// what the space holds, and asks before a new area (ADR 0051).
+func TestInterviewAgain(t *testing.T) {
+	root := newFixture(t)
+	turn, total := converse(t, root)
+	areas := func() int {
+		a, _ := filepath.Glob(filepath.Join(root, "*", "area.md"))
+		return len(a)
+	}
+	files := func(pattern string) string {
+		out, _ := exec.Command("grep", "-rliE", pattern, root, "--include=*.md", "--exclude-dir=.claude", "--exclude-dir=.docket").Output()
+		return strings.TrimSpace(string(out))
+	}
+	before, had := head(t, root), areas()
+
+	first := turn("/interview")
+	if ok, why := judge(t, root, "The text opens a conversation with someone whose task system has areas such as Finances, Home, Car, Family, Friends, Travel and Health, and a summer trip project. Pass only if it asks what is on their mind that is not recorded yet, names at least one of those areas or projects, and does not introduce itself.", first); !ok {
+		t.Errorf("the opening: %s", why)
+	}
+	if head(t, root) != before {
+		t.Error("the opening committed something")
+	}
+	turn("cancel the old gym membership. Jordan still hasn't sent the quote for the leaking tap. the home insurance renewal needs a look. and I agreed to coach the kids' chess club at school, need to email the principal Ms. Okafor about room times. oh and I start a new job at the Fernhill lab in the spring, have to send them the onboarding forms")
+	reply := turn("that's all")
+	for _, w := range []string{"gym", "insurance"} {
+		if f := files(w); f == "" || strings.Contains(f, "Brain dump") {
+			t.Errorf("%q is not filed: %s", w, f)
+		}
+	}
+	if f := files("^waiting_on: Jordan"); strings.Count(f, "\n") != 0 || f == "" {
+		t.Errorf("want one item that waits on Jordan:\n%s", f)
+	}
+	if areas() != had {
+		t.Errorf("an area was made without a yes:\n%s", reply)
+	}
+	for _, w := range []string{"okafor", "onboarding"} {
+		if files(w) == "" {
+			t.Errorf("the %q line is lost", w)
+		}
+	}
+	if strings.Contains(reply, "🧭") || strings.Contains(reply, "529") {
+		t.Errorf("the reply shows the agenda, not only what is new:\n%s", reply)
+	}
+	if f := files(`\bjosh\b`); f != "" {
+		t.Errorf("a name nobody gave:\n%s", f)
+	}
+	if !strings.Contains(reply, "[") {
+		t.Errorf("the reply does not list what it filed:\n%s", reply)
+	}
+	clean(t, root)
+	record(t, "interview-again", *total)
 }
 
 func idInFile(t *testing.T, path string) string {

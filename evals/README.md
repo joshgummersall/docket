@@ -20,6 +20,7 @@ Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 
   - `TestTriageFollowsJudgment`: a standing rule in `judgment.md` sets `rec.move`, and a someday item stays out of the set.
   - `TestApplyAnswers`: `done`, `later` and a refused `cancel` are applied with the user's words as the reason, the project that holds a decision is not forced, and nothing is left uncommitted.
   - `TestInterview`: a scripted new user in an empty space, over several turns: the opening asks only for a brain dump, each answer is saved, no area exists before the yes, the list is filed after it, nothing is left uncommitted. It may run any shell command, in Claude Code's sandbox, which lets it write only in the test space.
+  - `TestInterviewAgain`: `/interview` in the fixture: the prompts draw on what the space holds, new items are filed without a map, one it already holds is not filed twice, and a new area waits for a yes.
 
 ## Adding a case
 
