@@ -2,6 +2,20 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.30.1
+
+The offer of a fresh session comes last in Chief's message, and does not repeat.
+
+### What changed
+
+- When a session has grown large, Chief's offer to start fresh is now the last line of its message and starts with 🌱. It used to come first, ahead of the answer.
+- The offer comes once when the session passes 2.5 times its starting size, once at 5 times, and once at each further multiple, whether you decline it or ignore it. It could come back at every break. `/clear` starts the count over.
+- The offer to start fresh on a new day comes at most once that day.
+
+### After upgrading
+
+- Nothing to do.
+
 ## 0.30.0
 
 The agenda can show your calendar.

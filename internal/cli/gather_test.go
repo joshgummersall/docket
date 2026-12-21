@@ -209,13 +209,47 @@ func TestContextScript(t *testing.T) {
 
 	// Past 2.5 times: the nudge. Past 5 times: compaction is near.
 	session("docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 90000, 12000))
-	if out := ctxRun(); !strings.Contains(out, "102k tokens, 2.5 times the 40k") || !strings.Contains(out, "why: this session has grown to 102k tokens") {
+	if out := ctxRun(); !strings.Contains(out, "102k tokens, 2.5 times the 40k") || !strings.Contains(out, "why: this session has grown to 102k tokens") || !strings.Contains(out, "last line of this message, set apart and starting with 🌱") {
 		t.Errorf("nudge: %q", out)
 	}
+	// Once said, it is not said again at the next break; -v still measures.
+	if out := ctxRun(); out != "" {
+		t.Errorf("the nudge repeated: %q", out)
+	}
+	if out := ctxRun("-v"); !strings.Contains(out, "102k tokens, 2.5 times the 40k") || strings.Contains(out, "🌱") {
+		t.Errorf("-v past the threshold: %q", out)
+	}
 	session("docket-chief", now.Add(-time.Hour), call("m", 2, 20000, 20000), call("m", 2, 190000, 12000))
-	if out := ctxRun(); !strings.Contains(out, "Compaction is near") {
+	if out := ctxRun(); !strings.Contains(out, "Compaction is near") || !strings.Contains(out, "as its last line, set apart and starting with 🌱") {
 		t.Errorf("second line: %q", out)
 	}
+	if out := ctxRun(); out != "" {
+		t.Errorf("the second line repeated: %q", out)
+	}
+	session("docket-chief", now, call("m", 2, 20000, 20000), call("m", 2, 320000, 0))
+	if out := ctxRun(); !strings.Contains(out, "320k tokens, 8.0 times") {
+		t.Errorf("a further multiple: %q", out)
+	}
+	// A compaction makes the session small; growing again speaks again.
+	session("docket-chief", now, call("m", 2, 20000, 20000), call("m", 2, 50000, 0))
+	if out := ctxRun(); out != "" {
+		t.Errorf("small again: %q", out)
+	}
+	session("docket-chief", now, call("m", 2, 20000, 20000), call("m", 2, 110000, 0))
+	if out := ctxRun(); !strings.Contains(out, "110k tokens") {
+		t.Errorf("grown again: %q", out)
+	}
+	// So does a new conversation, which has its own log.
+	fresh := filepath.Join(logs, "fresh.jsonl")
+	os.WriteFile(fresh, []byte(call("m", 2, 20000, 20000)+call("m", 2, 105000, 0)), 0o644)
+	writeFile(t, root, ".docket/sessions/docket-chief.json", fmt.Sprintf(`{"transcript_path":%q}`, fresh))
+	if out := ctxRun(); !strings.Contains(out, "105k tokens") {
+		t.Errorf("after /clear: %q", out)
+	}
+	if got := gitOut(t, root, "status", "--porcelain"); strings.Contains(got, "nudged") {
+		t.Errorf("git sees the state file: %q", got)
+	}
+	session("docket-chief", now, call("m", 2, 20000, 20000), call("m", 2, 190000, 12000))
 
 	// The multiplier is the space's own setting.
 	writeFile(t, root, ".docket/config.toml", "context_nudge = 6\n")
