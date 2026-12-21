@@ -44,6 +44,10 @@ func TestAgendaGather(t *testing.T) {
 	writeFile(t, root, "Home/Over/project.md", "---\nkind: project\nstate: done\n---\n")
 	writeFile(t, root, "_archive/Old/project.md", "---\nkind: project\n---\n")
 	writeFile(t, root, "Home/Research decks.md", "---\nkind: action\nid: k3f9\nwaiting_on: docket-delegate-k3f9\n---\nlong brief\n\n## Report\n\nCedar wins.\n\nAccepted by the user: 2026-12-16\n")
+	// Closed delegates, archived beside an area's and a project's actions.
+	for _, f := range []string{"Home/_archive/Old quotes.md", "Home/Bob's deck/_archive/Old permits.md"} {
+		writeFile(t, root, f, "---\nkind: action\nstate: done\nwaiting_on: docket-delegate-m2e4\n---\n## Report\n\nOld news.\n")
+	}
 	writeFile(t, root, "Home/Over/Next July.md", "---\nkind: action\nstart: 2027-07-01\n---\n")
 	writeFile(t, root, "Home/Chose Monarch.md", "---\nkind: decision\n---\n")
 	writeFile(t, root, "Home/Learn piano.md", "---\nkind: action\nstate: someday\n---\n")

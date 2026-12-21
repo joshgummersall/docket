@@ -36,7 +36,7 @@ Every wake, and every tool call in it, reads your whole context again. Keep both
 5. A finding is **urgent** when it is due today, someone is blocked on the user, or it loses value within hours. Everything else waits: Chief may be in the middle of a task, and a message interrupts it.
    - Write each finding that is not urgent to its own file, `.docket/scout/findings/<time>-<short-title>.md` (`20261214-0930-answer-dana-about-the-migration.md`): a title written as a next step, the source link, the source, and one line on why it needs the user. Send nothing for it. Chief sorts them at a break in the user's work and deletes each one it handles.
    - If any finding is urgent, send Chief one message by name: the first line `Scout: <n> urgent`, then one block per urgent finding with the same facts. Never put a finding that is not urgent in a message.
-6. Only when the findings are written and any message was sent, write the marker of each source you checked:
+6. Only when the findings are written and any message was sent, write the marker of each source you checked. Overwrite a marker or the heartbeat with `>|`, never `>`: in a shell with `noclobber`, `>` fails on a file that exists. The marker file holds:
    - the marker the source offers (a Slack cursor, a Gmail `after:` time, a Jira `updated >` query);
    - `checked: <time>`, the time this pass started;
    - `empty: <n>`, the checks in a row with no finding: 0 after a finding, else one more than before. A check that failed counts as empty and keeps the old cursor;

@@ -78,7 +78,7 @@ func main() {
 	}
 }
 
-// scan totals one session log and names its role from the first prompt.
+// scan totals one session log and names its role from the first prompt docket gave it.
 func scan(path, since string) (string, totals) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -92,6 +92,7 @@ func scan(path, since string) (string, totals) {
 	for sc.Scan() {
 		var d struct {
 			Type, Timestamp string
+			Attachment      struct{ HookName, Content string }
 			Message         struct {
 				Content any
 				Usage   struct {
@@ -107,6 +108,15 @@ func scan(path, since string) (string, totals) {
 		}
 		if role == "" && d.Type == "user" {
 			role = classify(d.Message.Content)
+		}
+		// After /clear the first prompt is the command itself; docket's hook gives the session its
+		// real one again (ADR 0050).
+		if role == "" || role == "other" {
+			if d.Attachment.HookName == "SessionStart:clear" {
+				if r := classify(d.Attachment.Content); r != "other" {
+					role = r
+				}
+			}
 		}
 		if d.Type != "assistant" || (since != "" && d.Timestamp < since) {
 			continue

@@ -2,6 +2,29 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.29.0
+
+The agenda drops closed delegates, an upgrade never replaces a skill the user wrote, and Chief learns from a cards run at its end.
+
+### What changed
+
+- The agenda's script no longer prints closed delegates. It skipped only the top-level `_archive/`, while a closed action goes to the one in its own folder, so each closed delegate and its report stayed in the output. In a space with many, that was most of it.
+- `docket upgrade` and `docket init` refuse when docket ships a skill with the same name as one the user wrote, and name the folder to rename. Before, the upgrade replaced the folder. A user's skill called `today`, `weekly-review` or `docket-*` now stays too.
+- `docket cards` prints the overrides by kind just before `done` or `stopped`: `overrides: keep->cancel 3 (k3f9 m2e4 x8w5)`.
+- After a `/triage` or `/review` run, Chief proposes a rule at once when three or more overrides share a move and a reason. It used to wait for the next run, and did not get to it.
+- Chief looks for a reason to close an item before it suggests Keep, and gives a reason when it does suggest Keep.
+- Scout overwrites its state files with `>|`, since `>` fails in a shell with `noclobber`.
+
+### What to watch for
+
+- More cards suggest Cancel, Done or Someday. Nothing is applied until the last card, and undo works on each.
+- An upgrade that refuses has changed nothing.
+
+### After upgrading
+
+- If you cleared `waiting_on` by hand on closed delegates to get them off the agenda, you no longer need to.
+- Restart Scout if it is running, so it reads its new skill.
+
 ## 0.28.1
 
 `/interview` can probe the user again.

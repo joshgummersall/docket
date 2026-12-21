@@ -20,7 +20,7 @@ state() { sed -n '2,/^---/s/^state: *//p' "$1"; }
 # actions counts the active actions under a folder. A decision is a record, not work. The lists
 # above show only 30 days, so an area can have open work that they lack.
 actions() {
-  find "$1" -name '*.md' -exec grep -lE '^kind: action$' {} + | while IFS= read -r a; do
+  find "$1" -name _archive -prune -o -name '*.md' -exec grep -lE '^kind: action$' {} + | while IFS= read -r a; do
     [ -z "$(state "$a")" ] || [ "$(state "$a")" = active ] && echo x
   done | wc -l | tr -d ' '
 }
@@ -35,7 +35,7 @@ gather() {
   docket waiting
 
   echo '# Areas and open projects'
-  find . -path './.*' -prune -o -path ./_archive -prune -o \
+  find . -path './.*' -prune -o -name _archive -prune -o \
     \( -name area.md -o -name project.md \) -print | sort | while IFS= read -r f; do
     s=$(state "$f")
     case $s in done|canceled) continue ;; esac
@@ -44,7 +44,8 @@ gather() {
   done
 
   echo '# Delegated items'
-  find . -path './.*' -prune -o -path ./_archive -prune -o -name '*.md' \
+  # A closed delegate keeps waiting_on and sits in its own folder's _archive/, so skip every one.
+  find . -path './.*' -prune -o -name _archive -prune -o -name '*.md' \
     -exec grep -lE '^waiting_on: .*-delegate-' {} + | sort | while IFS= read -r f; do
     echo "== ${f#./}"
     grep -E '^(id|deadline|waiting_on):|Accepted by the user:' "$f"

@@ -8,6 +8,15 @@ Read the skill's own `judgment.md` (`.docket/review/` or `.docket/triage/`), if 
 
 For each item, read its file, its folder and `git log -1 --format=%cs` on it, its deferral count, `waiting_on` and linked decisions. Evidence that weakens your suggestion goes first in `context`.
 
+Look for a reason to close an item before you suggest `keep`. Users most often change `keep` to a move that closes or parks the item. Ask of each one:
+
+- Is it already done, or overtaken by something since? Suggest `done` or `cancel`.
+- Does something else already track it or prompt for it: a ticket, a calendar, a provider's reminder, a device, another item, another person? Suggest `cancel`.
+- For a question or a check: what would the user do differently with the answer? If nothing, suggest `cancel`.
+- Has it sat with no date, no recent change and nothing waiting on it? Suggest `someday`.
+
+Name the fact that answers the question in `rec.reason`; with no such fact, do not guess. `keep` needs a reason too: what happens next, or what depends on it. "Still open" is not one.
+
 ## The file
 
 Write `.docket/<skill>/cards-<YYYY-MM-DD>.json` (git ignores it):
@@ -48,7 +57,7 @@ Each answer is a line:
 
 `<id> <move> [<value>] [(suggested <move>)] | <title> [| note: <text>]`
 
-The value is a date, or a JSON string for text (decode it: it may hold newlines). `<id> undo` steps a card back; the last line for an id wins. `done <n>` ends the run; `stopped <n> of <m> answered` means it ended early. When `done` or `stopped` arrives, stop the Monitor and make sure `docket cards` has exited (stop it by its process or task id if not; it also exits by itself when idle). Without Monitor, tell the user to paste the lines the last card copies.
+The value is a date, or a JSON string for text (decode it: it may hold newlines). `<id> undo` steps a card back; the last line for an id wins. `overrides: keep->cancel 3 (k3f9 m2e4 x8w5)` comes just before the end when answers differed from your suggestions: use it under Learn. `done <n>` ends the run; `stopped <n> of <m> answered` means it ended early. When `done` or `stopped` arrives, stop the Monitor and make sure `docket cards` has exited (stop it by its process or task id if not; it also exits by itself when idle). Without Monitor, tell the user to paste the lines the last card copies.
 
 While the user walks, act only on `discuss` lines: raise that card in chat, one question per message, with the facts that bear on it and your suggestion. Change nothing else until `done`, since the user can still undo.
 
@@ -69,6 +78,6 @@ The last line for a `discuss` card says `discuss`, whatever the user then decide
 
 Append one dated line to the skill's `judgment.md` for each **override**: the move or text differed from your suggestion. Name the check or skill, the kind of item and the user's reason, if given. Do not log a move that matched. Commit the line (and the new file, the first time) with `docket commit "<what you learned>" --actor agent`, so the run leaves nothing uncommitted. Create the file with a heading and the sections "Standing rules" and "Overrides" the first time; it lives in `.docket/<skill>/` because `docket upgrade` replaces the skill folders and never touches `.docket/`.
 
-Count overrides of the same kind. At the third, add a `note` card to the next run: state the rule in one sentence, with `adopt`, `not yet` and `never`. `adopt` moves it to "Standing rules"; `never` records that you must not ask again. Never adopt a rule on your own.
+Then look for a rule, in the same run. The `overrides:` line counts this run by move (count the lines yourself if it is missing); add the outcomes of `discuss` cards and the overrides already in `judgment.md`. When three or more share a move and a reason or a kind of item, propose a rule: after you report what you applied, state it in one sentence with the items behind it, and ask whether to adopt it. With several, ask about the one with the most items and take the next after the answer. A yes adds it to "Standing rules". On a no, add a line that says not to propose it again; on "not yet", wait for three more. Commit either way. Never adopt a rule on your own. Three of the same move with nothing else in common is not a rule: say nothing.
 
 When Overrides pass about 100 lines, add a `note` card that lists what you would fold into the standing rules or drop because a rule already covers it; the user accepts or edits it. Never discard history on your own; git keeps the old text.

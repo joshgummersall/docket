@@ -13,7 +13,7 @@ Load the `docket` skill if it is not loaded, and read its `cards.md`: it says ho
 
 ## Build
 
-One card for each action, with the default moves (no `options`): `keep`, `done`, `later`, `someday`, `cancel`. Write them to `.docket/triage/cards-<YYYY-MM-DD>.json`, ordered started first, then by project, deadlines first within a project. `rec.move` is one of those five.
+One card for each action, with the default moves (no `options`): `keep`, `done`, `later`, `someday`, `cancel`. Write them to `.docket/triage/cards-<YYYY-MM-DD>.json`, ordered started first, then by project, deadlines first within a project. `rec.move` is one of those five; `cards.md` says when `keep` is the right one.
 
 ## Run and apply
 

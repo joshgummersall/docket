@@ -150,6 +150,7 @@ func TestCardsServesCardsAndPrintsAnswers(t *testing.T) {
 	if code, _ := post("/finish", "{}"); code != 200 {
 		t.Errorf("finish: %d", code)
 	}
+	// One answer matched and the other is discuss: no overrides line.
 	if got := next(); got != "done 2" {
 		t.Errorf("last line: %q", got)
 	}
@@ -306,11 +307,70 @@ func TestCardsOptionsValuesAndNoteCards(t *testing.T) {
 	if code := post("/finish", "{}"); code != 200 {
 		t.Errorf("finish: %d", code)
 	}
+	if got := next(); got != "overrides: follow-up->later 1 ("+id+")" {
+		t.Errorf("overrides line: %q", got)
+	}
 	if got := next(); got != "done 2" {
 		t.Errorf("last line: %q", got)
 	}
 	if err := <-errc; err != nil {
 		t.Errorf("cards: %v", err)
+	}
+}
+
+// A run ends with its overrides counted by kind, so Chief need not count them (ADR 0053).
+func TestCardsCountsOverrides(t *testing.T) {
+	root, cards := cardsSpace(t)
+	note := func(id, rec string) string {
+		return `{"id":"` + id + `","title":"` + id + `","rec":{"move":"` + rec + `"}}`
+	}
+	b, _ := os.ReadFile(filepath.Join(root, "Home", "Water plants.md"))
+	id := regexp.MustCompile(`id: (\w+)`).FindStringSubmatch(string(b))[1]
+	var items []string
+	for _, n := range []string{"One", "Two", "Three", "Four"} {
+		writeFile(t, root, "Home/"+n+".md", "---\nkind: action\n---\n")
+	}
+	if _, err := run(t, root, "commit", "more"); err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, n := range []string{"One", "Two", "Three", "Four"} {
+		i := regexp.MustCompile(`id: (\w+)`).FindStringSubmatch(readFile(t, root, "Home/"+n+".md"))[1]
+		ids = append(ids, i)
+		items = append(items, note(i, "keep"))
+	}
+	items = append(items, note(id, "cancel"), `{"kind":"note","id":"rule-1","title":"r","rec":{"move":"keep"}}`)
+	os.WriteFile(cards, []byte(`{"cards":[`+strings.Join(items, ",")+`]}`), 0o644)
+	base, tok, next, errc := runCards(t, root, cards)
+	post := func(path, body string) {
+		res, err := http.Post(base+path+"?t="+tok, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+	}
+	answer := func(id, move string) {
+		post("/answer", `{"id":"`+id+`","move":"`+move+`"}`)
+		next()
+	}
+	answer(id, "done")
+	answer(ids[0], "cancel")
+	answer(ids[1], "someday")
+	post("/undo", `{"id":"`+ids[1]+`"}`)
+	next()
+	answer(ids[1], "cancel")
+	answer(ids[2], "discuss")
+	answer(ids[3], "keep")
+	answer("rule-1", "cancel")
+	post("/finish", "{}")
+	if got, want := next(), "overrides: keep->cancel 2 ("+ids[0]+" "+ids[1]+"), cancel->done 1 ("+id+")"; got != want {
+		t.Errorf("overrides line:\n got %q\nwant %q", got, want)
+	}
+	if got := next(); got != "done 6" {
+		t.Errorf("last line: %q", got)
+	}
+	if err := <-errc; err != nil {
+		t.Error(err)
 	}
 }
 

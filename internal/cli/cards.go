@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 	"syscall"
@@ -142,11 +143,14 @@ Output, one line each:
   cards: <n> cards at <url>
   <id> <move> [<value>] [(suggested <move>)] | <title> [| note: <text>]
   <id> undo
+  overrides: <suggested>-><move> <count> (<ids>), ...
   done <n>
   stopped <n> of <m> answered     (idle or interrupted)
 A later answer carries its date: the triage_later_days setting from today. A
 date answer carries its date; a text answer carries the text as a JSON string,
 so a multi-line message stays on one line.
+The overrides line comes just before done or stopped, when an answer differed
+from its suggestion. It leaves out discuss, which has no outcome yet.
 The page listens on 127.0.0.1 only, with a token in its address.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -282,6 +286,7 @@ type cardsRun struct {
 	mu      sync.Mutex
 	host    string
 	answers map[string]string // card id -> its answer line
+	moves   map[string]string // card id -> the move it took
 	active  time.Time
 	done    chan struct{}
 	once    sync.Once
@@ -291,7 +296,7 @@ func newCardsRun(out io.Writer, f cardsFile, date, later string, laterDays int) 
 	b := make([]byte, 16)
 	rand.Read(b)
 	return &cardsRun{out: out, file: f, date: date, later: later, laterDays: laterDays, token: hex.EncodeToString(b),
-		answers: map[string]string{}, done: make(chan struct{})}
+		answers: map[string]string{}, moves: map[string]string{}, done: make(chan struct{})}
 }
 
 func (t *cardsRun) card(id string) *cardItem {
@@ -382,9 +387,36 @@ func (t *cardsRun) serve(ctx context.Context, idle time.Duration, started func(u
 	}
 }
 
+// sayOverrides prints how many answers differed from their suggestion, by kind
+// and most first, so Chief need not count them (ADR 0053). Call it with mu held.
+func (t *cardsRun) sayOverrides() {
+	ids := map[string][]string{}
+	var kinds []string
+	for _, c := range t.file.Cards {
+		move, sug := t.moves[c.ID], c.Rec.Move
+		if c.Kind == "note" || move == "" || move == "discuss" || sug == "" || sug == move {
+			continue
+		}
+		k := sug + "->" + move
+		if ids[k] == nil {
+			kinds = append(kinds, k)
+		}
+		ids[k] = append(ids[k], c.ID)
+	}
+	if len(kinds) == 0 {
+		return
+	}
+	sort.SliceStable(kinds, func(i, j int) bool { return len(ids[kinds[i]]) > len(ids[kinds[j]]) })
+	for i, k := range kinds {
+		kinds[i] = fmt.Sprintf("%s %d (%s)", k, len(ids[k]), strings.Join(ids[k], " "))
+	}
+	t.say("overrides: %s", strings.Join(kinds, ", "))
+}
+
 func (t *cardsRun) stopped() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.sayOverrides()
 	t.say("stopped %d of %d answered", len(t.answers), len(t.file.Cards))
 }
 
@@ -483,6 +515,7 @@ func (t *cardsRun) answer(body []byte) (any, int, error) {
 	defer t.mu.Unlock()
 	line := t.line(c, in.Move, value, in.Note)
 	t.answers[c.ID] = line
+	t.moves[c.ID] = in.Move
 	t.say("%s", line)
 	return map[string]string{"line": line}, 0, nil
 }
@@ -498,6 +531,7 @@ func (t *cardsRun) undo(body []byte) (any, int, error) {
 		return nil, http.StatusConflict, errors.New("not answered")
 	}
 	delete(t.answers, in.ID)
+	delete(t.moves, in.ID)
 	t.say("%s undo", in.ID)
 	return map[string]bool{"ok": true}, 0, nil
 }
@@ -509,6 +543,7 @@ func (t *cardsRun) finish([]byte) (any, int, error) {
 		return nil, http.StatusConflict, fmt.Errorf("%d of %d answered", len(t.answers), len(t.file.Cards))
 	}
 	t.once.Do(func() {
+		t.sayOverrides()
 		t.say("done %d", len(t.file.Cards))
 		close(t.done)
 	})

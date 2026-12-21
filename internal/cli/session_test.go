@@ -482,12 +482,14 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	writeFile(t, root, ".docket/config.toml", cfg)
 	os.Remove(filepath.Join(root, "Inbox/.gitkeep"))
 	writeFile(t, root, ".claude/skills/clarify/SKILL.md", "old skill\n")
+	if _, err := run(t, root, "commit", "my edits"); err != nil {
+		t.Fatal(err)
+	}
 	writeFile(t, root, ".claude/skills/docket-dropped/SKILL.md", "a skill docket no longer ships\n")
 	writeFile(t, root, ".claude/skills/weekly-review/SKILL.md", "its name before ADR 0026\n")
 	writeFile(t, root, ".claude/skills/today/SKILL.md", "folded into agenda by ADR 0026\n")
-	if _, err := run(t, root, "commit", "my changes"); err != nil {
-		t.Fatal(err)
-	}
+	gitOut(t, root, "add", "-A")
+	gitOut(t, root, "commit", "-q", "-m", "Upgrade space to docket 0.10.0")
 	writeFile(t, root, ".docket/space.md", "use my-split for delegates\n")
 	if _, err := run(t, root, "commit", "local rule"); err != nil {
 		t.Fatal(err)
@@ -563,6 +565,75 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	// A second run has nothing to do.
 	if out, err := run(t, root, "upgrade"); err != nil || !strings.Contains(out, "already current") {
 		t.Errorf("second run: %v\n%s", err, out)
+	}
+}
+
+// A skill of the user's whose name docket now ships, or once shipped, is not
+// docket's to replace or remove (ADR 0052).
+func TestUpgradeKeepsTheUsersSkills(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	// As in a space made before docket shipped triage: no scaffold commit has it.
+	gitOut(t, root, "rm", "-rq", ".claude/skills/triage")
+	gitOut(t, root, "commit", "-q", "--amend", "-m", "Create docket space")
+	writeFile(t, root, ".claude/skills/triage/SKILL.md", "my triage\n")
+	writeFile(t, root, ".claude/skills/triage/template.md", "my template\n")
+	writeFile(t, root, ".claude/skills/today/SKILL.md", "my today\n")
+	writeFile(t, root, "AGENTS.md", "old manual\n")
+	check := func(when string) {
+		t.Helper()
+		head := gitOut(t, root, "rev-parse", "HEAD")
+		_, err := run(t, root, "upgrade")
+		if err == nil || !strings.Contains(err.Error(), ".claude/skills/triage.") || strings.Contains(err.Error(), "today") {
+			t.Errorf("%s: %v", when, err)
+		}
+		if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "AGENTS.md") != "old manual\n" ||
+			readFile(t, root, ".claude/skills/triage/SKILL.md") != "my triage\n" || readFile(t, root, ".claude/skills/triage/template.md") != "my template\n" {
+			t.Errorf("%s: the refused upgrade changed the space", when)
+		}
+	}
+	check("not committed")
+	if _, err := run(t, root, "commit", "my skills"); err != nil {
+		t.Fatal(err)
+	}
+	check("committed")
+
+	// Renamed, it stays, and docket's own goes in and can be refreshed later.
+	gitOut(t, root, "mv", ".claude/skills/triage", ".claude/skills/my-triage")
+	gitOut(t, root, "commit", "-q", "-m", "rename my triage")
+	if out, err := run(t, root, "upgrade"); err != nil {
+		t.Fatalf("after the rename: %v\n%s", err, out)
+	}
+	if readFile(t, root, ".claude/skills/my-triage/template.md") != "my template\n" || readFile(t, root, ".claude/skills/today/SKILL.md") != "my today\n" {
+		t.Error("the upgrade changed the user's skills")
+	}
+	writeFile(t, root, ".claude/skills/triage/SKILL.md", "an old version\n")
+	if out, err := run(t, root, "upgrade"); err != nil || !strings.Contains(readFile(t, root, ".claude/skills/triage/SKILL.md"), "name: triage\n") {
+		t.Errorf("docket's own skill was not refreshed: %v\n%s", err, out)
+	}
+
+	// With no scaffold commit in the history, the name decides, as before.
+	gitOut(t, root, "checkout", "-q", "--orphan", "squashed")
+	gitOut(t, root, "commit", "-q", "-m", "Squash")
+	writeFile(t, root, ".claude/skills/triage/SKILL.md", "an old version\n")
+	if out, err := run(t, root, "upgrade"); err != nil {
+		t.Errorf("a squashed history: %v\n%s", err, out)
+	}
+}
+
+// init in a folder that already has a skill of that name refuses too: its first
+// commit would make the skill look like docket's.
+func TestInitRefusesATakenSkillName(t *testing.T) {
+	isolateGit(t)
+	root := t.TempDir()
+	writeFile(t, root, ".claude/skills/review/SKILL.md", "my review\n")
+	if _, err := run(t, root, "init", "."); err == nil || !strings.Contains(err.Error(), ".claude/skills/review.") {
+		t.Errorf("init: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".docket")); !os.IsNotExist(err) {
+		t.Error("the refused init left .docket/")
+	}
+	if readFile(t, root, ".claude/skills/review/SKILL.md") != "my review\n" {
+		t.Error("init changed the skill")
 	}
 }
 

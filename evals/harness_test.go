@@ -98,6 +98,13 @@ const (
 	shellNote = "In this session, create and edit files with the Write and Edit tools, never with shell redirection. Use only literal relative paths in shell commands: no variables, loops or functions."
 )
 
+// askSandboxed is ask for a case that changes the space. A list of allowed commands refuses a
+// command that edits a file and commits it in one go, and Chief then stops with the work half done.
+func askSandboxed(t *testing.T, root, mdl, prompt string) result {
+	t.Helper()
+	return claude(t, root, mdl, prompt, "--no-session-persistence", "--settings", sandbox, "--allowedTools", "Bash", "--append-system-prompt", shellNote)
+}
+
 // converse returns a function that sends the next message of one conversation and returns the
 // reply, and the running total of what the conversation cost. claude saves such
 // a session in the user's ~/.claude/projects; its log is deleted when the test ends.

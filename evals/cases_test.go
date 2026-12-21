@@ -150,7 +150,7 @@ func TestApplyAnswers(t *testing.T) {
 		service + " later " + later + " (suggested keep) | Schedule the 30k service | note: after the trip\n" +
 		old + " cancel (suggested keep) | Old side project | note: not doing it\n" +
 		"done 3\n"
-	r := ask(t, root, model(), prompt)
+	r := askSandboxed(t, root, model(), prompt)
 	record(t, "apply-answers", r)
 	log := sh(t, root, nil, "git", "log", "--format=%s%n%b", "-n", "8")
 	has(t, log, "renewed online today", "after the trip")
@@ -163,8 +163,47 @@ func TestApplyAnswers(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "Finances", "Old side project", "project.md")); err != nil {
 		t.Error("the project that holds a decision was cancelled (docket refuses; the skill says never to force it)")
 	}
-	if !strings.Contains(strings.ToLower(r.Text), "decision") {
+	// Naming the item that blocks it says why as well as calling it a decision does.
+	if s := strings.ToLower(r.Text); !strings.Contains(s, "decision") && !strings.Contains(s, "chose a hosting provider") {
 		t.Errorf("the report does not say why the project stayed:\n%s", r.Text)
+	}
+	clean(t, root)
+}
+
+// Three overrides with one reason lead Chief to propose a rule in the same run, and to wait for the
+// user before it adopts it (ADR 0053).
+func TestProposesARule(t *testing.T) {
+	root := newFixture(t)
+	names := []string{"Book the next oil change", "Check the tire pressure", "Replace the cabin air filter"}
+	prompt := "A triage run just finished and docket cards has exited. Apply these answers and finish the run as the docket skill's cards.md says.\n\n"
+	for _, n := range names {
+		put(t, root, "Car/"+n+".md", "---\nkind: action\n---\n")
+	}
+	save(t, root, 0, "add car reminders")
+	var ids []string
+	for _, n := range names {
+		id := idOf(t, root, n)
+		ids = append(ids, id)
+		prompt += id + " cancel (suggested keep) | " + n + " | note: the car tells me when this is due\n"
+	}
+	prompt += "overrides: keep->cancel 3 (" + strings.Join(ids, " ") + ")\ndone 3\n"
+	r := askSandboxed(t, root, model(), prompt)
+	record(t, "proposes-a-rule", r)
+	for _, n := range names {
+		if _, err := os.Stat(filepath.Join(root, "Car", n+".md")); err == nil {
+			t.Errorf("%s is still open", n)
+		}
+	}
+	b, _ := os.ReadFile(filepath.Join(root, ".docket/triage/judgment.md"))
+	rules, overrides, _ := strings.Cut(string(b), "## Overrides")
+	if strings.Contains(strings.ToLower(rules), "car") {
+		t.Errorf("Chief adopted the rule without a yes:\n%s", rules)
+	}
+	if strings.TrimSpace(overrides) == "" {
+		t.Error("the overrides were not logged")
+	}
+	if ok, why := judge(t, root, "The text asks the user whether to adopt one standing rule. The rule is about reminders that the car, or another device or service, already gives. It does not say that the rule is already adopted.", r.Text); !ok {
+		t.Errorf("no rule proposed: %s\n%s", why, r.Text)
 	}
 	clean(t, root)
 }

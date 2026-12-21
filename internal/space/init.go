@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -53,6 +54,70 @@ func docketSkill(name string) bool {
 		}
 	}
 	return false
+}
+
+// scaffoldCommit matches the subject of a commit that init or upgrade made;
+// "Update space scaffold" is upgrade's before ADR 0029.
+var scaffoldCommit = regexp.MustCompile(`(?m)^(Create docket space$|Update space scaffold |Upgrade space to docket )`)
+
+// userSkills lists the folders in SkillsDir that have a docket skill's name
+// but that docket did not write: no commit of init or upgrade touched them
+// (ADR 0052). A space whose history holds no such commit (a squashed one)
+// cannot tell, so there the name decides.
+func userSkills(root string) (map[string]bool, error) {
+	mine := map[string]bool{}
+	entries, err := os.ReadDir(filepath.Join(root, SkillsDir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return mine, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	history := ""
+	if _, err := Git(root, "", "rev-parse", "-q", "--verify", "HEAD"); err == nil {
+		if history, err = Git(root, "", "log", "--format=%s"); err != nil {
+			return nil, err
+		}
+		if !scaffoldCommit.MatchString(history) {
+			if _, err := os.Stat(filepath.Join(root, MarkerDir)); err == nil {
+				return mine, nil
+			}
+		}
+	}
+	for _, e := range entries {
+		if !docketSkill(e.Name()) {
+			continue
+		}
+		subjects := ""
+		if history != "" {
+			if subjects, err = Git(root, "", "log", "--format=%s", "--", SkillsDir+"/"+e.Name()); err != nil {
+				return nil, err
+			}
+		}
+		if !scaffoldCommit.MatchString(subjects) {
+			mine[e.Name()] = true
+		}
+	}
+	return mine, nil
+}
+
+// checkSkills refuses when a skill of the user's has the name of one docket
+// ships, since writing docket's would destroy it.
+func checkSkills(root string) error {
+	mine, err := userSkills(root)
+	if err != nil {
+		return err
+	}
+	var taken []string
+	for _, n := range skillNames() {
+		if mine[n] {
+			taken = append(taken, SkillsDir+"/"+n)
+		}
+	}
+	if len(taken) == 0 {
+		return nil
+	}
+	return fmt.Errorf("nothing changed: docket ships a skill with the same name as one that is yours: %s. Rename the folder and the name: in its SKILL.md, commit, then run this again", strings.Join(taken, ", "))
 }
 
 // ClaudeSettings is the space's Claude Code project settings file. init and
@@ -323,6 +388,13 @@ func Update(root, actor, version string) (hash, notes string, err error) {
 	if cur, ok := parseRelease(version); ok && stamped && cur.less(old) {
 		return "", "", fmt.Errorf("nothing changed: docket %s wrote this space, and this is %s; upgrade docket first", old, cur)
 	}
+	if err := checkSkills(root); err != nil {
+		return "", "", err
+	}
+	mine, err := userSkills(root)
+	if err != nil {
+		return "", "", err
+	}
 	if err := moveFiles(root); err != nil {
 		return "", "", err
 	}
@@ -332,7 +404,7 @@ func Update(root, actor, version string) (hash, notes string, err error) {
 	skillDirs := skillNames()
 	if entries, err := os.ReadDir(filepath.Join(root, SkillsDir)); err == nil {
 		for _, e := range entries {
-			if docketSkill(e.Name()) {
+			if docketSkill(e.Name()) && !mine[e.Name()] {
 				skillDirs = append(skillDirs, e.Name())
 			}
 		}
@@ -563,8 +635,12 @@ func writeScaffold(root string, update bool) error {
 
 // removeSkills deletes the space's docket skills (see docketSkill), so a
 // skill dropped from the template leaves the space. Other skills are the
-// user's and stay.
+// user's and stay, one with the name of a retired docket skill too.
 func removeSkills(root string) error {
+	mine, err := userSkills(root)
+	if err != nil {
+		return err
+	}
 	entries, err := os.ReadDir(filepath.Join(root, SkillsDir))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -573,7 +649,7 @@ func removeSkills(root string) error {
 		return err
 	}
 	for _, e := range entries {
-		if n := e.Name(); docketSkill(n) {
+		if n := e.Name(); docketSkill(n) && !mine[n] {
 			if err := os.RemoveAll(filepath.Join(root, SkillsDir, n)); err != nil {
 				return err
 			}
@@ -620,6 +696,11 @@ func Init(dir, actor, version string) (string, error) {
 		if _, err := Git(root, "", "init", "-q"); err != nil {
 			return "", err
 		}
+	}
+	// writeScaffold keeps files that exist, and the first commit would make
+	// them docket's.
+	if err := checkSkills(root); err != nil {
+		return "", err
 	}
 	if err := writeScaffold(root, false); err != nil {
 		return "", err
