@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -352,9 +353,26 @@ func TestInterviewAgain(t *testing.T) {
 		a, _ := filepath.Glob(filepath.Join(root, "*", "area.md"))
 		return len(a)
 	}
+	// files lists the notes and items that match in their name or text: a title is only in the name.
 	files := func(pattern string) string {
-		out, _ := exec.Command("grep", "-rliE", pattern, root, "--include=*.md", "--exclude-dir=.claude", "--exclude-dir=.docket").Output()
-		return strings.TrimSpace(string(out))
+		re := regexp.MustCompile("(?im)" + pattern)
+		var found []string
+		filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if p != root && strings.HasPrefix(d.Name(), ".") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if b, _ := os.ReadFile(p); strings.HasSuffix(p, ".md") && (re.MatchString(d.Name()) || re.Match(b)) {
+				found = append(found, p)
+			}
+			return nil
+		})
+		return strings.Join(found, "\n")
 	}
 	before, had := head(t, root), areas()
 
