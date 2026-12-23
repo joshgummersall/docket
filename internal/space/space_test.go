@@ -348,6 +348,34 @@ func TestViews(t *testing.T) {
 	}
 }
 
+func TestUpcomingEndsWithTheNextDateByArea(t *testing.T) {
+	root := newSpace(t)
+	if got := NewView(load(t, root), today).Upcoming(false); strings.Contains(got, "Next date by area") {
+		t.Errorf("a summary with nothing scheduled:\n%s", got)
+	}
+	write(t, root, "Work/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Work/Plan offsite.md", "---\nkind: action\nstart: 2026-12-28\n---\n")
+	write(t, root, "Home/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Home/Sweep chimney.md", "---\nkind: action\nstart: 2026-12-30\n---\n")
+	write(t, root, "Home/Kitchen/project.md", "---\nkind: project\ndeadline: 2027-01-05\n---\n")
+	write(t, root, "Home/Kitchen/Order tiles.md", "---\nkind: action\nstart: 2026-12-20\ndeadline: 2026-12-24\n---\n")
+	write(t, root, "Car/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Car/Renew permit.md", "---\nkind: action\ndeadline: 2027-03-01\n---\n")
+	write(t, root, "Garden/area.md", "---\nkind: area\n---\n")
+	write(t, root, "Garden/Rake leaves.md", "---\nkind: action\n---\n")
+	write(t, root, "No area.md", "---\nkind: action\nstart: 2026-12-18\n---\n")
+	commit(t, root, "set up")
+	v := NewView(load(t, root), today)
+	for all, want := range map[bool]string{
+		false: "\n\n## Next date by area\n\n- Home: 2026-12-20 Sun\n- Work: 2026-12-28 Mon\n\n",
+		true:  "\n\n## Next date by area\n\n- Car: 2027-03-01 Mon\n- Home: 2026-12-20 Sun\n- Work: 2026-12-28 Mon\n\n",
+	} {
+		if got := v.Upcoming(all); !strings.HasSuffix(got, want) {
+			t.Errorf("upcoming (all %v) does not end with %q:\n%s", all, want, got)
+		}
+	}
+}
+
 func TestMonthEndRepeatsClamp(t *testing.T) {
 	r, _ := ParseRepeat("every month")
 	d := func(s string) time.Time { t, _ := time.Parse(DateLayout, s); return t }

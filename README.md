@@ -145,7 +145,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | Command | Does |
 |---|---|
 | `docket today` | Shows what is due, what has started, and what you could do next |
-| `docket upcoming` | Shows dates in the next 30 days; `--all` shows every one |
+| `docket upcoming` | Shows dates in the next 30 days, then the next date in each area; `--all` covers every date |
 | `docket waiting` | Shows what you are waiting on, longest first |
 | `docket review` | Runs the review checks |
 | `docket cards <file>` | Serves a page of decision cards that `/review` and `/triage` prepare, and prints each answer |

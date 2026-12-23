@@ -2,6 +2,23 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.31.1
+
+`docket upcoming` ends with the next date in each area.
+
+### What changed
+
+- A last section, "Next date by area", has one line per area with the earliest date listed for it, a project's items included. An area with no date in the next 30 days is left out; `--all` includes it.
+- The agenda copies each area's date from there. Chief used to match a long list of items to areas by hand, and could get one wrong.
+
+### What to watch for
+
+- A deadline in the next three days (`deadline_window_days`) is in `docket today`, not in `docket upcoming`, so the summary does not count it. The agenda shows it under Due.
+
+### After upgrading
+
+- Nothing to do.
+
 ## 0.31.0
 
 The agenda's calendar shows today only, and you can ask for the week.

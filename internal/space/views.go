@@ -205,19 +205,27 @@ const UpcomingDays = 30
 
 // Upcoming lists future start, deadline and revisit dates by date: those in
 // the next UpcomingDays and a count of the later ones, or with all, every one.
+// It ends with the earliest of the listed dates in each area.
 func (v *View) Upcoming(all bool) string {
 	var b strings.Builder
 	b.WriteString(v.header("Upcoming"))
 	byDate := map[string][]string{}
+	first := map[*Item]string{} // by area
+	add := func(it *Item, d, what string) {
+		byDate[d] = append(byDate[d], v.Line(it)+" _("+what+")_")
+		if (all || v.days(d) <= UpcomingDays) && (first[it.Area] == "" || d < first[it.Area]) {
+			first[it.Area] = d
+		}
+	}
 	for _, it := range v.filter(live) {
 		if it.Start != "" && !v.arrived(it.Start) {
-			byDate[it.Start] = append(byDate[it.Start], v.Line(it)+" _(starts)_")
+			add(it, it.Start, "starts")
 		}
 		if it.Deadline != "" && v.days(it.Deadline) > v.Sp.Cfg.DeadlineWindowDays {
-			byDate[it.Deadline] = append(byDate[it.Deadline], v.Line(it)+" _(deadline)_")
+			add(it, it.Deadline, "deadline")
 		}
 		if it.Revisit != "" && !v.arrived(it.Revisit) {
-			byDate[it.Revisit] = append(byDate[it.Revisit], v.Line(it)+" _(revisit)_")
+			add(it, it.Revisit, "revisit")
 		}
 	}
 	var dates []string
@@ -237,11 +245,16 @@ func (v *View) Upcoming(all bool) string {
 			if i == 0 {
 				fmt.Fprintf(&b, "_Nothing in the next %d days._\n\n", UpcomingDays)
 			}
-			fmt.Fprintf(&b, "_Later than %d days: %d, the first on %s. `docket upcoming --all` lists them._\n", UpcomingDays, later, v.date(d))
+			fmt.Fprintf(&b, "_Later than %d days: %d, the first on %s. `docket upcoming --all` lists them._\n\n", UpcomingDays, later, v.date(d))
 			break
 		}
 		section(&b, fmt.Sprintf("%s (in %dd)", v.date(d), v.days(d)), byDate[d], "")
 	}
+	var areas []string
+	for _, a := range sortBy(v.filter(func(it *Item) bool { return first[it] != "" }), func(it *Item) string { return it.Title }) {
+		areas = append(areas, "- "+a.Title+": "+v.date(first[a]))
+	}
+	section(&b, "Next date by area", areas, "")
 	return b.String()
 }
 
