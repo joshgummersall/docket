@@ -138,9 +138,10 @@ func (a *App) newDelegateCommand() *cobra.Command {
 		Short:   "Hand an action's brief to a delegate (<name>-delegate-<id>) and open it in this terminal; --resume returns to it",
 		Long: `The action's body is the brief: the goal, the context, what is settled,
 and what done looks like. delegate names the session <name>-delegate-<id>, sets
-waiting_on to that name, appends the delegate rules to the body and commits.
-Then it replaces docket with claude in the space folder, as that session, with
-a first prompt that names the brief.
+waiting_on to that name and commits. Then it replaces docket with claude in
+the space folder, as that session, with a first prompt that names the brief
+and the rules every delegate follows, .docket/delegate.md. Without that file
+it opens nothing; docket upgrade writes it.
 
 Run it again on a delegated action to open a new session on the same brief, or
 with --resume to return to the last one; neither changes the space.
@@ -164,10 +165,10 @@ unless --model names another.`,
 			if err != nil {
 				return err
 			}
-			session, err := sp.Delegated(it)
-			if err != nil {
+			if err := space.CheckDelegateRules(sp.Root); err != nil {
 				return err
 			}
+			session := sp.Delegated(it)
 			if session == "" {
 				if resume {
 					return fmt.Errorf("%s is not an open delegated action: run docket delegate without --resume", it.Path)

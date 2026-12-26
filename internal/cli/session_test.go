@@ -54,7 +54,7 @@ func gitOut(t *testing.T, root string, args ...string) string {
 
 const brief = "---\nkind: action\nid: x8w5\n---\nGoal: compare three plumbers.\nDone: a recommendation.\n"
 
-func TestDelegateWritesTheRulesCommitsAndOpens(t *testing.T) {
+func TestDelegateCommitsAndOpensWithTheSharedRules(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	writeFile(t, root, "Home/Research plumbers.md", brief)
 	if _, err := run(t, root, "commit", "brief"); err != nil {
@@ -64,15 +64,24 @@ func TestDelegateWritesTheRulesCommitsAndOpens(t *testing.T) {
 	dir, got := open(t, root, "delegate", "x8w5", "--actor", "claude")
 	abs := filepath.Join(root, "Home/Research plumbers.md")
 	want := []string{"--name", "docket-delegate-x8w5", "Your brief is docket item [x8w5] at " + abs +
-		". Follow the delegate rules at its end; Chief is docket-chief."}
+		". Before you start, read the delegate rules in " + filepath.Join(root, ".docket/delegate.md") + " and follow them; Chief is docket-chief."}
 	if dir != root || !slices.Equal(got, want) {
 		t.Errorf("claude in %s with %q, want %q", dir, got, want)
 	}
 	text := readFile(t, root, "Home/Research plumbers.md")
-	for _, s := range []string{"waiting_on: docket-delegate-x8w5", "waiting_since: 2026-12-13", "Goal: compare three plumbers.",
-		"## Delegate rules", "`docket-chief`", "do not message Chief", "`The user accepts the outcome of [x8w5]`", "`Accepted by the user: <date>`", "Never commit, merge or push", "docket waiting", "stop without replying"} {
+	for _, s := range []string{"waiting_on: docket-delegate-x8w5", "waiting_since: 2026-12-13"} {
 		if !strings.Contains(text, s) {
 			t.Errorf("file lacks %q:\n%s", s, text)
+		}
+	}
+	// The body is the brief as written: no rules (ADR 0056).
+	if !strings.HasSuffix(text, "\n---\nGoal: compare three plumbers.\nDone: a recommendation.\n") {
+		t.Errorf("delegate changed the brief:\n%s", text)
+	}
+	rules := readFile(t, root, ".docket/delegate.md")
+	for _, s := range []string{"## Report", "do not message Chief", "`The user accepts the outcome of [<id>]`", "`Accepted by the user: <date>`", "Never commit, merge or push", "docket waiting", "stop without replying"} {
+		if !strings.Contains(rules, s) {
+			t.Errorf("rules lack %q:\n%s", s, rules)
 		}
 	}
 	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "delegate: Research plumbers to docket-delegate-x8w5|agent" {
@@ -111,7 +120,7 @@ func TestDelegateWritesTheRulesCommitsAndOpens(t *testing.T) {
 func TestSessionsRefuseUnsafeNamesAndIDs(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	id := "x$(touch pwned)"
-	writeFile(t, root, "Plan.md", "---\nkind: action\nid: "+id+"\nwaiting_on: sp-delegate-"+id+"\n---\nA plan.\n\n## Delegate rules\n")
+	writeFile(t, root, "Plan.md", "---\nkind: action\nid: "+id+"\nwaiting_on: sp-delegate-"+id+"\n---\nA plan.\n")
 	// run fails the test if claude is launched.
 	for _, args := range [][]string{{"delegate", "Plan.md"}, {"delegate", "Plan.md", "--resume"}} {
 		if _, err := run(t, root, args...); err == nil {
@@ -451,8 +460,7 @@ func TestTheNameComesFromConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, moved, "Plan.md", brief)
-	if _, got := open(t, moved, "delegate", "x8w5"); got[1] != "home-delegate-x8w5" || !strings.Contains(got[2], "Chief is home-chief.") ||
-		!strings.Contains(readFile(t, moved, "Plan.md"), "`home-chief`") {
+	if _, got := open(t, moved, "delegate", "x8w5"); got[1] != "home-delegate-x8w5" || !strings.Contains(got[2], "Chief is home-chief.") {
 		t.Errorf("delegate: %q", got)
 	}
 
@@ -780,12 +788,78 @@ func TestDelegateKeepsAnItemDelegatedBeforeTheRename(t *testing.T) {
 		t.Fatal(err)
 	}
 	head := gitOut(t, root, "rev-parse", "HEAD")
+	text := readFile(t, root, "Plan.md")
 	// The old command name still works, and the old session keeps its name.
 	if _, got := open(t, root, "handoff", "x8w5", "--resume"); got[0] != "--resume" || got[1] != "docket-x8w5" {
 		t.Errorf("handoff on an old item: claude with %q", got)
 	}
-	if gitOut(t, root, "rev-parse", "HEAD") != head || strings.Contains(readFile(t, root, "Plan.md"), "## Delegate rules") {
+	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "Plan.md") != text {
 		t.Error("delegate changed an item delegated before the rename")
+	}
+}
+
+// A space from before ADR 0056 has no rules file, and its open delegates have
+// the rules and the terminal in their briefs.
+func TestDelegateNeedsTheRulesFileThatUpgradeAdds(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	writeFile(t, root, "New.md", strings.Replace(brief, "x8w5", "k3f9", 1))
+	writeFile(t, root, "Old.md", "---\nkind: action\nid: x8w5\nwaiting_on: docket-delegate-x8w5\n---\nGoal: a plan.\n\nOpened in pane 7.\n\n## Delegate rules\n\n- the rules\n\n## Report\n\nHalf done.\n")
+	os.Remove(filepath.Join(root, ".docket/delegate.md"))
+	if _, err := run(t, root, "commit", "a space from an older docket"); err != nil {
+		t.Fatal(err)
+	}
+	head, old := gitOut(t, root, "rev-parse", "HEAD"), readFile(t, root, "Old.md")
+
+	// run fails the test if claude is launched.
+	for _, args := range [][]string{{"delegate", "k3f9"}, {"delegate", "x8w5"}, {"delegate", "x8w5", "--resume"}} {
+		if _, err := run(t, root, args...); err == nil || !strings.Contains(err.Error(), "docket upgrade") {
+			t.Errorf("%v without the rules file: %v", args, err)
+		}
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head || gitOut(t, root, "status", "--porcelain") != "" {
+		t.Error("a refused delegate changed the space")
+	}
+
+	if out, err := run(t, root, "upgrade"); err != nil {
+		t.Fatalf("upgrade: %v\n%s", err, out)
+	}
+	rules := gitOut(t, root, "show", "HEAD:.docket/delegate.md")
+	if !strings.HasPrefix(rules, "# Delegate rules\n") {
+		t.Errorf("upgrade did not commit the rules: %q", rules)
+	}
+	head = gitOut(t, root, "rev-parse", "HEAD")
+	_, got := open(t, root, "delegate", "x8w5", "--resume")
+	if got[0] != "--resume" || got[1] != "docket-delegate-x8w5" || !strings.Contains(got[len(got)-1], ".docket/delegate.md") {
+		t.Errorf("resume of an old delegate: claude with %q", got)
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "Old.md") != old {
+		t.Error("resume changed an item with the rules in its brief")
+	}
+
+	// The file is docket's: a later upgrade brings it up to date.
+	writeFile(t, root, ".docket/delegate.md", "older rules\n")
+	if _, err := run(t, root, "commit", "older rules"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, root, "upgrade"); err != nil {
+		t.Fatal(err)
+	}
+	if got := gitOut(t, root, "show", "HEAD:.docket/delegate.md"); got != rules {
+		t.Errorf("upgrade did not refresh the rules: %q", got)
+	}
+}
+
+// Chief notes a session's terminal in SessionsDir, never in a brief (ADR 0056).
+func TestTheTerminalNoteStaysOutOfGit(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	manual := readFile(t, root, "AGENTS.md")
+	if !strings.Contains(manual, "`.docket/sessions/<session name>.terminal`") || strings.Contains(manual, "note in the brief") {
+		t.Error("the manual does not say where to note a terminal")
+	}
+	open(t, root, "chief")
+	writeFile(t, root, ".docket/sessions/docket-delegate-x8w5.terminal", "pane 7\n")
+	if st := gitOut(t, root, "status", "--porcelain"); st != "" {
+		t.Errorf("git sees the note: %q", st)
 	}
 }
 

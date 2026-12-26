@@ -12,7 +12,8 @@ import (
 )
 
 // SessionsDir holds, for each session docket opens, the Claude Code ID of its
-// latest conversation (ADR 0034). It is machine state: git ignores it.
+// latest conversation (ADR 0034). Chief notes there too, in <session>.terminal,
+// where the session opened (ADR 0056). It is machine state: git ignores it.
 const SessionsDir = MarkerDir + "/sessions"
 
 // clearSeed introduces the first prompt a cleared session is given again.

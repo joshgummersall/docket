@@ -263,7 +263,7 @@ You are the user's chief of staff. This folder is your working setup: it holds t
 
 Open each Chief session with the agenda: follow the ` + "`agenda`" + ` skill, then stop and wait. In a new space, with no items yet, that skill hands over to ` + "`/interview`" + `, which gets what is on the user's mind into the space. Run the agenda again whenever the user asks for the agenda or what needs their attention, so the answer has the same form every time. The same skill plans the day, only when the user asks. It can show the user's calendar too: the skill's ` + "`calendars/`" + ` folder has a recipe for each kind, and what it writes in ` + "`.docket/`" + ` is the user's, which ` + "`docket upgrade`" + ` leaves alone. Run ` + "`/review`" + ` when the user asks for a review; there is no set schedule. Run ` + "`/triage`" + ` when the user asks to go through many open actions at once.
 
-The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/interview`, `/review`, `/scout`, `/triage`" + `. ` + "`docket upgrade`" + ` refreshes them and this file.
+The docket skills in ` + "`.claude/skills/`" + ` hold the workflows (Claude Code loads them; another agent reads their ` + "`SKILL.md`" + ` files): ` + "`/agenda`, `/capture`, `/clarify`, `/decide`, `/interview`, `/review`, `/scout`, `/triage`" + `. ` + "`docket upgrade`" + ` refreshes them, this file and ` + "`.docket/delegate.md`" + `.
 
 When ` + "`docket today`" + ` says that a newer docket is installed, offer the user the upgrade in one line. When they agree, settle any uncommitted changes, run ` + "`docket upgrade --actor agent`" + `, tell them in a few lines what changes for them, and do the steps it prints under "After upgrading".
 
@@ -317,15 +317,15 @@ When the user says "message chief", "tell scout" or "ask the x8w5 delegate", sen
 
 **A break in the user's work** is when Chief takes up what the other sessions left for it: Scout's queue and finished reports. It comes when the piece of work you are doing with the user is over (a request done, a clarify, review or capture session ended) and when the user asks. The agenda is not one: it lists the queue and waits. It never comes between your questions or between the steps of one piece of work: a turn that ends waiting on the user is not a break.
 
-**Opening a session** takes a new terminal (a window, tab or pane) in this folder that runs the session's command. Never run the command in your own shell: it becomes the new session. ` + "`.docket/space.md`" + ` says how to open a terminal here. When it does not, ask the user once, add the answer to ` + "`.docket/space.md`" + ` and commit. If the user opens terminals themselves, or you cannot, give them the command to run. Note where each session opened, so you can close that terminal when its work is over. Before you close one, check that it is not your own.
+**Opening a session** takes a new terminal (a window, tab or pane) in this folder that runs the session's command. Never run the command in your own shell: it becomes the new session. ` + "`.docket/space.md`" + ` says how to open a terminal here. When it does not, ask the user once, add the answer to ` + "`.docket/space.md`" + ` and commit. If the user opens terminals themselves, or you cannot, give them the command to run. When you opened the terminal, write what identifies it (such as its ID) to ` + "`.docket/sessions/<session name>.terminal`" + `, replacing what is there. git ignores that folder, so there is nothing to commit; never put it in the brief. A later Chief reads it to close that terminal when the session's work is over. Before you close one, check that it is not your own; then delete the file.
 
 ## Delegates
 
 Chief hands specific work (research, a decision to prepare, sometimes code) to another agent session, and stays the only session that commits here.
 
 1. Write an action whose body is the brief: the goal, the context, what is settled, and what done looks like. For code work, create a git worktree first and put its path in the brief. Commit it.
-2. Open the delegate in a new terminal (see Sessions), running ` + "`docket delegate <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-delegate-<id>`" + `), appends the delegate rules to the brief, commits, and starts the session on it. If that session closes, ` + "`docket delegate <id> --resume`" + ` returns to it, on the same model. It runs on ` + "`delegate_model`" + ` in ` + "`.docket/config.toml`" + `, or the user's default model; add ` + "`--model <name>`" + ` when the brief calls for another, such as a stronger model for hard research or code, or a cheaper one for a routine lookup.
-3. Before you change anything else here, check that ` + "`docket waiting`" + ` lists the item; if it does not, read the error in the new terminal, or ask the user for it. Then note in the brief where it opened, and commit.
+2. Open the delegate in a new terminal (see Sessions), running ` + "`docket delegate <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-delegate-<id>`" + `), commits, and starts the session on the brief, with the rules all delegates share in ` + "`.docket/delegate.md`" + `. If that session closes, ` + "`docket delegate <id> --resume`" + ` returns to it, on the same model. It runs on ` + "`delegate_model`" + ` in ` + "`.docket/config.toml`" + `, or the user's default model; add ` + "`--model <name>`" + ` when the brief calls for another, such as a stronger model for hard research or code, or a cheaper one for a routine lookup.
+3. Before you change anything else here, check that ` + "`docket waiting`" + ` lists the item; if it does not, read the error in the new terminal, or ask the user for it. Then note where it opened (see Sessions).
 4. The session appends a ` + "`## Report`" + ` to the brief and tells the user, not you. The report is the signal: ` + "`docket waiting`" + ` shows it. At a break in the user's work, check for new reports and summarize each for the user. Hold a ` + "`Report ready`" + ` message from a session with older rules for the break too. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When a session messages you mid-work that it is blocked or has something urgent, raise it briefly and go on.
 5. Close the item when the user accepts the outcome: they tell you, the session messages you that they do, or the report has an ` + "`Accepted by the user`" + ` line. Do not ask them to accept it again. Finish any piece of work in progress, then read the report and summarize it. File its suggested next steps yourself, routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Run ` + "`docket done <id> --actor agent`" + `, tell the session the item is closed (it stops without replying), and close its terminal (see Sessions).
 6. Commit any change the session made at the user's direct request; the session lists them in its report.
@@ -366,7 +366,7 @@ What is particular to this space: rules the user set, the tools and skills to us
 var capitalizedDirs = [][2]string{{"inbox", InboxDir}, {"people", "People"}}
 
 // Update brings an existing space's scaffold to the current template: it
-// rewrites AGENTS.md and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
+// rewrites AGENTS.md, DelegateFile and the docket skills, removes docket's CLAUDE.md, adds the template's .gitignore lines the space lacks
 // and the settings.json keys the file lacks,
 // moves local.md and scout.md into .docket/ (ADR 0025), capitalizes Inbox/ and People/ (ADR 0040),
 // and writes missing scaffold files, SpaceFile and ScoutFile among them. It only adds a missing name to
@@ -398,7 +398,7 @@ func Update(root, actor, version string) (hash, notes string, err error) {
 	if err := moveFiles(root); err != nil {
 		return "", "", err
 	}
-	paths := []string{"AGENTS.md", ".gitignore", MarkerDir + "/config.toml", InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep"}
+	paths := []string{"AGENTS.md", DelegateFile, ".gitignore", MarkerDir + "/config.toml", InboxDir + "/.gitkeep", ArchiveDir + "/.gitkeep", ResourcesDir + "/.gitkeep"}
 	// The skills it ships, and the docket skill folders there now, which a
 	// rewrite may remove; never a pattern that could match nothing.
 	skillDirs := skillNames()
@@ -566,7 +566,7 @@ func capitalize(root, old, new string) error {
 }
 
 // writeScaffold writes the scaffold files that are missing. With update, it
-// also rewrites AGENTS.md and the docket skills, appends the template's .gitignore lines that the
+// also rewrites AGENTS.md, DelegateFile and the docket skills, appends the template's .gitignore lines that the
 // existing file lacks, keeping the user's own lines, and adds a name to a
 // config.toml without one, changing none of its values.
 func writeScaffold(root string, update bool) error {
@@ -578,6 +578,7 @@ func writeScaffold(root string, update bool) error {
 		filepath.Join(ArchiveDir, ".gitkeep"):   "",
 		".gitignore":                            gitignore,
 		"AGENTS.md":                             agentsMD,
+		DelegateFile:                            delegateRules,
 		SpaceFile:                               spaceTemplate,
 		ClaudeSettings:                          settings,
 		ScoutFile:                               scoutTemplate,
@@ -609,7 +610,7 @@ func writeScaffold(root string, update bool) error {
 				}
 			case !update:
 				continue
-			case rel == "AGENTS.md", strings.HasPrefix(rel, SkillsDir+string(filepath.Separator)):
+			case rel == "AGENTS.md", rel == DelegateFile, strings.HasPrefix(rel, SkillsDir+string(filepath.Separator)):
 			case rel == ".gitignore":
 				content = mergeLines(string(old), gitignore)
 			case rel == filepath.Join(MarkerDir, "config.toml"):
@@ -680,7 +681,7 @@ func mergeLines(old, tmpl string) string {
 }
 
 // Init creates a space in dir: a git repo with .docket/, Inbox/, _archive/, Resources/,
-// .gitignore, AGENTS.md, SpaceFile, ScoutFile and the docket skills, then commits them. Files that exist are kept.
+// .gitignore, AGENTS.md, DelegateFile, SpaceFile, ScoutFile and the docket skills, then commits them. Files that exist are kept.
 func Init(dir, actor, version string) (string, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {

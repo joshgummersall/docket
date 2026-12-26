@@ -2,6 +2,27 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.32.0
+
+A delegated action's file holds only the brief and its report.
+
+### What changed
+
+- The rules every delegate follows are in one file, `.docket/delegate.md`. `docket delegate` used to append a copy to each brief. Now the delegate's first prompt names the file. The rules say the same as before.
+- Chief notes the terminal a session opened in under `.docket/sessions/`, in `<session name>.terminal`, and no longer in the brief. git ignores that folder.
+
+### What to watch for
+
+- `docket delegate` refuses to open a session, with `--resume` too, when `.docket/delegate.md` is missing. `docket upgrade` writes it.
+- `docket upgrade` rewrites `.docket/delegate.md`, as it does `AGENTS.md`. Put rules of your own for delegates in `.docket/space.md`.
+- Delegates that are open now keep working, and `--resume` returns to them. Leave the rules in their briefs.
+
+### After upgrading
+
+- Read the Sessions and Delegates sections of `AGENTS.md` again: they say where to note a terminal.
+- For each session that is open now and whose terminal a brief names, write that terminal's ID to `.docket/sessions/<session name>.terminal`. Leave the brief as it is.
+- If `.docket/space.md` says to note a terminal or its ID in the brief, change it to that file, and commit.
+
 ## 0.31.1
 
 `docket upcoming` ends with the next date in each area.

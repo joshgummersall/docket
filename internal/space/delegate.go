@@ -1,7 +1,11 @@
 package space
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -19,9 +23,6 @@ func DelegateSession(name, id string) string { return name + "-delegate-" + id }
 // oldDelegateSession is a delegate's name before ADR 0023; an item that
 // waits on it counts as delegated already.
 func oldDelegateSession(name, id string) string { return name + "-" + id }
-
-// oldDelegateRulesHeading started the rules before ADR 0023.
-const oldDelegateRulesHeading = "## Handoff rules"
 
 // ScoutSession names the space's Scout (ADR 0021).
 func ScoutSession(name string) string { return name + "-scout" }
@@ -45,47 +46,50 @@ func ScoutPrompt(name string) string {
 		"Read only: never post, reply, react, mark read or change anything in a source, and in the space write only " + ScoutDir + "/."
 }
 
-// DelegateRulesHeading starts the rules docket delegate appends to a brief.
-const DelegateRulesHeading = "## Delegate rules"
+// DelegateFile holds the rules every delegate follows (ADR 0056). It is
+// docket's: init writes it and upgrade rewrites it, like AGENTS.md.
+const DelegateFile = MarkerDir + "/delegate.md"
 
-// DelegateRules is the text appended to every brief.
-func DelegateRules(id, chief string) string {
-	return DelegateRulesHeading + `
+// delegateRules is the text of DelegateFile. It serves every delegate, so the
+// item and Chief's name come from DelegatePrompt.
+const delegateRules = `# Delegate rules
 
-- Change only this file: append a ` + "`## Report`" + ` section with what you did, where the work lives, what is open, the next steps you suggest, and the decisions the user must make. Change anything else in the space only when the user tells you to directly, and then list every such change in the report.
+Every delegate in this space follows these rules. Your first prompt names your brief (a file), its ID and Chief's session. ` + "`docket upgrade`" + ` rewrites this file; a space's own rules go in ` + "`.docket/space.md`" + `.
+
+- Change only your brief's file: append a ` + "`## Report`" + ` section with what you did, where the work lives, what is open, the next steps you suggest, and the decisions the user must make. Change anything else in the space only when the user tells you to directly, and then list every such change in the report.
 - Never commit, merge or push in the space, and never ask Chief to file or commit anything: it decides what to file from your report.
-- When the report is written, do not message Chief: tell the user here that it is ready, and wait. The report is the signal; Chief, ` + "`" + chief + "`" + `, finds it with ` + "`docket waiting`" + ` at a break in the user's work.
-- When the user tells you they are done with the whole item ("done", "we're done", "done chief"), bring the report up to date and add the line ` + "`Accepted by the user: <date>`" + ` to it. Then message Chief one line: ` + "`The user accepts the outcome of [" + id + "]`" + `. If you cannot message Chief, ask the user to tell it. If "done" could mean only a part of the work, ask the user one question to find out. Never write that line or send that message unless the user said so.
+- When the report is written, do not message Chief: tell the user here that it is ready, and wait. The report is the signal; Chief finds it with ` + "`docket waiting`" + ` at a break in the user's work.
+- When the user tells you they are done with the whole item ("done", "we're done", "done chief"), bring the report up to date and add the line ` + "`Accepted by the user: <date>`" + ` to it. Then message Chief one line, with your brief's ID: ` + "`The user accepts the outcome of [<id>]`" + `. If you cannot message Chief, ask the user to tell it. If "done" could mean only a part of the work, ask the user one question to find out. Never write that line or send that message unless the user said so.
 - Message Chief before that only when you are blocked or something cannot wait for a break, in one line. If you cannot, tell the user here.
 - Stay open. Answer follow-ups, by message or from the user, by appending to the report. When Chief says the item is closed, stop without replying.
 `
+
+// CheckDelegateRules refuses when the space has no DelegateFile, since a
+// delegate would then work without rules.
+func CheckDelegateRules(root string) error {
+	_, err := os.Stat(filepath.Join(root, DelegateFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("nothing changed: %s, the rules a delegate follows, is missing; run docket upgrade, then run this again", DelegateFile)
+	}
+	return err
 }
 
 // Delegated returns the session an open action is already delegated to, or ""
-// when it is not delegated.
-func (sp *Space) Delegated(it *Item) (string, error) {
+// when it is not delegated. waiting_on alone tells: no one else has that name.
+func (sp *Space) Delegated(it *Item) string {
 	if it.Kind != KindAction || it.Archived || it.InInbox || it.State != StateActive || it.ID == "" {
-		return "", nil
+		return ""
 	}
 	// An item delegated before ADR 0023 keeps its session's old name.
 	if it.WaitingOn != DelegateSession(sp.Cfg.Name, it.ID) && it.WaitingOn != oldDelegateSession(sp.Cfg.Name, it.ID) {
-		return "", nil
+		return ""
 	}
-	doc, err := sp.ReadDoc(it)
-	if err != nil || !hasDelegateRules(doc.Body) {
-		return "", err
-	}
-	return it.WaitingOn, nil
-}
-
-func hasDelegateRules(body string) bool {
-	return strings.Contains(body, DelegateRulesHeading) || strings.Contains(body, oldDelegateRulesHeading)
+	return it.WaitingOn
 }
 
 // Delegate makes an open action with a brief in its body into a Waiting for
-// on a named session: it sets waiting_on to the session name and appends the
-// delegate rules. It assigns IDs if the item has none. It does not commit.
-// The caller checks Delegated first.
+// on a named session: it sets waiting_on to the session name. It assigns IDs if
+// the item has none. It does not commit. The caller checks Delegated first.
 func (sp *Space) Delegate(it *Item, today time.Time) (string, error) {
 	switch {
 	case it.Kind != KindAction:
@@ -117,14 +121,13 @@ func (sp *Space) Delegate(it *Item, today time.Time) (string, error) {
 		return "", fmt.Errorf("%s already waits on %s; clear waiting_on first to delegate it", it.Path, it.WaitingOn)
 	}
 	doc.Set("waiting_on", session)
-	if !hasDelegateRules(doc.Body) {
-		doc.Body = strings.TrimRight(doc.Body, "\n") + "\n\n" + DelegateRules(it.ID, ChiefSession(sp.Cfg.Name))
-	}
 	it.WaitingOn = session
 	return session, sp.WriteDoc(it.Path, doc)
 }
 
-// DelegatePrompt is the first prompt docket delegate gives a delegate.
+// DelegatePrompt is the first prompt docket delegate gives a delegate. An
+// item delegated before ADR 0056 still ends with a copy of the rules; the
+// prompt is the same.
 func (sp *Space) DelegatePrompt(it *Item) string {
-	return "Your brief is docket item [" + it.ID + "] at " + sp.Abs(it) + ". Follow the delegate rules at its end; Chief is " + ChiefSession(sp.Cfg.Name) + "."
+	return "Your brief is docket item [" + it.ID + "] at " + sp.Abs(it) + ". Before you start, read the delegate rules in " + filepath.Join(sp.Root, DelegateFile) + " and follow them; Chief is " + ChiefSession(sp.Cfg.Name) + "."
 }

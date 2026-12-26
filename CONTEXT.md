@@ -170,7 +170,11 @@ An agent session, `<name>-delegate-<id>`, that works one Action's Brief and appe
 _Avoid_: Handoff, helper
 
 **Brief**:
-A delegated Action's body: the goal, context, what is settled and what done looks like, followed by the delegate rules docket appends.
+A delegated Action's body: the goal, context, what is settled and what done looks like. Only the Report is added to it.
+
+**Delegate rules**:
+`.docket/delegate.md`: the rules every Delegate follows. The Delegate's first prompt names the file, the Brief and Chief. `docket upgrade` rewrites it; a Space's own rules go in the Space rules.
+_Avoid_: Handoff rules
 
 **Report**:
 The `## Report` section a delegate appends to its Brief: what it did, where the work lives, what is open, the next steps it suggests, and the decisions the user must make. It is the signal that the work is back: `docket waiting` shows it, and Chief takes it up at a Break. An `Accepted by the user` line in it means the user accepts the outcome and Chief can close the Item.

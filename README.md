@@ -130,10 +130,11 @@ Scout also suggests a review when one is due, in case Chief stays open for weeks
   .docket/
     space.md                 your rules for Claude in this space
     scout.md                 what Scout watches
+    delegate.md              docket's rules for delegates; upgrades rewrite it
     config.toml              settings
 ```
 
-You can open and edit any of it yourself, except `AGENTS.md`: put your own rules in `.docket/space.md`. Finder hides `.docket/`; press Cmd+Shift+. to show it, or ask Claude to make the change. After you edit, run `docket commit "<reason>"`.
+You can open and edit any of it yourself, except `AGENTS.md` and `.docket/delegate.md`: put your own rules in `.docket/space.md`. Finder hides `.docket/`; press Cmd+Shift+. to show it, or ask Claude to make the change. After you edit, run `docket commit "<reason>"`.
 
 - **Privacy:** the files stay on your computer, but Claude reads them to help you, so their contents go to your model provider. Don't store passwords; write where they live instead. `docket commit` refuses text that looks like a secret, but do not rely on it to catch every one.
 - **Backup:** git here is local history, not a backup, and it skips PDFs, images and office files. Keep the space in a backed-up folder, such as iCloud Drive. In iCloud Drive, right-click the space in Finder on the Mac that writes to it and choose **Keep Downloaded**: if iCloud removes the local copy of a file in `.git` to save space, git can fail.
@@ -168,7 +169,7 @@ brew update && brew upgrade --cask docket
 docket -C ~/docket upgrade
 ```
 
-Or run only the first: the next agenda offers the upgrade, and Chief does the rest. The second command updates Claude's instructions in your space: `AGENTS.md` and docket's skills. It keeps `.docket/space.md`, `.docket/scout.md` and your own skills. It prints what changed in each version you skipped, from [CHANGELOG.md](CHANGELOG.md), and what to do next.
+Or run only the first: the next agenda offers the upgrade, and Chief does the rest. The second command updates Claude's instructions in your space: `AGENTS.md`, `.docket/delegate.md` and docket's skills. It keeps `.docket/space.md`, `.docket/scout.md` and your own skills. It prints what changed in each version you skipped, from [CHANGELOG.md](CHANGELOG.md), and what to do next.
 
 Spaces made before v0.9.0 kept `local.md` and `scout.md` at the top level. The same command moves them to `.docket/space.md` and `.docket/scout.md` with your text unchanged. Then restart Chief and Scout, with `docket chief --resume` and `docket scout --resume`, so they use the new paths.
 
