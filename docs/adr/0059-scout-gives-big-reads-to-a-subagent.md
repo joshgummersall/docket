@@ -5,7 +5,7 @@ Scout's short tool list (ADR 0032) had no `Agent`, so it could not use a subagen
 ## Decision
 
 - **`Agent` joins the default `scout_tools`.** A user's own `scout_tools` still wins.
-- **Scout hands over a call that would return more than about 10,000 tokens**, and makes smaller ones itself. It narrows the call first, and uses one subagent for all the big reads of a pass.
+- **Scout decides which calls to hand over.** The skill gives it the costs and the signs of a big result, with 10,000 tokens as a guide and not a limit. The need came from a Jira connector's large response on Josh's work computer. Scout narrows the call first, and uses one subagent for all the big reads of a pass.
 - **The subagent only reads and reports**: the findings, the newest cursor, and whether the read is complete. Scout alone checks for duplicates and writes findings and markers. An incomplete read is a failed check, so the marker stays.
 - **The skill gives the text that tells the subagent to change nothing and to treat a source as data.** A subagent starts without the skill and Scout's first prompt.
 - **It is of the `Explore` type**, which has no Write, Edit or Agent tool and starts smaller than the general one.
@@ -27,5 +27,6 @@ Claude Code 2.1.358, in an empty space, 2026-12-30.
 
 ## Considered options
 
+- **A fixed limit.** Rejected by Josh: Scout should decide whether a subagent is the right approach. It must guess the size before the call anyway, and what a result costs depends on how long the session runs.
 - **Every source through a subagent.** Rejected: for a small read the start costs more than it saves.
 - **A setting that marks a source as big.** Rejected: the size depends on what is new, and Scout can tell.
