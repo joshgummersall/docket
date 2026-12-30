@@ -18,6 +18,7 @@ Josh built a `triage` skill in his own space and asked to ship it (2026-12-18). 
 - A bulk run of Later adds deferrals, and `docket review` flags an action deferred three times. The count is true; a user who runs it often may see more flags.
 - The server holds item titles and context in memory while it runs. It binds to loopback, checks the token and Host on every request, takes only JSON posts, and exits when done, when interrupted or after two idle hours (`--idle`).
 - The page takes any free port unless `cards_port` in `.docket/config.toml` or `--port`, which wins, names one (Josh, 2026-12-30). A browser extension that takes over keys, such as Vimium, is turned off by address, and a rule for one address needs one port. 0.32.1 had Chief read the port in `.docket/space.md` and pass it; every session loads that file, and only docket needs the value, so 0.33.0 made it a setting. A port in use is an error, which tells Chief what to do: a silent fallback would escape the user's rule. A fixed path on any port was not chosen: Josh prefers one port.
+- The run ends when the user sends the answers, on a screen after the last card, not at the last answer (2026-12-30). The server used to exit at once, so the last card had no undo, which ADR 0046 requires. The cost is one more key press.
 - The page is one file with no dependencies, so it works offline.
 
 ## Considered options
