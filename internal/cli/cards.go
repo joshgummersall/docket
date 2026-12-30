@@ -35,11 +35,6 @@ import (
 //go:embed cards_page.html
 var cardsPage string
 
-// cardsPath is where the page is. The port differs on each run, so the path is
-// what a browser extension's rule can match (ADR 0045). Users have it in their
-// settings: do not change it.
-const cardsPath = "/docket-cards"
-
 const cardsBoot = "/*BOOT*/{}/*END*/"
 
 // defaultMoves are the answers a card without options takes (ADR 0045).
@@ -123,6 +118,7 @@ type cardsFile struct {
 
 func (a *App) newCardsCommand() *cobra.Command {
 	var noOpen bool
+	var port int
 	var idle time.Duration
 	c := &cobra.Command{
 		Use:   "cards <cards.json>",
@@ -156,8 +152,9 @@ date answer carries its date; a text answer carries the text as a JSON string,
 so a multi-line message stays on one line.
 The overrides line comes just before done or stopped, when an answer differed
 from its suggestion. It leaves out discuss, which has no outcome yet.
-The page listens on 127.0.0.1 only, with a token in its address. The port
-changes on each run; the path is always /docket-cards.`,
+The page listens on 127.0.0.1 only, with a token in its address. It takes any
+free port, a new one each run. --port keeps one address, so a browser rule can
+name it; a port in use is an error, never swapped for another.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sp, cwd, err := a.load()
@@ -187,7 +184,7 @@ changes on each run; the path is always /docket-cards.`,
 			t := newCardsRun(a.stdout, f, a.now().Local().Format(space.DateLayout), later, sp.Cfg.TriageLaterDays)
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			return t.serve(ctx, idle, func(u string) {
+			return t.serve(ctx, port, idle, func(u string) {
 				if !noOpen {
 					if err := openURL(u); err != nil {
 						fmt.Fprintf(os.Stderr, "could not open the browser: %v\n", err)
@@ -197,6 +194,7 @@ changes on each run; the path is always /docket-cards.`,
 		},
 	}
 	c.Flags().BoolVar(&noOpen, "no-open", false, "print the address; do not open the browser")
+	c.Flags().IntVar(&port, "port", 0, "listen on this port; 0 takes any free one")
 	c.Flags().DurationVar(&idle, "idle", 2*time.Hour, "stop after this long with no request")
 	return c
 }
@@ -344,22 +342,22 @@ func (t *cardsRun) line(c *cardItem, move, value, note string) string {
 
 func (t *cardsRun) say(format string, args ...any) { fmt.Fprintf(t.out, format+"\n", args...) }
 
-func (t *cardsRun) serve(ctx context.Context, idle time.Duration, started func(url string)) error {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+func (t *cardsRun) serve(ctx context.Context, port int, idle time.Duration, started func(url string)) error {
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot serve the cards on port %d: %w", port, err)
 	}
 	t.host = ln.Addr().String()
 	t.active = time.Now()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET "+cardsPath, t.page)
+	mux.HandleFunc("GET /{$}", t.page)
 	mux.HandleFunc("POST /answer", t.post(t.answer))
 	mux.HandleFunc("POST /undo", t.post(t.undo))
 	mux.HandleFunc("POST /finish", t.post(t.finish))
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 
-	u := "http://" + t.host + cardsPath + "?t=" + t.token
+	u := "http://" + t.host + "/?t=" + t.token
 	t.say("cards: %d cards at %s", len(t.file.Cards), u)
 	started(u)
 

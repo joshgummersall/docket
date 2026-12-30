@@ -17,7 +17,7 @@ Josh built a `triage` skill in his own space and asked to ship it (2026-12-18). 
 - Some of docket is now a process, not only edits and checks. The rule in `AGENTS.md` changes to say so: a command holds a rule, date logic, or something an agent cannot be.
 - A bulk run of Later adds deferrals, and `docket review` flags an action deferred three times. The count is true; a user who runs it often may see more flags.
 - The server holds item titles and context in memory while it runs. It binds to loopback, checks the token and Host on every request, takes only JSON posts, and exits when done, when interrupted or after two idle hours (`--idle`).
-- The page is at `/docket-cards` on a port that changes with each run (2026-12-30; it was at `/`). A browser extension that takes over keys, such as Vimium, can then be turned off for the page alone with one rule, `http://127.0.0.1:*/docket-cards*`. The path is now something users have in their settings, so it stays. A fixed port was not chosen: two runs at once would clash, and a fallback port would escape the rule.
+- The page takes any free port unless Chief passes `--port` (Josh, 2026-12-30). A browser extension that takes over keys, such as Vimium, is turned off by address, and a rule for one address needs one port. The user's port is in `.docket/space.md`, so there is no setting. A port in use is an error: a silent fallback would escape the user's rule. A fixed path on any port was not chosen: Josh prefers that Chief names the port.
 - The page is one file with no dependencies, so it works offline.
 
 ## Considered options

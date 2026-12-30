@@ -4,19 +4,21 @@ One section per release, newest first, written for Chief: `docket upgrade` print
 
 ## 0.32.1
 
-One browser rule can cover the decision cards page on every run.
+The decision cards page can keep one address.
 
 ### What changed
 
-- The page that `docket cards` opens is now at `/docket-cards`, such as `http://127.0.0.1:52100/docket-cards?t=...`. It was at `/`. The port still changes on each run.
+- `docket cards --port <port>` serves the page on the port you name. Without it, the page takes any free port, a new one each run, as before.
+- Chief passes the port that `.docket/space.md` names for the cards page, if it names one.
 
 ### What to watch for
 
-- A browser extension that takes over keys, such as Vimium, blocks the page's own keys. To turn Vimium off for this page only, add this pattern under "Excluded URLs and keys" in its options and leave the keys empty: `http://127.0.0.1:*/docket-cards*`
+- If the port is in use, `docket cards` stops with an error and does not pick another. Two runs at once need two ports.
+- A browser extension that takes over keys, such as Vimium, blocks the page's own keys. With a fixed port, one rule turns it off for this page only. In Vimium's options, under "Excluded URLs and keys", add `http://127.0.0.1:<port>/*` with your port, and leave the keys empty.
 
 ### After upgrading
 
-- If the user uses Vimium, give them the pattern above. If they had excluded all of `127.0.0.1` for the cards page, they can remove that rule, and Vimium works on their other local pages again.
+- If the user uses Vimium or a similar extension, offer to fix the port. Pick one that no other program of theirs uses, such as 47615, add "Serve the cards page with `--port 47615`." to `.docket/space.md`, commit, and give them the rule `http://127.0.0.1:47615/*`. If they had excluded all of `127.0.0.1`, they can then remove that rule.
 
 ## 0.32.0
 
