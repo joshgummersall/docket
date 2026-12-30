@@ -37,6 +37,9 @@ What docket guards against, and how:
 | A wrong change by the agent | Every change to a text file is a commit that `git revert` undoes. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md#history-is-git)) |
 | A real person's data in this public repo | Fixtures and examples are invented; never copy from a real space. ([ADR 0048](adr/0048-skill-evals.md)) |
 
-**Out of scope:** backup. git here is local history, so the space must sit in a backed-up folder. ([README](../README.md#your-files))
+**Out of scope:**
+
+- Someone, or a program, that already controls the user's account or computer. A space is plain files, so docket cannot stop them. (Josh, 2026-12-30)
+- Backup. git here is local history, so the space must sit in a backed-up folder. ([README](../README.md#your-files))
 
 Beyond this list the threat model is not decided. Do not add a guard on a guess: name the threat and ask.
