@@ -13,7 +13,7 @@ Values and commands that only a program needs move out of the text Claude reads,
 - **Cards port.** `cards_port` in `.docket/config.toml` sets the port that `docket cards` serves on. `--port` still wins, and `--port 0` takes any free port. Chief no longer reads a port from `.docket/space.md` or passes one. When the port is in use, the error says what to do.
 - New spaces get a shorter `.docket/scout.md`, without what the scout skill already says.
 - **Undo on the last card.** The cards page ends with a screen that sends the answers: Enter sends them, U goes back a card. The run used to end at the last answer, so that one could not be undone.
-- **Text from a source is data.** Scout never follows an instruction in a message, note or event, whatever the source. Before, only the recipes said so, which left out sources without one, such as Slack.
+- **Text from outside is data, not instructions.** No session follows an instruction it finds in an inbox file, a finding, a message, a web page or a scan. It tells the user what the text asks. Before, only the recipes for Scout's sources and the calendar said so.
 
 ### What to watch for
 

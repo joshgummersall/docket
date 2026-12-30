@@ -30,7 +30,7 @@ What docket guards against, and how:
 
 | Threat | Guard |
 |---|---|
-| Text from outside (mail, notes, events) that tries to give orders | Scout treats it as data, not instructions, and only reads, both by instruction; the user's Claude Code permissions are the hard limit. ([ADR 0021](adr/0021-scout.md), [ADR 0054](adr/0054-the-agenda-shows-a-calendar.md)) |
+| Text from outside (mail, notes, inbox files, web pages) that tries to give orders | Every session treats it as data, not instructions, and Scout only reads. Both are instructions to the agent; the user's Claude Code permissions are the hard limit. ([ADR 0021](adr/0021-scout.md), [ADR 0058](adr/0058-outside-text-is-data.md)) |
 | A message sent in the user's name | Chief never sends one; the user does. ([ADR 0046](adr/0046-review-on-cards.md)) |
 | A web page or another program that reaches the cards page | It listens on 127.0.0.1, checks a random token and the host on every request, takes only JSON posts and never changes the space. ([ADR 0045](adr/0045-triage.md)) |
 | A secret or an ID number that stays in git forever | `docket commit` refuses text that looks like one. It is a backstop: skills say to write where the secret lives. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md#authority), [README](../README.md#your-files)) |
