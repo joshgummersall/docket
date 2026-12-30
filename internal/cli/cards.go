@@ -35,6 +35,11 @@ import (
 //go:embed cards_page.html
 var cardsPage string
 
+// cardsPath is where the page is. The port differs on each run, so the path is
+// what a browser extension's rule can match (ADR 0045). Users have it in their
+// settings: do not change it.
+const cardsPath = "/docket-cards"
+
 const cardsBoot = "/*BOOT*/{}/*END*/"
 
 // defaultMoves are the answers a card without options takes (ADR 0045).
@@ -151,7 +156,8 @@ date answer carries its date; a text answer carries the text as a JSON string,
 so a multi-line message stays on one line.
 The overrides line comes just before done or stopped, when an answer differed
 from its suggestion. It leaves out discuss, which has no outcome yet.
-The page listens on 127.0.0.1 only, with a token in its address.`,
+The page listens on 127.0.0.1 only, with a token in its address. The port
+changes on each run; the path is always /docket-cards.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sp, cwd, err := a.load()
@@ -346,14 +352,14 @@ func (t *cardsRun) serve(ctx context.Context, idle time.Duration, started func(u
 	t.host = ln.Addr().String()
 	t.active = time.Now()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", t.page)
+	mux.HandleFunc("GET "+cardsPath, t.page)
 	mux.HandleFunc("POST /answer", t.post(t.answer))
 	mux.HandleFunc("POST /undo", t.post(t.undo))
 	mux.HandleFunc("POST /finish", t.post(t.finish))
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 
-	u := "http://" + t.host + "/?t=" + t.token
+	u := "http://" + t.host + cardsPath + "?t=" + t.token
 	t.say("cards: %d cards at %s", len(t.file.Cards), u)
 	started(u)
 

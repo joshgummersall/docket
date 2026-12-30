@@ -2,6 +2,22 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.32.1
+
+One browser rule can cover the decision cards page on every run.
+
+### What changed
+
+- The page that `docket cards` opens is now at `/docket-cards`, such as `http://127.0.0.1:52100/docket-cards?t=...`. It was at `/`. The port still changes on each run.
+
+### What to watch for
+
+- A browser extension that takes over keys, such as Vimium, blocks the page's own keys. To turn Vimium off for this page only, add this pattern under "Excluded URLs and keys" in its options and leave the keys empty: `http://127.0.0.1:*/docket-cards*`
+
+### After upgrading
+
+- If the user uses Vimium, give them the pattern above. If they had excluded all of `127.0.0.1` for the cards page, they can remove that rule, and Vimium works on their other local pages again.
+
 ## 0.32.0
 
 A delegated action's file holds only the brief and its report.

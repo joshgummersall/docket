@@ -81,7 +81,7 @@ func TestCardsServesCardsAndPrintsAnswers(t *testing.T) {
 		return ""
 	}
 	first := next()
-	m := regexp.MustCompile(`^cards: 2 cards at (http://127\.0\.0\.1:\d+)/\?t=(\w+)$`).FindStringSubmatch(first)
+	m := regexp.MustCompile(`^cards: 2 cards at (http://127\.0\.0\.1:\d+)/docket-cards\?t=(\w+)$`).FindStringSubmatch(first)
 	if m == nil {
 		t.Fatalf("first line: %q", first)
 	}
@@ -98,7 +98,7 @@ func TestCardsServesCardsAndPrintsAnswers(t *testing.T) {
 
 	// The page carries the cards, and the one thing that could break out of
 	// its script is escaped.
-	res, err := http.Get(base + "/?t=" + tok)
+	res, err := http.Get(base + "/docket-cards?t=" + tok)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestCardsServesCardsAndPrintsAnswers(t *testing.T) {
 		t.Errorf("page %d: scope missing or script not escaped", res.StatusCode)
 	}
 	// A request without the token, or from another host, is refused.
-	if r, _ := http.Get(base + "/"); r.StatusCode != 403 {
+	if r, _ := http.Get(base + "/docket-cards"); r.StatusCode != 403 {
 		t.Errorf("no token: %d", r.StatusCode)
 	}
 	if code, _ := post("/finish", "{}"); code != 409 {
@@ -160,6 +160,43 @@ func TestCardsServesCardsAndPrintsAnswers(t *testing.T) {
 	// It changed nothing in the space.
 	if out, _ := run(t, root, "today"); !strings.Contains(out, "Water plants") || !strings.Contains(out, "Fix gate") {
 		t.Errorf("today after cards:\n%s", out)
+	}
+}
+
+// The changelog gives users this Vimium rule to turn its keys off on the page.
+// One rule must cover every run, whatever its port, and no other local page.
+func TestCardsAddressFitsOneVimiumRule(t *testing.T) {
+	const rule = "http://127.0.0.1:*/docket-cards*"
+	// Vimium turns * into .* and leaves the rest a regular expression.
+	re := regexp.MustCompile("^" + strings.ReplaceAll(rule, "*", ".*") + "$")
+	root, cards := cardsSpace(t)
+	os.WriteFile(cards, []byte(cardsJSON(t, root, "")), 0o644)
+	// Both runs are open at once, so their ports differ.
+	var bases []string
+	for range 2 {
+		base, tok, _, _ := runCards(t, root, cards)
+		bases = append(bases, base)
+		u := base + "/docket-cards?t=" + tok
+		if !re.MatchString(u) {
+			t.Errorf("%s does not match %s", u, rule)
+		}
+		res, err := http.Get(u)
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != 200 || !strings.Contains(string(page), `"scope":"Home"`) {
+			t.Errorf("%s: %d, or no cards on the page", u, res.StatusCode)
+		}
+	}
+	if bases[0] == bases[1] {
+		t.Errorf("both runs at %s", bases[0])
+	}
+	for _, u := range []string{bases[0] + "/", "http://127.0.0.1:3000/", "http://127.0.0.1:3000/cards?t=1"} {
+		if re.MatchString(u) {
+			t.Errorf("%s matches %s", rule, u)
+		}
 	}
 }
 
@@ -233,7 +270,7 @@ func runCards(t *testing.T, root, cards string) (base, tok string, next func() s
 		}
 		return ""
 	}
-	m := regexp.MustCompile(`^cards: \d+ cards at (http://127\.0\.0\.1:\d+)/\?t=(\w+)$`).FindStringSubmatch(next())
+	m := regexp.MustCompile(`^cards: \d+ cards at (http://127\.0\.0\.1:\d+)/docket-cards\?t=(\w+)$`).FindStringSubmatch(next())
 	if m == nil {
 		t.Fatal("no address line")
 	}
@@ -258,7 +295,7 @@ func TestCardsOptionsValuesAndNoteCards(t *testing.T) {
 		return res.StatusCode
 	}
 	// The page offers the card's own options and not the default moves.
-	res, _ := http.Get(base + "/?t=" + tok)
+	res, _ := http.Get(base + "/docket-cards?t=" + tok)
 	page, _ := io.ReadAll(res.Body)
 	res.Body.Close()
 	if !strings.Contains(string(page), `"related":[{"id":"m2e4","title":"A sibling"}]`) {
