@@ -49,8 +49,10 @@ type Config struct {
 }
 
 // defaultScoutTools is what a pass needs: run commands, read and write its
-// own files, load skills and connectors, message Chief and schedule a wake.
-const defaultScoutTools = "Bash,Read,Write,Edit,Skill,ToolSearch,SendMessage,ListAgents,CronCreate,CronDelete,CronList,WebFetch"
+// own files, load skills and connectors, message Chief, schedule a wake and
+// give a big read to a subagent (ADR 0059). A subagent gets no built-in tool
+// that is not in this list.
+const defaultScoutTools = "Bash,Read,Write,Edit,Skill,ToolSearch,SendMessage,ListAgents,CronCreate,CronDelete,CronList,WebFetch,Agent"
 
 // minAutocompact is the smallest window claude --autocompact accepts.
 const minAutocompact = 100000

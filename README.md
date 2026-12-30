@@ -105,7 +105,7 @@ interval: 10m
 Read #infra. Actionable: a question to me, or a decision I own. Skip bot posts.
 ```
 
-Then run `docket scout` in another terminal. When Scout is not running, the agenda asks whether to open it, and Chief does so if it knows how to open a terminal. Urgent findings reach you at once; the rest wait for a break in your work. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model, and `docket scout --model <name>` picks one for a single run.
+Then run `docket scout` in another terminal. When Scout is not running, the agenda asks whether to open it, and Chief does so if it knows how to open a terminal. Urgent findings reach you at once; the rest wait for a break in your work. It gives a big read, such as a week of long threads, to a subagent, so its own context stays small. Scout can read only what your Claude session can reach, such as local folders and the connectors you set up. It is told never to reply or change anything there; your Claude Code permissions are the hard limit. It runs only while its session is open, on Sonnet to save tokens; `scout_model` in `.docket/config.toml` sets another model, and `docket scout --model <name>` picks one for a single run.
 
 To let Scout sleep at night, add `quiet: 22:00-07:00` at the top of `.docket/scout.md`. It checks nothing in those hours, then catches up, so an urgent finding waits until morning. Put `quiet: off` under a source that cannot wait.
 
