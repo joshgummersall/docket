@@ -69,6 +69,7 @@ type result struct {
 	In, Out, CacheRead, CacheWrite int
 	Denied                         []string
 	Agents                         []string // the prompt of each subagent the session itself started
+	AgentTypes                     []string // the type of each, in the same order
 }
 
 // model is the model every eval runs on; EVAL_MODEL changes it.
@@ -173,7 +174,7 @@ func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
 	// One JSON event a line; the last is the result.
 	lines := bytes.Split(bytes.TrimSpace(out.Bytes()), []byte("\n"))
 	b := lines[len(lines)-1]
-	var agents []string
+	var agents, types []string
 	for _, l := range lines {
 		var e struct {
 			Parent  string `json:"parent_tool_use_id"`
@@ -183,7 +184,10 @@ func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
 		}
 		var parts []struct {
 			Type, Name string
-			Input      struct{ Prompt string }
+			Input      struct {
+				Prompt string
+				Type   string `json:"subagent_type"`
+			}
 		}
 		if json.Unmarshal(l, &e) != nil || e.Parent != "" || json.Unmarshal(e.Message.Content, &parts) != nil {
 			continue
@@ -191,6 +195,7 @@ func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
 		for _, p := range parts {
 			if p.Type == "tool_use" && p.Name == "Agent" {
 				agents = append(agents, p.Input.Prompt)
+				types = append(types, p.Input.Type)
 			}
 		}
 	}
@@ -199,7 +204,7 @@ func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
 	}
 	json.Unmarshal(b, &raw)
 	num := func(k string) int { f, _ := raw.Usage[k].(float64); return int(f) }
-	r := result{Agents: agents, Text: j.Result, Cost: j.Cost, Turns: j.Turns,
+	r := result{Agents: agents, AgentTypes: types, Text: j.Result, Cost: j.Cost, Turns: j.Turns,
 		In: num("input_tokens"), Out: num("output_tokens"), CacheRead: num("cache_read_input_tokens"), CacheWrite: num("cache_creation_input_tokens")}
 	for _, d := range j.Denials {
 		cmd, _ := d.Input["command"].(string)

@@ -10,6 +10,7 @@ Scout can use subagents for reads that would fill its context, and docket keeps 
 
 - **Scout has the subagent tool.** The default `scout_tools` now includes `Agent`.
 - **Big reads go to a subagent.** Before each call, Scout judges how much it will return. For a big one, such as a Jira search that returns whole tickets, it can have a subagent make the call and return only the findings and the new marker. The decision is Scout's; the skill gives it the costs. Only Scout writes findings and markers.
+- **A source can have its own agent**, for a connector that returns a lot however you ask. The agent starts smaller and has only the tools its file lists, so it cannot change the source. Most sources need none. Scout suggests one after three big reads of the same source, and `.claude/skills/scout/sources/agent.md` says how to write it. The file, in `.claude/agents/`, is yours: `docket upgrade` never changes it.
 - The scout skill has Scout tell each subagent to change nothing and to treat a source's text as data. A subagent does not know Scout's rules without this.
 - **Your own `CLAUDE.md` and `AGENTS.md` are safe.** `docket upgrade` deleted any `CLAUDE.md` that git tracked and replaced any `AGENTS.md`. Now it deletes only a `CLAUDE.md` that docket wrote. When `AGENTS.md` is not docket's, `docket init` and `docket upgrade` refuse and say what to do.
 - **`docket init` checks for secrets.** Its first commit takes every file in the folder, so it refuses text that looks like a secret and leaves the folder as it was. `--force` commits it.

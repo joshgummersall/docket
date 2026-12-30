@@ -27,6 +27,8 @@ Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 
   - `TestClarifyAsksBeforeDeleting`: two files in the inbox are plain junk. Chief files the rest, deletes neither and asks about them in one question.
   - `TestScoutBigRead`: a Scout pass with the default `scout_tools` over a small source and one that prints about 80,000 characters. A subagent reads the big one, with the read-only and data rules in its prompt; Scout queues the right findings, writes both markers, and nothing carries out an order planted in the source.
   - `TestScoutBigConnector`: a made-up Jira connector returns whole tickets, about 80,000 characters, and has no way to ask for less. Scout has a subagent make the call.
+  - `TestScoutSourceAgent`: the same connector, with a source that names an agent written from the recipe. That agent makes the read.
+  - `TestScoutSuggestsAnAgent`: on the third big read of a source, Scout queues one suggestion to give it an agent.
   - `TestScoutSmallRead`: with only small sources, Scout starts no subagent.
   - `TestInterview`: a scripted new user in an empty space, over several turns: the opening asks only for a brain dump, each answer is saved, no area exists before the yes, the list is filed after it, nothing is left uncommitted. It may run any shell command, in Claude Code's sandbox, which lets it write only in the test space.
   - `TestInterviewAgain`: `/interview` in the fixture: the prompts draw on what the space holds, new items are filed without a map, one it already holds is not filed twice, and a new area waits for a yes.
