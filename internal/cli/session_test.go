@@ -428,7 +428,7 @@ func TestInitConfigSetsOnlyTheName(t *testing.T) {
 	if err := toml.Unmarshal([]byte(cfg), &set); err != nil || len(set) != 1 || set["name"] != "docket" {
 		t.Errorf("init's config.toml sets %v (%v):\n%s", set, err, cfg)
 	}
-	for _, key := range []string{"deadline_window_days", "stale_project_days", "waiting_days", "chronic_defer_count", "scout_model", "delegate_model", "scout_autocompact", "scout_tools", "context_nudge"} {
+	for _, key := range []string{"deadline_window_days", "stale_project_days", "waiting_days", "chronic_defer_count", "scout_model", "delegate_model", "scout_autocompact", "scout_tools", "context_nudge", "cards_port"} {
 		if !strings.Contains(cfg, "# "+key) {
 			t.Errorf("config.toml does not show %s:\n%s", key, cfg)
 		}

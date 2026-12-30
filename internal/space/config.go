@@ -36,6 +36,9 @@ type Config struct {
 	// TriageLaterDays is how far a Later answer in docket cards defers an
 	// action (ADR 0045).
 	TriageLaterDays int `toml:"triage_later_days"`
+	// CardsPort is the port docket cards serves on unless --port names another
+	// (ADR 0045). 0, the default, takes any free one.
+	CardsPort int `toml:"cards_port"`
 	// ReviewDays is how many days pass before Scout and the agenda suggest a
 	// review; 0 stops the suggestion. Unset, they read `review:` in
 	// .docket/scout.md, as before, and 14 when that is missing too.
@@ -69,6 +72,7 @@ const configTemplate = `# docket settings for this space. Each line below shows 
 # scout_model          = "sonnet"  # docket scout: a claude --model value; "" for your default model; --model overrides it
 # delegate_model       = ""      # docket delegate: a claude --model value; "" for your default model; --model overrides it
 # triage_later_days    = 7       # docket cards: how far Later defers an action
+# cards_port           = 0       # docket cards: the page's port, such as 47615, so a browser rule can name its address; 0 for any free one; --port overrides it
 # review_days          = 14      # Scout and the agenda suggest a review after this many days; 0 for never; unset, review: in .docket/scout.md applies
 # context_nudge        = 2.5     # Chief offers a fresh session when its context is this many times its size at the start
 # scout_autocompact    = 0       # docket scout: compact its context at this many tokens (100000 or more); 0 for your default
@@ -127,6 +131,9 @@ func loadConfig(root string) (Config, error) {
 	}
 	if c.TriageLaterDays < 1 {
 		return c, fmt.Errorf("read %s: triage_later_days %d: want 1 or more", p, c.TriageLaterDays)
+	}
+	if c.CardsPort < 0 || c.CardsPort > 65535 {
+		return c, fmt.Errorf("read %s: cards_port %d: want 0 to 65535", p, c.CardsPort)
 	}
 	if c.ContextNudge <= 1 {
 		return c, fmt.Errorf("read %s: context_nudge %v: want more than 1", p, c.ContextNudge)
