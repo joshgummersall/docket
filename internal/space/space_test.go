@@ -11,9 +11,8 @@ import (
 
 var today = time.Date(2026, 12, 13, 9, 0, 0, 0, time.Local)
 
-// newSpace creates a space in a temp folder, with git isolated from the
-// user's config.
-func newSpace(t *testing.T) string {
+// isolateGit gives the test an identity and none of the user's git config.
+func isolateGit(t *testing.T) {
 	t.Helper()
 	for k, v := range map[string]string{
 		"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
@@ -22,6 +21,13 @@ func newSpace(t *testing.T) string {
 	} {
 		t.Setenv(k, v)
 	}
+}
+
+// newSpace creates a space in a temp folder, with git isolated from the
+// user's config.
+func newSpace(t *testing.T) string {
+	t.Helper()
+	isolateGit(t)
 	root, err := Init(filepath.Join(t.TempDir(), "space"), ActorUser, "dev", false)
 	if err != nil {
 		t.Fatal(err)
@@ -520,6 +526,7 @@ func TestQuietSettings(t *testing.T) {
 
 // docket's manual goes in AGENTS.md, so a user's own stops init and upgrade before they change anything.
 func TestAUsersAgentsFileIsRefused(t *testing.T) {
+	isolateGit(t)
 	dir := filepath.Join(t.TempDir(), "mine")
 	write(t, dir, "AGENTS.md", "my agent rules\n")
 	if _, err := Init(dir, ActorUser, "dev", false); err == nil || !strings.Contains(err.Error(), "AGENTS.md is yours") {
@@ -568,6 +575,7 @@ func TestUpgradeRewritesAnEditedManual(t *testing.T) {
 
 // init commits what is in the folder, so it checks that for secrets first, and leaves no trace when it refuses.
 func TestInitRefusesASecret(t *testing.T) {
+	isolateGit(t)
 	for _, repo := range []bool{false, true} {
 		dir := filepath.Join(t.TempDir(), "mine")
 		write(t, dir, "notes/wifi.md", "password: hunter2\n")
