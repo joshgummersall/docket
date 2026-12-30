@@ -152,9 +152,10 @@ date answer carries its date; a text answer carries the text as a JSON string,
 so a multi-line message stays on one line.
 The overrides line comes just before done or stopped, when an answer differed
 from its suggestion. It leaves out discuss, which has no outcome yet.
-The page listens on 127.0.0.1 only, with a token in its address. It takes any
-free port, a new one each run. --port keeps one address, so a browser rule can
-name it; a port in use is an error, never swapped for another.`,
+The page listens on 127.0.0.1 only, with a token in its address. Its
+port is --port, else cards_port in .docket/config.toml, else any free one, a new
+one each run. A set port keeps one address, so a browser rule can name it; a
+port in use is an error, never swapped for another. --port 0 takes any free one.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sp, cwd, err := a.load()
@@ -177,6 +178,9 @@ name it; a port in use is an error, never swapped for another.`,
 					return fmt.Errorf("card %q: %w", c.ID, err)
 				}
 			}
+			if !cmd.Flags().Changed("port") {
+				port = sp.Cfg.CardsPort
+			}
 			later, err := space.ParseDate(fmt.Sprintf("+%dd", sp.Cfg.TriageLaterDays), a.now().Local())
 			if err != nil {
 				return err
@@ -194,7 +198,7 @@ name it; a port in use is an error, never swapped for another.`,
 		},
 	}
 	c.Flags().BoolVar(&noOpen, "no-open", false, "print the address; do not open the browser")
-	c.Flags().IntVar(&port, "port", 0, "listen on this port; 0 takes any free one")
+	c.Flags().IntVar(&port, "port", 0, "listen on this port; 0 takes any free one (default: cards_port in .docket/config.toml)")
 	c.Flags().DurationVar(&idle, "idle", 2*time.Hour, "stop after this long with no request")
 	return c
 }
@@ -344,6 +348,9 @@ func (t *cardsRun) say(format string, args ...any) { fmt.Fprintf(t.out, format+"
 
 func (t *cardsRun) serve(ctx context.Context, port int, idle time.Duration, started func(url string)) error {
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return fmt.Errorf("port %d is in use. An earlier docket cards may still be open: stop it if you started it, and run this again. Otherwise add --port 0 to take any free port, and tell the user that the address differs this time", port)
+	}
 	if err != nil {
 		return fmt.Errorf("cannot serve the cards on port %d: %w", port, err)
 	}

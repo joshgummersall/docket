@@ -297,6 +297,57 @@ func TestCardsPort(t *testing.T) {
 	}
 }
 
+// cards_port in config.toml is the port with no flag; --port wins over it, and
+// --port 0 takes any free one. Without either, any free port.
+func TestCardsPortSetting(t *testing.T) {
+	root, cards := cardsSpace(t)
+	os.WriteFile(cards, []byte(`{"scope":"Home","cards":[{"kind":"note","id":"a","title":"t"}]}`), 0o644)
+	freePort := func() string {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer ln.Close()
+		return strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
+	}
+	set, flag := freePort(), freePort()
+	for flag == set {
+		flag = freePort()
+	}
+
+	// No setting and no flag: two runs at once, on two ports.
+	one, _, _, _ := runCards(t, root, cards)
+	two, _, _, _ := runCards(t, root, cards)
+	if one == two {
+		t.Errorf("both runs at %s", one)
+	}
+
+	writeFile(t, root, ".docket/config.toml", "cards_port = "+set+"\n")
+	if base, _, _, _ := runCards(t, root, cards); base != "http://127.0.0.1:"+set {
+		t.Errorf("cards_port %s: served at %s", set, base)
+	}
+	// That run is still open, so its port is in use: the error says what to do.
+	a := NewApp(io.Discard)
+	a.getwd = func() (string, error) { return root, nil }
+	err := a.run([]string{"cards", cards, "--no-open"})
+	if err == nil || !strings.Contains(err.Error(), "port "+set+" is in use") || !strings.Contains(err.Error(), "--port 0") {
+		t.Errorf("cards_port in use: %v", err)
+	}
+	if base, _, _, _ := runCards(t, root, cards, "--port", flag); base != "http://127.0.0.1:"+flag {
+		t.Errorf("--port %s: served at %s", flag, base)
+	}
+	if base, _, _, _ := runCards(t, root, cards, "--port", "0"); base == "http://127.0.0.1:"+set {
+		t.Errorf("--port 0: served at %s, the setting's port", base)
+	}
+
+	for _, bad := range []string{"-1", "65536"} {
+		writeFile(t, root, ".docket/config.toml", "cards_port = "+bad+"\n")
+		if err := a.run([]string{"cards", cards, "--no-open"}); err == nil || !strings.Contains(err.Error(), "cards_port") {
+			t.Errorf("cards_port = %s: %v", bad, err)
+		}
+	}
+}
+
 func TestCardsOptionsValuesAndNoteCards(t *testing.T) {
 	root, cards := cardsSpace(t)
 	b, _ := os.ReadFile(filepath.Join(root, "Home", "Water plants.md"))

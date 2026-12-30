@@ -2,6 +2,25 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.32.2
+
+The port of the decision cards page is a setting.
+
+### What changed
+
+- `cards_port` in `.docket/config.toml` sets the port that `docket cards` serves on. Without it, the page takes any free port, as before. `--port` still works and wins over the setting; `--port 0` takes any free port.
+- Chief no longer reads a port from `.docket/space.md` or passes one.
+- When the port is in use, the error says what to do.
+
+### What to watch for
+
+- If `.docket/space.md` names a port and `config.toml` does not, nothing reliably passes it now: the page may open on a different port each run, and a browser rule for the old address then does not match.
+
+### After upgrading
+
+- If `.docket/space.md` names a port for the cards page, add `cards_port = <that port>` to `.docket/config.toml`, delete the line from `.docket/space.md`, and commit. The address stays the same, so the user's browser rule still works.
+- If it names none, there is nothing to do. The 0.32.1 section below says to write the port in `.docket/space.md`: use `cards_port` instead.
+
 ## 0.32.1
 
 The decision cards page can keep one address.
