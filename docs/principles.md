@@ -40,6 +40,7 @@ What docket guards against, and how:
 **Out of scope:**
 
 - Someone, or a program, that already controls the user's account or computer. A space is plain files, so docket cannot stop them. (Josh, 2026-12-30)
+- Encrypting a space. The files stay plain so that the agent, git and the user can read them; encryption is left to the disk and the backup service. (Josh, 2026-12-30)
 - Backup. git here is local history, so the space must sit in a backed-up folder. ([README](../README.md#your-files))
 
 Beyond this list the threat model is not decided. Do not add a guard on a guess: name the threat and ask.
