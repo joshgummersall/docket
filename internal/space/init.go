@@ -180,26 +180,11 @@ Scout (` + "`docket scout`" + `) reads these sources on a loop and messages Chie
 interval: 30m
 lookback: 2d
 
-Each source is checked every ` + "`interval`" + `, and less often while it stays quiet: up to four times the interval, but never past 2h. ` + "`backoff: off`" + `, here or in a source, stops that. Each wake costs tokens, so use a short interval only where an urgent finding cannot wait. With no record of a last check, Scout reads back over its ` + "`lookback`" + `. The values above are the defaults; a source may set its own. Scout wakes when the next source is due.
-
-How often Scout and the agenda suggest a review is ` + "`review_days`" + ` in ` + "`.docket/config.toml`" + `. A ` + "`review: 14d`" + ` line here still works when config.toml sets no ` + "`review_days`" + `.
-
-To stop all checks at night, add a line such as ` + "`quiet: 22:00-07:00`" + ` (local time) beside the values above. Scout then sleeps until the end, and even an urgent finding waits. A source may set its own ` + "`quiet`" + `, or ` + "`quiet: off`" + ` to be checked all night.
+These are the defaults; a source may set its own. ` + "`quiet: 22:00-07:00`" + ` stops all checks in those hours. Each wake costs tokens, so use a short interval only where an urgent finding cannot wait.
 
 ## Sources
 
-One ` + "`### <name>`" + ` section per source: what to read, and what counts as actionable, in plain words. With no sources, Scout does not start.
-
-<!-- For example:
-### Slack #infra
-interval: 10m
-lookback: 1d
-Read #infra. Actionable: a question to the user, a request that names them, or a decision they own. Skip bot posts.
-
-### Downloads
-interval: 1d
-Read new files in ~/Downloads. Actionable: a bill, a form to sign, a ticket or a booking.
--->
+One ` + "`### <name>`" + ` section per source: any ` + "`interval:`, `lookback:`, `quiet:` or `backoff: off`" + ` of its own, one a line, then what to read and what counts as actionable, in plain words. With no sources, Scout does not start.
 `
 
 // gitignore keeps git to text: PDFs, images, media and office files stay in
@@ -317,7 +302,11 @@ When the user says "message chief", "tell scout" or "ask the x8w5 delegate", sen
 
 **A break in the user's work** is when Chief takes up what the other sessions left for it: Scout's queue and finished reports. It comes when the piece of work you are doing with the user is over (a request done, a clarify, review or capture session ended) and when the user asks. The agenda is not one: it lists the queue and waits. It never comes between your questions or between the steps of one piece of work: a turn that ends waiting on the user is not a break.
 
-**Opening a session** takes a new terminal (a window, tab or pane) in this folder that runs the session's command. Never run the command in your own shell: it becomes the new session. ` + "`.docket/space.md`" + ` says how to open a terminal here. When it does not, ask the user once, add the answer to ` + "`.docket/space.md`" + ` and commit. If the user opens terminals themselves, or you cannot, give them the command to run. When you opened the terminal, write what identifies it (such as its ID) to ` + "`.docket/sessions/<session name>.terminal`" + `, replacing what is there. git ignores that folder, so there is nothing to commit; never put it in the brief. A later Chief reads it to close that terminal when the session's work is over. Before you close one, check that it is not your own; then delete the file.
+**Opening a session** takes a new terminal (a window, tab or pane) in this folder that runs the session's command. Never run the command in your own shell: it becomes the new session.
+
+- With a ` + "`.docket/terminal.sh`" + `, run ` + "`sh .claude/skills/docket/terminal.sh open <session name> \"<short title>\" <command>`" + `. It opens the terminal, notes its ID in ` + "`.docket/sessions/<session name>.terminal`" + ` and prints its first screen. When the session's work is over, ` + "`sh .claude/skills/docket/terminal.sh close <session name>`" + ` closes it and never closes your own.
+- Without one, do as ` + "`.docket/space.md`" + ` says. When it does not say, ask the user once how they open terminals. If you can open one with commands, follow ` + "`.claude/skills/docket/terminals.md`" + ` to set up the script; if not, write that in ` + "`.docket/space.md`" + `, commit, and give the user the command to run. A terminal you open by hand you also note by hand, in the same file; before you close it, check that it is not your own.
+- git ignores the notes, so there is nothing to commit; never put a terminal's ID in the brief. A later Chief uses them too.
 
 ## Delegates
 
@@ -325,7 +314,7 @@ Chief hands specific work (research, a decision to prepare, sometimes code) to a
 
 1. Write an action whose body is the brief: the goal, the context, what is settled, and what done looks like. For code work, create a git worktree first and put its path in the brief. Commit it.
 2. Open the delegate in a new terminal (see Sessions), running ` + "`docket delegate <id> --actor agent`" + `. It sets ` + "`waiting_on`" + ` to the session name (` + "`<name>-delegate-<id>`" + `), commits, and starts the session on the brief, with the rules all delegates share in ` + "`.docket/delegate.md`" + `. If that session closes, ` + "`docket delegate <id> --resume`" + ` returns to it, on the same model. It runs on ` + "`delegate_model`" + ` in ` + "`.docket/config.toml`" + `, or the user's default model; add ` + "`--model <name>`" + ` when the brief calls for another, such as a stronger model for hard research or code, or a cheaper one for a routine lookup.
-3. Before you change anything else here, check that ` + "`docket waiting`" + ` lists the item; if it does not, read the error in the new terminal, or ask the user for it. Then note where it opened (see Sessions).
+3. Before you change anything else here, check that ` + "`docket waiting`" + ` lists the item; if it does not, read the error in the new terminal, or ask the user for it. If you opened the terminal by hand, note it (see Sessions).
 4. The session appends a ` + "`## Report`" + ` to the brief and tells the user, not you. The report is the signal: ` + "`docket waiting`" + ` shows it. At a break in the user's work, check for new reports and summarize each for the user. Hold a ` + "`Report ready`" + ` message from a session with older rules for the break too. Send follow-ups by message to the session, or, when it cannot receive one, through the user. When a session messages you mid-work that it is blocked or has something urgent, raise it briefly and go on.
 5. Close the item when the user accepts the outcome: they tell you, the session messages you that they do, or the report has an ` + "`Accepted by the user`" + ` line. Do not ask them to accept it again. Finish any piece of work in progress, then read the report and summarize it. File its suggested next steps yourself, routine ones directly, judgment calls after asking, one at a time; the session never files or commits. Run ` + "`docket done <id> --actor agent`" + `, tell the session the item is closed (it stops without replying), and close its terminal (see Sessions).
 6. Commit any change the session made at the user's direct request; the session lists them in its report.
@@ -336,7 +325,7 @@ When ` + "`.docket/scout.md`" + ` lists sources, Scout watches them: a separate 
 
 1. Never open Scout on your own. When it has sources and is not running, the agenda ends by asking the user whether to open it. When they say yes, open it in a new terminal (see Sessions), running ` + "`docket scout`" + ` (with ` + "`--resume`" + ` when your first prompt says so), and say in one line that it is open. Whether it has sources, and its heartbeat, are in the agenda script's output; do not read ` + "`.docket/scout.md`" + ` for that. Scout is running when your list of sessions shows ` + "`<name>-scout`" + `; check, since its next wake can be hours away. If it is there but its ` + "`next wake`" + ` is more than 15 minutes past, tell it to run a pass. With no such list, it is running when its ` + "`next wake`" + ` is not more than 15 minutes past. It outlives a Chief that starts fresh, and a second one would do the work twice.
 2. Handle Scout's findings. Sort the queue at a break in the user's work (see Sessions), and when an urgent message arrives while no piece of work is in progress. When an urgent message arrives mid-work, raise the urgent finding briefly and leave the queue for the break. Clarify each one yourself. File a routine one directly and commit. Interrupt the user only for an urgent one that needs them. Write the rest to ` + "`Inbox/`" + `, one file each with the source link, Scout's reason and the question you would ask the user, and commit. Keep the source link in every item you file, so Scout can tell it is known. Delete each queued file once you have handled it; git ignores that folder, so there is nothing to commit. When a finding suggests a review, do not file it: offer the user ` + "`/review`" + ` in one line at the break, and drop it if they decline.
-3. Changes to what Scout reads go in ` + "`.docket/scout.md`" + `: edit it when the user says, commit, and tell Scout. To add a source, first look for its recipe in ` + "`.claude/skills/scout/sources/`" + ` (Apple Reminders, Notes, Calendar and Mail, and Antinote) and follow it. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
+3. Changes to what Scout reads go in ` + "`.docket/scout.md`" + `: edit it when the user says, commit, and tell Scout. To add a source, first look for its recipe in ` + "`.claude/skills/scout/sources/`" + ` (Apple Reminders, Notes, Calendar and Mail, and Antinote) and follow it. When a source is read with a query or a script, put that in ` + "`.docket/sources/<source>.sh`" + `, as the recipes do, and only the command to run it in ` + "`.docket/scout.md`" + `: Scout would otherwise write the whole query out again on every pass. Scout never commits; it writes only ` + "`.docket/scout/`" + `, which git ignores and which holds its heartbeat.
 
 ## Space rules
 

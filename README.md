@@ -82,7 +82,7 @@ Claude files, renames, tags, and closes what you say is done. It asks before it 
 
 ### Hand off bigger work
 
-Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief. Then run `docket delegate <id>` in another terminal, which opens a Claude session on that brief. It runs on your default model, or on `delegate_model` in `.docket/config.toml`; `--model <name>` picks another for one brief, and `--resume` keeps it. If your terminal can be driven by commands or a skill, tell Chief how to open a new one, and it does that for you; it saves the answer in `.docket/space.md`.
+Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief. Then run `docket delegate <id>` in another terminal, which opens a Claude session on that brief. It runs on your default model, or on `delegate_model` in `.docket/config.toml`; `--model <name>` picks another for one brief, and `--resume` keeps it. If your terminal can be driven by commands or a skill, tell Chief how to open a new one, and it does that for you; it saves the way in a small script, `.docket/terminal.sh`.
 
 The delegate writes its report in the brief and tells you there, without interrupting Chief. When you are satisfied, tell it "done". Chief then files the next steps and closes the item.
 
@@ -130,6 +130,8 @@ Scout also suggests a review when one is due, in case Chief stays open for weeks
   .docket/
     space.md                 your rules for Claude in this space
     scout.md                 what Scout watches
+    sources/                 scripts that read those sources, where one is needed
+    terminal.sh              how Claude opens a terminal here, if you set it up
     delegate.md              docket's rules for delegates; upgrades rewrite it
     config.toml              settings
 ```
