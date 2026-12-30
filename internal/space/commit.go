@@ -53,8 +53,8 @@ type CommitResult struct {
 	Fixes []string // IDs and dates docket filled in
 }
 
-// Commit validates the space, fills missing IDs and waiting_since dates,
-// refuses added text that looks like a secret, and commits everything with
+// Commit validates the space, refuses added text that looks like a secret,
+// fills missing IDs and waiting_since dates, and commits everything with
 // the reason and actor in the message.
 func (sp *Space) Commit(c Commit) (CommitResult, error) {
 	var res CommitResult
@@ -66,6 +66,11 @@ func (sp *Space) Commit(c Commit) (CommitResult, error) {
 	}
 	if errs := sp.Validate(); len(errs) > 0 {
 		return res, fmt.Errorf("nothing committed; fix these first:\n  %s", strings.Join(errs, "\n  "))
+	}
+	if !c.Force {
+		if err := sp.CheckSecrets(c.Reason); err != nil {
+			return res, err
+		}
 	}
 	fixes, err := sp.fill(c.Today)
 	if err != nil {
@@ -81,16 +86,6 @@ func (sp *Space) Commit(c Commit) (CommitResult, error) {
 	}
 	if staged == "" {
 		return res, nil
-	}
-	if !c.Force {
-		diff, err := Git(sp.Root, "", "diff", "--cached", "-U0", "--no-color", "--text")
-		if err != nil {
-			return res, err
-		}
-		if err := checkSecrets(diff); err != nil {
-			Git(sp.Root, "", "reset", "-q")
-			return res, err
-		}
 	}
 	msg := strings.TrimSpace(c.Reason) + "\n\nActor: " + c.Actor + "\n"
 	if _, err := Git(sp.Root, msg, "commit", "-q", "-F", "-"); err != nil {
@@ -155,22 +150,58 @@ var secretPatterns = []struct {
 	{"password", regexp.MustCompile(`(?i)\b(password|passwd|passcode|pin)\s*[:=]\s*\S+`)},
 }
 
+// CheckSecrets refuses when the reason, or text added since the last commit,
+// looks like a secret. It changes no file. A state command runs it before it
+// changes anything, and Commit before it fills in IDs.
+func (sp *Space) CheckSecrets(reason string) error {
+	if name := secretIn(reason); name != "" {
+		return fmt.Errorf("nothing changed: the reason looks like it contains a %s. git keeps every reason forever; "+
+			"word it without the secret", name)
+	}
+	return checkAdded(sp.Root, "add", "-A")
+}
+
+// checkAdded stages with the git arguments add, looks at the added lines and
+// unstages again.
+func checkAdded(root string, add ...string) error {
+	if _, err := Git(root, "", add...); err != nil {
+		return err
+	}
+	diff, err := Git(root, "", "diff", "--cached", "-U0", "--no-color", "--text")
+	if _, rerr := Git(root, "", "reset", "-q"); err == nil {
+		err = rerr
+	}
+	if err != nil {
+		return err
+	}
+	return checkSecrets(diff)
+}
+
+// secretIn names the kind of secret that text looks like it holds, or "".
+func secretIn(text string) string {
+	for _, p := range secretPatterns {
+		if p.re.MatchString(text) {
+			return p.name
+		}
+	}
+	return ""
+}
+
 // checkSecrets looks at the added lines of a diff.
 func checkSecrets(diff string) error {
 	file := ""
 	for _, l := range strings.Split(diff, "\n") {
 		if strings.HasPrefix(l, "+++ ") {
-			file = strings.TrimPrefix(strings.TrimPrefix(l, "+++ "), "b/")
+			// git ends a name that has a space with a tab.
+			file = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(l, "+++ "), "b/"), "\t")
 			continue
 		}
 		if !strings.HasPrefix(l, "+") {
 			continue
 		}
-		for _, p := range secretPatterns {
-			if p.re.MatchString(l) {
-				return fmt.Errorf("nothing committed: %s looks like it contains a %s. git keeps every version forever; "+
-					"write where the secret lives instead (\"in 1Password: Home Wi-Fi\"). Pass --force if it is not a secret", file, p.name)
-			}
+		if name := secretIn(l); name != "" {
+			return fmt.Errorf("nothing committed: %s looks like it contains a %s. git keeps every version forever; "+
+				"write where the secret lives instead (\"in 1Password: Home Wi-Fi\"). If it is not a secret, docket commit --force takes it, as does docket init --force", file, name)
 		}
 	}
 	return nil

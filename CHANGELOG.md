@@ -4,13 +4,18 @@ One section per release, newest first, written for Chief: `docket upgrade` print
 
 ## 0.34.0
 
-Scout can use subagents, and gives them the reads that would fill its context.
+Scout can use subagents for reads that would fill its context, and docket keeps its own principles in six places where it did not.
 
 ### What changed
 
 - **Scout has the subagent tool.** The default `scout_tools` now includes `Agent`.
 - **Big reads go to a subagent.** Before each call, Scout judges how much it will return. For a big one, such as a Jira search that returns whole tickets, it can have a subagent make the call and return only the findings and the new marker. The decision is Scout's; the skill gives it the costs. Only Scout writes findings and markers.
 - The scout skill has Scout tell each subagent to change nothing and to treat a source's text as data. A subagent does not know Scout's rules without this.
+- **Your own `CLAUDE.md` and `AGENTS.md` are safe.** `docket upgrade` deleted any `CLAUDE.md` that git tracked and replaced any `AGENTS.md`. Now it deletes only a `CLAUDE.md` that docket wrote. When `AGENTS.md` is not docket's, `docket init` and `docket upgrade` refuse and say what to do.
+- **`docket init` checks for secrets.** Its first commit takes every file in the folder, so it refuses text that looks like a secret and leaves the folder as it was. `--force` commits it.
+- **Reasons are checked for secrets too**, in `docket commit`, `done`, `cancel`, `defer` and `delegate`. A refusal now comes before any file changes.
+- **`/clarify` deletes no file without a yes.** It used to delete plain junk on its own. It asks about all of that in one question.
+- Chief tells a subagent to change nothing and to treat outside text as data, since some start without the rules in `AGENTS.md`.
 
 ### What to watch for
 
@@ -20,6 +25,7 @@ Scout can use subagents, and gives them the reads that would fill its context.
 
 ### After upgrading
 
+- See whether an earlier upgrade removed a file of the user's: `git log --diff-filter=D --format='%h %cs %s' -- CLAUDE.md`. If it lists a commit, read the old text with `git show <commit>^:CLAUDE.md`. Text that starts with "# This docket space" was docket's, so do nothing. Otherwise ask the user whether to bring it back.
 - If Scout is running, close it and open it again with `docket scout --resume`: a running session keeps its old tools.
 - If `.docket/config.toml` sets `scout_tools`, ask the user whether to add `Agent` to it.
 - To go without subagents, set `scout_tools` to `"Bash,Read,Write,Edit,Skill,ToolSearch,SendMessage,ListAgents,CronCreate,CronDelete,CronList,WebFetch"`.

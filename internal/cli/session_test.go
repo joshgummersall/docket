@@ -477,7 +477,7 @@ func TestTheNameComesFromConfig(t *testing.T) {
 
 func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	root := newTestSpace(t, "sp")
-	writeFile(t, root, "CLAUDE.md", "old manual\n")
+	writeFile(t, root, "CLAUDE.md", "# This docket space\n\nold rules\n")
 	writeFile(t, root, ".gitignore", "*.pdf\nmy-secret-dir/\n")
 	cfg := strings.Replace(readFile(t, root, ".docket/config.toml"), "waiting_days         = 7", "waiting_days         = 10", 1)
 	cfg = strings.Replace(cfg, `name = "sp"`, `name = "mine"`, 1)
@@ -512,7 +512,7 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	if _, err := run(t, root, "init", "."); err == nil || !strings.Contains(err.Error(), "docket upgrade") {
 		t.Errorf("init on a space: %v", err)
 	}
-	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "CLAUDE.md") != "old manual\n" {
+	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "CLAUDE.md") != "# This docket space\n\nold rules\n" {
 		t.Error("init on a space changed the space")
 	}
 
@@ -566,7 +566,7 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	if st := gitOut(t, root, "status", "--porcelain"); st != "M .docket/space.md\n?? .claude/skills/mine/\n?? Pending.md" {
 		t.Errorf("pending changes swept into the commit: %q", st)
 	}
-	if gitOut(t, root, "show", "HEAD~1:CLAUDE.md") != "old manual" {
+	if gitOut(t, root, "show", "HEAD~1:CLAUDE.md") != "# This docket space\n\nold rules" {
 		t.Error("old CLAUDE.md not in history")
 	}
 

@@ -43,6 +43,7 @@ check 'done refuses other pending changes' 'other changes are pending' docket do
 put Home/note.md 'See [zz9z].'
 check 'commit refuses a dead link' '[zz9z] matches no item' docket commit link
 rm "$t/space/Home/note.md"
+check 'a reason with a secret changes nothing' 'the reason looks like' docket defer g5tr +3w -m 'password: hunter2'
 check 'cancel refuses a project with open items' 'still holds 1 open item' docket cancel 'Home/Kitchen repair/project.md'
 check 'the refusals committed nothing' "$before" git rev-parse HEAD
 check 'the refusals left the space clean' 'clean' sh -c 'test -z "$(git status --porcelain)" && echo clean'

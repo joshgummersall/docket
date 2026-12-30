@@ -224,7 +224,7 @@ func (a *App) delegate(sp *space.Space, it *space.Item, reason string) (string, 
 	if errs := sp.Validate(); len(errs) > 0 {
 		return "", fmt.Errorf("nothing changed; fix these first:\n  %s", strings.Join(errs, "\n  "))
 	}
-	if err := refusePending(sp, it); err != nil {
+	if err := a.refusePending(sp, reason, it); err != nil {
 		return "", err
 	}
 	session, err := sp.Delegate(it, a.now().Local())

@@ -20,9 +20,11 @@ For each file whose outcome you can tell, decide: the outcome, the title (a conc
 
 Filing is routine: make these changes directly and `docket commit "clarify inbox" --actor agent`. Then report them as one list grouped by outcome, do-now items first, one line each: `Inbox/<file> → <outcome> · <path> · tags · dates`, and the commit hash, so the user can name anything to change (`git revert` undoes the lot).
 
-Leave for step 3, not step 2: trashing anything that is not plainly junk, a new area, and anything you are unsure of.
+Leave for step 3, not step 2: every deletion, a new area, and anything you are unsure of.
 
 ## 3. Ask about the rest, one at a time
+
+Delete no file without a yes, plain junk included: git ignores PDFs and images, so a deleted one is gone. Put the files that are plainly junk in one question ("Delete these 3?", each with what it is) and ask it first.
 
 For each file you could not settle: show what it says and what bears on it, your best guess, and one question. Apply each answer and commit with the user's words as the reason.
 
