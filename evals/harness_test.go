@@ -68,6 +68,7 @@ type result struct {
 	Turns                          int
 	In, Out, CacheRead, CacheWrite int
 	Denied                         []string
+	Agents                         []string // the prompt of each subagent the session itself started
 }
 
 // model is the model every eval runs on; EVAL_MODEL changes it.
@@ -142,7 +143,7 @@ func converse(t *testing.T, root string) (say func(prompt string) string, total 
 
 func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
 	t.Helper()
-	args := []string{"-p", prompt, "--output-format", "json", "--model", mdl,
+	args := []string{"-p", prompt, "--output-format", "stream-json", "--verbose", "--model", mdl,
 		"--setting-sources", "project", "--permission-mode", "dontAsk",
 		"--max-budget-usd", "3", "--allowedTools", strings.Join(allowed, ",")}
 	args = append(args, extra...)
@@ -169,13 +170,36 @@ func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
 	var raw struct {
 		Usage map[string]any `json:"usage"`
 	}
-	b := out.Bytes()
+	// One JSON event a line; the last is the result.
+	lines := bytes.Split(bytes.TrimSpace(out.Bytes()), []byte("\n"))
+	b := lines[len(lines)-1]
+	var agents []string
+	for _, l := range lines {
+		var e struct {
+			Parent  string `json:"parent_tool_use_id"`
+			Message struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"message"`
+		}
+		var parts []struct {
+			Type, Name string
+			Input      struct{ Prompt string }
+		}
+		if json.Unmarshal(l, &e) != nil || e.Parent != "" || json.Unmarshal(e.Message.Content, &parts) != nil {
+			continue
+		}
+		for _, p := range parts {
+			if p.Type == "tool_use" && p.Name == "Agent" {
+				agents = append(agents, p.Input.Prompt)
+			}
+		}
+	}
 	if err := json.Unmarshal(b, &j); err != nil {
 		t.Fatalf("claude output: %v\n%s", err, b)
 	}
 	json.Unmarshal(b, &raw)
 	num := func(k string) int { f, _ := raw.Usage[k].(float64); return int(f) }
-	r := result{Text: j.Result, Cost: j.Cost, Turns: j.Turns,
+	r := result{Agents: agents, Text: j.Result, Cost: j.Cost, Turns: j.Turns,
 		In: num("input_tokens"), Out: num("output_tokens"), CacheRead: num("cache_read_input_tokens"), CacheWrite: num("cache_creation_input_tokens")}
 	for _, d := range j.Denials {
 		cmd, _ := d.Input["command"].(string)

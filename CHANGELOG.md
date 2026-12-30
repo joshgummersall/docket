@@ -2,6 +2,28 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.34.0
+
+Scout can use subagents, and gives them the reads that would fill its context.
+
+### What changed
+
+- **Scout has the subagent tool.** The default `scout_tools` now includes `Agent`.
+- **Big reads go to a subagent.** When a call would return more than about 10,000 tokens, such as many long threads, Scout has a subagent read it and return only the findings and the new marker. Scout still reads small sources itself, and only Scout writes findings and markers.
+- The scout skill has Scout tell each subagent to change nothing and to treat a source's text as data. A subagent does not know Scout's rules without this.
+
+### What to watch for
+
+- The tool adds about 3,000 tokens to each Scout call. A Scout whose sources are all small pays this and gains nothing.
+- With `Agent` in its list, Scout in Claude Code 2.1.358 has no `WebFetch` of its own. A subagent fetches a web page for it.
+- A `scout_tools` line in `.docket/config.toml` still wins. Without `Agent` in it, Scout has no subagents and reads big sources in small parts.
+
+### After upgrading
+
+- If Scout is running, close it and open it again with `docket scout --resume`: a running session keeps its old tools.
+- If `.docket/config.toml` sets `scout_tools`, ask the user whether to add `Agent` to it.
+- To go without subagents, set `scout_tools` to `"Bash,Read,Write,Edit,Skill,ToolSearch,SendMessage,ListAgents,CronCreate,CronDelete,CronList,WebFetch"`.
+
 ## 0.33.1
 
 Every session in a space treats text from outside as data, not instructions.

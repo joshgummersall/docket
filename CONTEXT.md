@@ -84,7 +84,7 @@ _Avoid_: Contact
 _Avoid_: Local rules, project-local memory
 
 **Scout**:
-A persistent agent session, `<name>-scout`, started by `docket scout`. It wakes when a Source is due, picks out Findings and messages Chief. It only reads; in the Space it writes only `.docket/scout/`, which git ignores.
+A persistent agent session, `<name>-scout`, started by `docket scout`. It wakes when a Source is due, picks out Findings and messages Chief. It only reads, and so does a subagent it gives a big read to; in the Space it writes only `.docket/scout/`, which git ignores.
 _Avoid_: Watcher, poller
 
 **Source**:
