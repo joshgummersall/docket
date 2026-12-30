@@ -9,7 +9,7 @@ Scout can use subagents, and gives them the reads that would fill its context.
 ### What changed
 
 - **Scout has the subagent tool.** The default `scout_tools` now includes `Agent`.
-- **Big reads go to a subagent.** When a call would return more than about 10,000 tokens, such as many long threads, Scout has a subagent read it and return only the findings and the new marker. Scout still reads small sources itself, and only Scout writes findings and markers.
+- **Big reads go to a subagent.** Before each call, Scout judges how much it will return. For a big one, such as a Jira search that returns whole tickets, it can have a subagent make the call and return only the findings and the new marker. The decision is Scout's; the skill gives it the costs. Only Scout writes findings and markers.
 - The scout skill has Scout tell each subagent to change nothing and to treat a source's text as data. A subagent does not know Scout's rules without this.
 
 ### What to watch for

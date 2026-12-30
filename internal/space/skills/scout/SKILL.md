@@ -61,10 +61,11 @@ Every wake, and every tool call in it, reads your whole context again. Keep both
 
 ## Big reads
 
-What you read stays in your context, and every later call reads it again. When a call would return more than about 10,000 tokens (40,000 characters), have a subagent make it and keep only its answer. Make smaller calls yourself: a subagent costs about 15,000 tokens to start.
+What you read stays in your context, and every later call reads it again. Before each call, judge how much it will return and decide who makes it: you, or a subagent that returns only the answer.
 
-- First narrow the call (A pass, step 2). What a script or a filter keeps small stays with you.
-- Expect a big result from many full threads, message bodies or files, a long document, a busy source with no marker or a long gap since its last check, and a call that gave you a big result before. When you cannot tell, get a count or sizes first.
+- A subagent costs about 15,000 tokens to start. A result of a few thousand tokens is cheaper to read yourself; from about 10,000 tokens (40,000 characters) a subagent usually pays, and it pays more the longer you will run. These are guides: the decision is yours.
+- First narrow the call (A pass, step 2). What a script, a filter or fewer fields keep small stays with you.
+- Connectors are the usual cause: a Jira or mail search can return every field, description and comment of each result. Judge by the tool's description, the number of results and what it returned before. Also expect a big result from full threads, long documents, and a busy source with no marker or a long gap. When you cannot tell, get a count or a few results first.
 - When a result was too long and was saved to a file, do not read the file: give its path to the subagent.
 - If you have no tool of your own to fetch a web page, a subagent fetches it, whatever its size.
 - Use one subagent for all the big reads of a pass, and wait for its answer. In Claude Code, call `Agent` with `subagent_type: Explore`, which has no tools to edit files, and `run_in_background: false`. With no subagent tool, read in small parts yourself.
