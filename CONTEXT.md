@@ -88,7 +88,7 @@ A persistent agent session, `<name>-scout`, started by `docket scout`. It wakes 
 _Avoid_: Watcher, poller
 
 **Source**:
-A stream Scout reads (a Slack channel, Gmail, Jira, a local folder), described with its criteria in plain words in `.docket/scout.md`. A **recipe** in `.claude/skills/scout/sources/` guides Chief in adding a common Source; it is not a Source itself. A query or script that reads a Source is in `.docket/sources/<source>.sh`, and `.docket/scout.md` holds only the command.
+A stream Scout reads (a Slack channel, Gmail, Jira, a local folder), described with its criteria in plain words in `.docket/scout.md`. A **recipe** in `.claude/skills/scout/sources/` guides Chief in adding a common Source; it is not a Source itself. A query or script that reads a Source is in `.docket/sources/<source>.sh`, and `.docket/scout.md` holds only the command. A Source that returns a lot however it is asked may name an agent of its own, `.claude/agents/scout-<source>.md`, which makes its reads.
 
 **Finding**:
 Something in a Source that the user must do, decide, answer or know soon, with its link and its reason. Scout messages Chief an urgent one at once and queues the rest as files in `.docket/scout/findings/`, which Chief sorts at a break in the user's work. Chief files it, raises it, or puts it in the Inbox.
