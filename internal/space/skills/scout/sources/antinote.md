@@ -1,6 +1,6 @@
 # Recipe: Antinote
 
-Chief reads this when the user asks Scout to watch Antinote, a quick-notes app for the Mac. It writes a `### Antinote` section into `.docket/scout.md`. Scout reads the section, not this file.
+Chief reads this when the user asks Scout to watch Antinote, a quick-notes app for the Mac. It writes a `### Antinote` section into `.docket/scout.md`, and the script that the section runs. Scout reads the section, not this file.
 
 ## Before you ask
 
@@ -18,24 +18,30 @@ Chief reads this when the user asks Scout to watch Antinote, a quick-notes app f
 - Which tag marks a note for the space? Suggest `@docket`. Antinote uses markdown, where `#` starts a heading, so a `#` tag does not work here.
 - What in Antinote never needs the user, such as work notes or drafts? Scout skips it.
 
-## Check the query
+## The script
 
-Set SINCE to 30 days ago and run the query once. It must return rows or an empty result, not an error. If it fails on a column name, Antinote changed its database: tell the user and do not write the source.
+Write `.docket/sources/antinote.sh`, as it is here:
+
+```sh
+#!/bin/sh
+# Prints the Antinote notes changed since a time, as JSON. Reads only.
+case "$1" in ""|*[!0-9.]*) echo "usage: antinote.sh <since, in Unix time>" >&2; exit 2 ;; esac
+since=$1
+sqlite3 -json "file:$HOME/Library/Containers/com.chabomakers.Antinote/Data/Library/Application%20Support/cd-v1-notes.sqlite?mode=ro" "select hex(ZID) id, ZLASTMODIFIED+978307200 modified, ZCONTENT content from ZNOTE where length(ZCONTENT)>0 and coalesce(ZSOFTDELETED,0)=0 and coalesce(ZISARCHIVED,0)=0 and coalesce(ZISPRIVATE,0)=0 and coalesce(ZISLOCKED,0)=0 and ZLASTMODIFIED+978307200 > $since and ZLASTMODIFIED+978307200 < unixepoch()-600 order by ZLASTMODIFIED"
+```
+
+Run it once: `sh .docket/sources/antinote.sh "$(date -v-30d +%s)"`. It must print rows or nothing, not an error. If it fails on a column name, Antinote changed its database: delete the script, tell the user and do not write the source.
 
 ## The section
 
-Write this into `.docket/scout.md`, with the user's values in place of the capitals, and commit:
+Write this into `.docket/scout.md`, with the user's values in place of the capitals, and commit it with the script:
 
 ````markdown
 ### Antinote
 lookback: 90d
-The user's quick notes in the Antinote app, in a local database. Read it only with this query, which opens it read-only; replace SINCE with the marker's Unix time:
+The user's quick notes in the Antinote app, in a local database. Read it only with `sh .docket/sources/antinote.sh SINCE`, where SINCE is the marker's Unix time.
 
-```sh
-sqlite3 -json "file:$HOME/Library/Containers/com.chabomakers.Antinote/Data/Library/Application%20Support/cd-v1-notes.sqlite?mode=ro" "select hex(ZID) id, ZLASTMODIFIED+978307200 modified, ZCONTENT content from ZNOTE where length(ZCONTENT)>0 and coalesce(ZSOFTDELETED,0)=0 and coalesce(ZISARCHIVED,0)=0 and coalesce(ZISPRIVATE,0)=0 and coalesce(ZISLOCKED,0)=0 and ZLASTMODIFIED+978307200 > SINCE and ZLASTMODIFIED+978307200 < unixepoch()-600 order by ZLASTMODIFIED"
-```
-
-The query skips private, locked, archived and deleted notes, and notes changed in the last 10 minutes, which the user may still be writing. The marker is the largest `modified` value returned; keep the old one when nothing is returned.
+The script skips private, locked, archived and deleted notes, and notes changed in the last 10 minutes, which the user may still be writing. The marker is the largest `modified` value returned; keep the old one when nothing is returned.
 
 A note whose text contains `TAG` (any letter case) is one the user wants in the space: always queue it, even a plain fact or idea. Read the other notes by the rule below.
 
