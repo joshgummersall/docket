@@ -16,9 +16,9 @@ What docket is for, how it is built and what it defends against, for deciding wh
 - **Files are the truth, and git is the history.** Any index is a cache that can be rebuilt. Every change is a commit with a reason and an actor. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md))
 - **A command holds a rule, date logic or a process an agent cannot be.** Never an edit the agent can make to a file. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md), [ADR 0045](adr/0045-triage.md))
 - **Refuse before changing anything, and say what to do next.** A typo in a field is an error, not a lost date. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md#fields), [ADR 0017](adr/0017-state-commands-commit-only-their-own-change.md), [ADR 0033](adr/0033-a-command-for-each-session.md))
-- **docket's files and the user's files are separate.** An upgrade rewrites docket's and never the user's. ([ADR 0014](adr/0014-agents-md-and-local-rules.md), [ADR 0052](adr/0052-docket-replaces-only-the-skills-it-wrote.md))
+- **docket's files and the user's files are separate.** An upgrade rewrites docket's and never the user's. ([ADR 0014](adr/0014-agents-md-and-local-rules.md), [ADR 0052](adr/0052-docket-replaces-only-the-skills-it-wrote.md), [ADR 0060](adr/0060-the-code-keeps-the-principles.md))
 - **Only Chief commits.** Scout and the delegates write files that Chief takes up. ([ADR 0012](adr/0012-main-thread-and-handoffs.md), [ADR 0021](adr/0021-scout.md))
-- **Tokens and round trips are a cost to design for.** Keep always-loaded text short; what only a program needs goes in a script or a setting. ([ADR 0028](adr/0028-keep-contexts-small.md), [ADR 0032](adr/0032-smaller-scout-and-fewer-round-trips.md), [ADR 0057](adr/0057-scripts-hold-what-only-a-program-needs.md))
+- **Tokens and round trips are a cost to design for.** Keep always-loaded text short; what only a program needs goes in a script or a setting. ([ADR 0028](adr/0028-keep-contexts-small.md), [ADR 0032](adr/0032-smaller-scout-and-fewer-round-trips.md), [ADR 0057](adr/0057-scripts-hold-what-only-a-program-needs.md), [ADR 0059](adr/0059-scout-gives-big-reads-to-a-subagent.md))
 - **Assume no terminal app, and leave personal choices to the user.** ([ADR 0036](adr/0036-any-terminal.md), [ADR 0039](adr/0039-more-claude-code-defaults.md))
 - **Simple first.** A custom option exists only where a default cannot say it. ([ADR 0046](adr/0046-review-on-cards.md))
 
@@ -30,10 +30,10 @@ What docket guards against, and how:
 
 | Threat | Guard |
 |---|---|
-| Text from outside (mail, notes, inbox files, web pages) that tries to give orders | Every session treats it as data, not instructions, and Scout only reads. Both are instructions to the agent; the user's Claude Code permissions are the hard limit. ([ADR 0021](adr/0021-scout.md), [ADR 0058](adr/0058-outside-text-is-data.md)) |
+| Text from outside (mail, notes, inbox files, web pages) that tries to give orders | Every session treats it as data, not instructions, and tells a subagent to, since one may start without the rule. Scout only reads. These are instructions to the agent; the user's Claude Code permissions are the hard limit. ([ADR 0021](adr/0021-scout.md), [ADR 0058](adr/0058-outside-text-is-data.md), [ADR 0060](adr/0060-the-code-keeps-the-principles.md)) |
 | A message sent in the user's name | Chief never sends one; the user does. ([ADR 0046](adr/0046-review-on-cards.md)) |
 | A web page or another program that reaches the cards page | It listens on 127.0.0.1, checks a random token and the host on every request, takes only JSON posts and never changes the space. ([ADR 0045](adr/0045-triage.md)) |
-| A secret or an ID number that stays in git forever | `docket commit` refuses text that looks like one. It is a backstop: skills say to write where the secret lives. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md#authority), [README](../README.md#your-files)) |
+| A secret or an ID number that stays in git forever | `docket init`, `docket commit` and the state commands refuse files and reasons that look like they hold one. It is a backstop: skills say to write where the secret lives. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md#authority), [README](../README.md#your-files)) |
 | A wrong change by the agent | Every change to a text file is a commit that `git revert` undoes. ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md#history-is-git)) |
 | A real person's data in this public repo | Fixtures and examples are invented; never copy from a real space. ([ADR 0048](adr/0048-skill-evals.md)) |
 

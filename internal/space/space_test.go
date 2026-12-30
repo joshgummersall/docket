@@ -22,7 +22,7 @@ func newSpace(t *testing.T) string {
 	} {
 		t.Setenv(k, v)
 	}
-	root, err := Init(filepath.Join(t.TempDir(), "space"), ActorUser, "dev")
+	root, err := Init(filepath.Join(t.TempDir(), "space"), ActorUser, "dev", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,26 +111,25 @@ func TestInitWritesSpaceAndKeepsClaudeMD(t *testing.T) {
 	if got := read(t, root, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false\n}\n" {
 		t.Errorf("settings.json: %q", got)
 	}
-	if _, err := Init(root, ActorUser, "dev"); err == nil {
+	if _, err := Init(root, ActorUser, "dev", false); err == nil {
 		t.Error("init over an existing space succeeded")
 	}
 
-	// A folder with its own CLAUDE.md or AGENTS.md keeps it.
+	// A folder with its own CLAUDE.md keeps it, after an upgrade too (ADR 0060).
 	dir := filepath.Join(t.TempDir(), "mine")
 	write(t, dir, "CLAUDE.md", "my rules\n")
-	write(t, dir, "AGENTS.md", "my agent rules\n")
 	write(t, dir, ClaudeSettings, "{\n  \"model\": \"opus\"\n}\n")
-	if _, err := Init(dir, ActorUser, "dev"); err != nil {
+	if _, err := Init(dir, ActorUser, "dev", false); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, dir, ClaudeSettings); got != "{\n  \"bashEditDiffEnabled\": false,\n  \"viewMode\": \"focus\",\n  \"autoMemoryEnabled\": false,\n  \"respectGitignore\": false,\n  \"includeGitInstructions\": false,\n  \"model\": \"opus\"\n}\n" {
 		t.Errorf("init did not merge settings.json: %q", got)
 	}
-	if got := read(t, dir, "CLAUDE.md"); got != "my rules\n" {
-		t.Errorf("init overwrote CLAUDE.md: %q", got)
+	if _, _, err := Update(dir, ActorUser, "v9.0.0"); err != nil {
+		t.Fatal(err)
 	}
-	if got := read(t, dir, "AGENTS.md"); got != "my agent rules\n" {
-		t.Errorf("init overwrote AGENTS.md: %q", got)
+	if got := read(t, dir, "CLAUDE.md"); got != "my rules\n" {
+		t.Errorf("init or upgrade changed CLAUDE.md: %q", got)
 	}
 }
 
@@ -516,5 +515,112 @@ func TestQuietSettings(t *testing.T) {
 				t.Errorf("quietSettings(%q) gave invalid JSON %q: %v", c.old, got, err)
 			}
 		}
+	}
+}
+
+// docket's manual goes in AGENTS.md, so a user's own stops init and upgrade before they change anything.
+func TestAUsersAgentsFileIsRefused(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "mine")
+	write(t, dir, "AGENTS.md", "my agent rules\n")
+	if _, err := Init(dir, ActorUser, "dev", false); err == nil || !strings.Contains(err.Error(), "AGENTS.md is yours") {
+		t.Errorf("init: %v", err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("a refused init left %v", entries)
+	}
+	// A space made by an older docket, which kept the user's file.
+	root := newSpace(t)
+	if _, err := Git(root, "", "update-ref", "-d", "HEAD"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, root, "AGENTS.md", "my agent rules\n")
+	Git(root, "", "add", "-A")
+	if _, err := Git(root, "", "commit", "-q", "-m", "Create docket space"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Update(root, ActorUser, "v9.0.0"); err == nil || !strings.Contains(err.Error(), "AGENTS.md is yours") {
+		t.Errorf("upgrade: %v", err)
+	}
+	if got := read(t, root, "AGENTS.md"); got != "my agent rules\n" {
+		t.Errorf("upgrade changed AGENTS.md: %q", got)
+	}
+}
+
+// A manual the user edited is still docket's: git has the version docket wrote.
+func TestUpgradeRewritesAnEditedManual(t *testing.T) {
+	root := newSpace(t)
+	write(t, root, "AGENTS.md", "all mine now\n")
+	write(t, root, "CLAUDE.md", manualHeading+"\n")
+	Git(root, "", "add", "-A")
+	if _, err := Git(root, "", "commit", "-q", "-m", "edit"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Update(root, ActorUser, "v9.0.0"); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, root, "AGENTS.md"); got != agentsMD {
+		t.Errorf("AGENTS.md: %q", got[:40])
+	}
+	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); !os.IsNotExist(err) {
+		t.Error("upgrade kept docket's old CLAUDE.md")
+	}
+}
+
+// init commits what is in the folder, so it checks that for secrets first, and leaves no trace when it refuses.
+func TestInitRefusesASecret(t *testing.T) {
+	for _, repo := range []bool{false, true} {
+		dir := filepath.Join(t.TempDir(), "mine")
+		write(t, dir, "notes/wifi.md", "password: hunter2\n")
+		if repo {
+			if _, err := Git(dir, "", "init", "-q"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := Init(dir, ActorUser, "dev", false); err == nil || !strings.Contains(err.Error(), "notes/wifi.md looks like it contains a password") {
+			t.Errorf("repo %v: %v", repo, err)
+		}
+		want := 1
+		if repo {
+			want = 2 // .git stays
+		}
+		if entries, _ := os.ReadDir(dir); len(entries) != want {
+			t.Errorf("repo %v: a refused init left %v", repo, entries)
+		}
+		if _, err := Init(dir, ActorUser, "dev", true); err != nil {
+			t.Errorf("repo %v: with force: %v", repo, err)
+		}
+	}
+	// What the new .gitignore leaves out is not committed, so it is not checked.
+	dir := filepath.Join(t.TempDir(), "scans")
+	write(t, dir, "tax/w2.pdf", "SSN 123-45-6789\n")
+	if _, err := Init(dir, ActorUser, "dev", false); err != nil {
+		t.Error(err)
+	}
+}
+
+// A refused commit changes no file, and a reason is checked like a file.
+func TestRefusedSecretsChangeNothing(t *testing.T) {
+	root := newSpace(t)
+	body := "---\nkind: action\n---\npassword: hunter2\n"
+	write(t, root, "Call Ace.md", body)
+	sp, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := sp.Commit(Commit{Reason: "x", Actor: ActorAgent, Today: time.Now()})
+	if err == nil || len(res.Fixes) != 0 || read(t, root, "Call Ace.md") != body {
+		t.Errorf("%v, %v: %q", err, res.Fixes, read(t, root, "Call Ace.md"))
+	}
+	write(t, root, "Call Ace.md", "---\nkind: action\n---\n")
+	if sp, err = Load(root); err != nil {
+		t.Fatal(err)
+	}
+	c := Commit{Reason: "set the wifi, password: hunter2", Actor: ActorAgent, Today: time.Now()}
+	if _, err := sp.Commit(c); err == nil || !strings.Contains(err.Error(), "the reason looks like") {
+		t.Errorf("reason: %v", err)
+	}
+	c.Force = true
+	if _, err := sp.Commit(c); err != nil {
+		t.Errorf("with force: %v", err)
 	}
 }

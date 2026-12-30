@@ -146,12 +146,13 @@ func (a *App) load() (*space.Space, string, error) {
 }
 
 func (a *App) newInitCommand() *cobra.Command {
-	return &cobra.Command{
+	c := &cobra.Command{
 		Use:   "init [dir]",
 		Short: "Create a space: a git repo with .docket/, Inbox/, _archive/, Resources/, .gitignore, AGENTS.md and skills",
 		Long: `init creates a space in dir (the current folder by default) and commits
 it, with the docket skills in .claude/skills/. A file that already exists in
-the folder is kept; .claude/settings.json gains the keys it lacks, so that Claude
+the folder is kept and committed, so init refuses a folder with text that looks
+like a secret unless --force, and one with an AGENTS.md of your own; .claude/settings.json gains the keys it lacks, so that Claude
 Code opens in focus view, shows no diff for each file a docket command moves,
 keeps no memory outside the space, offers files git ignores in its @ picker,
 and leaves out its own git instructions. On an existing space, init changes
@@ -171,7 +172,7 @@ nothing: use docket upgrade.`,
 			} else if root, err := space.Find(dir); err == nil {
 				dir = root // refused below, rather than a space inside a space
 			}
-			root, err := space.Init(dir, a.actor, a.version)
+			root, err := space.Init(dir, a.actor, a.version, a.force)
 			if err != nil {
 				return err
 			}
@@ -179,6 +180,8 @@ nothing: use docket upgrade.`,
 			return nil
 		},
 	}
+	c.Flags().BoolVar(&a.force, "force", false, "commit files in the folder that look like they hold a secret")
+	return c
 }
 
 func (a *App) newUpgradeCommand() *cobra.Command {
@@ -254,8 +257,8 @@ func (a *App) newCommitCommand() *cobra.Command {
 		Long: `commit checks every tracked file (fields, dates, repeat rules, IDs, where
 areas and projects sit) and every [id] link in every markdown file, then
 assigns IDs to new items, fills waiting_since, and commits all changes in
-the space with the reason and actor in the message. It refuses added text
-that looks like a secret or an identifier (an SSN) unless --force.`,
+the space with the reason and actor in the message. It refuses a reason or
+added text that looks like a secret or an identifier (an SSN) unless --force.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sp, _, err := a.load()
@@ -351,7 +354,7 @@ changes to other files are refused: commit them with their own reason first.`,
 				items = append(items, it)
 				titles = append(titles, it.Title)
 			}
-			if err := refusePending(sp, items...); err != nil {
+			if err := a.refusePending(sp, reason, items...); err != nil {
 				return err
 			}
 			lines, err := sp.Close(items, state, a.now().Local(), a.force)
@@ -374,10 +377,18 @@ changes to other files are refused: commit them with their own reason first.`,
 
 // refusePending stops a state command while changes outside its items are
 // uncommitted: its commit would carry them under its own reason (ADR 0017).
-func refusePending(sp *space.Space, items ...*space.Item) error {
+// It also refuses a secret in the reason or in the items' own pending edits,
+// which the commit would refuse only after the change (ADR 0060).
+func (a *App) refusePending(sp *space.Space, reason string, items ...*space.Item) error {
 	others, err := sp.PendingOutside(items)
-	if err != nil || len(others) == 0 {
+	if err != nil {
 		return err
+	}
+	if len(others) == 0 {
+		if a.force {
+			return nil
+		}
+		return sp.CheckSecrets(reason)
 	}
 	return fmt.Errorf("nothing changed; other changes are pending and need their own reason:\n  %s\ncommit them first: docket commit \"<reason>\"", strings.Join(others, "\n  "))
 }
@@ -419,7 +430,7 @@ today and not after the action's deadline.`,
 			if date == "" {
 				return fmt.Errorf("defer needs a date")
 			}
-			if err := refusePending(sp, it); err != nil {
+			if err := a.refusePending(sp, reason, it); err != nil {
 				return err
 			}
 			line, err := sp.Defer(it, date, today)
