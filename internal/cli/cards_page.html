@@ -66,14 +66,14 @@ button.rc{border-bottom-color:currentColor;font-weight:600}
 <dt>U</dt><dd>Undo: go back a card and clear its answer</dd>
 <dt>? / Esc</dt><dd>Show or hide this list</dd>
 </dl>
-<p class="meta">Chief applies the answers after the last card, so you can still undo.</p>
+<p class="meta">Chief applies nothing until you send the answers, after the last card. Until then you can undo.</p>
 </div></div>
 <script>
 const BOOT=/*BOOT*/{}/*END*/;
 const CARDS=BOOT.cards,GEN=BOOT.scope?BOOT.scope+' · '+BOOT.date:BOOT.date;
 const COL={keep:'--keep',done:'--keep',someday:'--some',later:'--later',cancel:'--cancel',discuss:'--cur'};
 const DEF=['keep','done','later','someday','cancel'];
-const lines={},typed={};let i=0,busy=false,pending=null;const $=s=>document.querySelector(s);
+const lines={},typed={};let i=0,busy=false,pending=null,sent=false;const $=s=>document.querySelector(s);
 $('#gen').textContent=GEN;
 document.querySelectorAll('.ld').forEach(e=>e.textContent=BOOT.laterDays+' days');
 for(const c of CARDS){if(BOOT.answers[c.id]!==undefined)lines[c.id]=BOOT.answers[c.id]}
@@ -105,12 +105,12 @@ function field(c,o){
 function render(){
  const main=$('#main');main.replaceChildren();pending=null;
  $('#prog').style.width=(100*i/CARDS.length)+'%';
- if(i>=CARDS.length){$('#btns').style.display='none';$('#pos').textContent='Done';
+ if(i>=CARDS.length){$('#btns').style.display='none';$('#pos').textContent=sent?'Done':'Ready to send';$('#undo').style.visibility=sent?'hidden':'visible';
   const d=mk('div','card done');d.append(mk('h1',null,'All '+CARDS.length+' cards answered'));
   const s=mk('div','sum');const n={};CARDS.forEach(x=>{const m=(lines[x.id]||'').split(' ')[1];const k=lbl(x,m);n[k]=(n[k]||0)+1});
   for(const k of Object.keys(n)){s.append(mk('span','pill',k+' '+n[k]))}
-  d.append(s);const b=mk('button','primary','Copy the answers');b.onclick=()=>cp(b);d.append(b);
-  d.append(mk('p','meta','Chief has them. Copy only if Chief is not listening.'));main.append(d);return}
+  d.append(s);const b=mk('button','primary',sent?'Copy the answers':'Send to Chief (Enter)');b.onclick=sent?()=>cp(b):finish;d.append(b);
+  d.append(mk('p','meta',sent?'Chief has them. Copy only if Chief is not listening.':'Chief applies nothing until you send. U goes back a card.'));main.append(d);return}
  const c=CARDS[i],r=c.rec||{};const card=mk('div','card');card.id='card';
  const meta=mk('div','meta');[c.project,c.age,c.deferrals?('deferred '+c.deferrals+'×'):null,c.waiting?('waiting on '+c.waiting):null,'['+c.id+']'].filter(Boolean).forEach(t=>meta.append(mk('span','pill',t)));
  card.append(meta,mk('h1',null,c.title));
@@ -142,9 +142,11 @@ async function pick(m){if(i>=CARDS.length||busy)return;const c=CARDS[i],o=opts(c
 async function commit(c,m,value){busy=true;const note=$('#note').value.trim();
  try{const res=await post('/answer',{id:c.id,move:m,value:value,note:note});lines[c.id]=res.line;typed[c.id]={move:m,value:value,note:note,input:value!==''};
   const card=$('#card');card.style.setProperty('--dx',m==='cancel'?'-40px':m==='discuss'?'0px':'40px');card.classList.add('out');
-  await new Promise(r=>setTimeout(r,200));i++;if(i>=CARDS.length)await post('/finish',{});render()}
+  await new Promise(r=>setTimeout(r,200));i++;render()}
  catch(e){fail(e)}finally{busy=false}}
-async function undo(){if(i<=0||busy)return;busy=true;const c=CARDS[i-1];
+async function finish(){if(busy||sent)return;busy=true;
+ try{await post('/finish',{});sent=true;render()}catch(e){fail(e)}finally{busy=false}}
+async function undo(){if(i<=0||busy||sent)return;busy=true;const c=CARDS[i-1];
  try{await post('/undo',{id:c.id});delete lines[c.id];i--;render()}catch(e){fail(e)}finally{busy=false}}
 function cp(b){const t=text();const ok=()=>{b.textContent='Copied (click to copy again)'};
  const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy');ok()}catch(e){b.textContent='Copy failed'}a.remove()};
@@ -155,7 +157,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=
  if(k==='escape'){help(false);return}
  if(k==='?'){e.preventDefault();help();return}
  if(!$('#help').hidden)return;
- if(i>=CARDS.length){if(k==='u')undo();return}
+ if(i>=CARDS.length){if(k==='u')undo();else if(k==='enter'&&!e.repeat&&!sent){e.preventDefault();finish()}return}
  const c=CARDS[i],km=keysOf(c);let m=Object.keys(km).find(x=>km[x]===k)||null;
  if(!m&&isDef(c))m={arrowright:'keep',arrowdown:'later',arrowleft:'cancel'}[k]||null;
  if(m&&!opts(c).some(o=>o.move===m))m=null;

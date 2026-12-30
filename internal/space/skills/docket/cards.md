@@ -57,7 +57,7 @@ Each answer is a line:
 
 `<id> <move> [<value>] [(suggested <move>)] | <title> [| note: <text>]`
 
-The value is a date, or a JSON string for text (decode it: it may hold newlines). `<id> undo` steps a card back; the last line for an id wins. `overrides: keep->cancel 3 (k3f9 m2e4 x8w5)` comes just before the end when answers differed from your suggestions: use it under Learn. `done <n>` ends the run; `stopped <n> of <m> answered` means it ended early. When `done` or `stopped` arrives, stop the Monitor and make sure `docket cards` has exited (stop it by its process or task id if not; it also exits by itself when idle). Without Monitor, tell the user to paste the lines the last card copies.
+The value is a date, or a JSON string for text (decode it: it may hold newlines). `<id> undo` steps a card back; the last line for an id wins. `overrides: keep->cancel 3 (k3f9 m2e4 x8w5)` comes just before the end when answers differed from your suggestions: use it under Learn. `done <n>` ends the run, when the user sends the answers from the last screen: with every card answered and no `done`, they have not sent them yet, and can still undo; `stopped <n> of <m> answered` means it ended early. When `done` or `stopped` arrives, stop the Monitor and make sure `docket cards` has exited (stop it by its process or task id if not; it also exits by itself when idle). Without Monitor, tell the user to paste the lines the last screen copies.
 
 While the user walks, act only on `discuss` lines: raise that card in chat, one question per message, with the facts that bear on it and your suggestion. Change nothing else until `done`, since the user can still undo.
 
