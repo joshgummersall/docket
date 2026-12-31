@@ -1,7 +1,7 @@
 #!/bin/sh
 # Opens and closes the terminals of Scout and the delegates (ADR 0057). Chief runs it.
 #   terminal.sh open <session name> <title> <command...>   opens a terminal that runs the command,
-#     notes its ID in .docket/sessions/<session name>.terminal and prints its first screen
+#     notes its ID in .docket/sessions/ and prints its first screen
 #   terminal.sh close <session name>   closes the terminal noted there and deletes the note
 # How to drive the terminal app is in .docket/terminal.sh, which is the user's (see terminals.md).
 # This file holds what must hold in any app: the ID is noted, and this session's own terminal is
@@ -12,8 +12,9 @@ die() { echo "terminal: $1" >&2; exit 1; }
 usage() { echo "usage: terminal.sh open <session name> <title> <command...> | close <session name>" >&2; exit 2; }
 
 tool=.docket/terminal.sh
-case "$2" in ""|-*|*[!A-Za-z0-9._-]*) usage ;; esac
-note=.docket/sessions/$2.terminal
+case "$2" in ""|-*|*[!A-Za-z0-9._:-]*) usage ;; esac
+# <name>:docket:scout is noted in <name>-scout.terminal, as docket names the session's other files.
+note=.docket/sessions/$(printf '%s' "$2" | sed 's/:docket:/-/; s/:/-/g').terminal
 [ -f "$tool" ] || die "no $tool; see .claude/skills/docket/terminals.md"
 # Without its own ID it cannot tell its own terminal from another, so it does nothing.
 self=$(sh "$tool" self) && [ -n "$self" ] || die "$tool self gave no ID, so nothing was done"

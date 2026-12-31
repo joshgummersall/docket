@@ -10,7 +10,7 @@ Check 1 (Inbox) goes to `/clarify`, which needs real dialog; do it first. For ch
 Use the default moves (no `options`) unless the check below says otherwise. A finding that needs real dialog (break a project down, renegotiate a deadline, record or change a decision) is for `discuss`: the user presses C and you talk it through in chat.
 
 2. **Projects with no next action**: `draft` is the next physical action you propose. Options: `next-action` (text), `keep` ("Keep as is": the project stays, with its deadline, and the finding returns next review), `someday`, `done`, `cancel`. Someday and cancel hide a deadline, so say so in `rec.reason` when the project has one.
-3. **Waiting too long**: `draft` is the follow-up message to the person (read their `People/` file first). Options: `keep` ("Keep waiting"), `follow-up` (text), `cancel`. For a delegate (waiting on `<name>-delegate-<id>`), read its `## Report`: with one, defaults with `done` suggested if they already accepted it (`AGENTS.md`, Delegates); without one, message the session by name and ask where it stands before you build the card.
+3. **Waiting too long**: `draft` is the follow-up message to the person (read their `People/` file first). Options: `keep` ("Keep waiting"), `follow-up` (text), `cancel`. For a delegate (waiting on `<name>:docket:delegate:<id>`), read its `## Report`: with one, defaults with `done` suggested if they already accepted it (`AGENTS.md`, Delegates); without one, message the session by name and ask where it stands before you build the card.
 4. **Deadlines**: defaults; `keep` means on track. Say a risk in `rec.reason`. Moving a deadline is the user's call.
 5. **Deferred 3+ times**: defaults.
 6. **Stale projects**: defaults.

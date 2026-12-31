@@ -50,12 +50,12 @@ check 'the refusals left the space clean' 'clean' sh -c 'test -z "$(git status -
 
 # Sessions, with the stub claude.
 check 'chief needs a terminal' 'needs a terminal' docket chief
-tty 'chief opens its session' 'arg: space-chief' chief
-tty 'scout opens its session' 'arg: space-scout' scout
+tty 'chief opens its session' 'arg: space:docket:chief' chief
+tty 'scout opens its session' 'arg: space:docket:scout' scout
 printf 'Compare gutter guards.\n' >>"$t/space/Home/Clean the gutters.md"
 check 'commit saves an edit' 'Committed' docket commit 'Write the brief' --actor agent
 tty 'delegate opens on the brief' 'arg: Your brief is docket item [g5tr]' 'delegate g5tr'
-check 'the item waits on the delegate' 'waiting on space-delegate-g5tr' docket waiting
+check 'the item waits on the delegate' 'waiting on space:docket:delegate:g5tr' docket waiting
 
 # Upgrade from an older space.
 put .docket/version 0.31.0

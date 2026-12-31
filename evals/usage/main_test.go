@@ -17,7 +17,8 @@ func TestScanNamesTheRole(t *testing.T) {
 	for name, c := range map[string]struct{ log, want string }{
 		"chief":            {`{"type":"user","message":{"content":"You are home-chief, Chief of this space."}}` + "\n", "chief"},
 		"cleared chief":    {clear + hook("You are home-chief, Chief of this space."), "chief"},
-		"hook comes first": {hook("You are home-scout, the Scout.") + clear, "scout"},
+		"new names":        {`{"type":"user","message":{"content":"You are home:docket:chief, Chief of this space."}}` + "\n", "chief"},
+		"hook comes first": {hook("You are home:docket:scout, the Scout.") + clear, "scout"},
 		"cleared delegate": {clear + hook("Your brief is docket item [k3f9]"), "delegate"},
 		"no docket prompt": {clear, "other"},
 	} {

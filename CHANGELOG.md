@@ -2,6 +2,25 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.35.0
+
+Session names have colons between their parts.
+
+### What changed
+
+- Chief is `<name>:docket:chief`, Scout is `<name>:docket:scout`, and a delegate is `<name>:docket:delegate:<id>`. They were `<name>-chief`, `<name>-scout` and `<name>-delegate-<id>`.
+
+### What to watch for
+
+- A delegate that is already open keeps its old name, and its item still waits on that name. Message it by the old name. `docket delegate <id> --resume` still returns to it.
+- `--resume` finds your last Chief and Scout as before. The files in `.docket/sessions/` keep their names.
+
+### After upgrading
+
+1. Look for the old names in `.docket/space.md`, `.docket/scout.md` and the user's own skills, and change those of Chief and Scout. Tell the user about any outside the space that you know of.
+2. Ask the user to close Scout and open it again with `docket scout --resume`, then to do the same with this session and `docket chief --resume`. Until both have their new names, they cannot message each other. Do not open a second Scout because you do not see the new name: look for the old one first.
+3. If the space's `name` in `.docket/config.toml` ends in `docket`, its sessions now say it twice, as in `personal-docket:docket:chief`. Offer the user a shorter name, such as `personal`. Change it only when no delegate is open. A session's files start with the name too, so in the same step rename `<old>-chief.*` and `<old>-scout.*` in `.docket/sessions/` to start with the new name, or `--resume` will not find them.
+
 ## 0.34.0
 
 Scout can use subagents for reads that would fill its context, and docket keeps its own principles in six places where it did not.

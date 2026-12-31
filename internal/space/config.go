@@ -12,8 +12,8 @@ import (
 
 // Config is .docket/config.toml. A key left out keeps its default.
 type Config struct {
-	// Name names the space's agent sessions: <name>-chief and <name>-delegate-<id>
-	// (ADR 0012). Missing, it is derived from the folder name.
+	// Name names the space's agent sessions: <name>:docket:chief and
+	// <name>:docket:delegate:<id> (ADR 0062). Missing, it is derived from the folder name.
 	Name               string `toml:"name"`
 	DeadlineWindowDays int    `toml:"deadline_window_days"`
 	StaleProjectDays   int    `toml:"stale_project_days"`
@@ -83,7 +83,7 @@ const configTemplate = `# docket settings for this space. Each line below shows 
 
 // nameLine is config.toml's name setting.
 func nameLine(name string) string {
-	return "name = \"" + name + "\"   # names this space's agent sessions: " + name + "-chief, " + name + "-delegate-<id>\n"
+	return "name = \"" + name + "\"   # names this space's agent sessions: " + ChiefSession(name) + ", " + DelegateSession(name, "<id>") + "\n"
 }
 
 // ValidModel tells whether m can follow claude --model: a name, never a
@@ -92,7 +92,8 @@ func ValidModel(m string) bool { return !strings.HasPrefix(m, "-") }
 
 var nonName = regexp.MustCompile(`[^a-z0-9]+`)
 
-// validName keeps a session name safe in a shell and in a prompt.
+// validName keeps a space's name safe in a shell, a path and a prompt. It has
+// no colon, which separates the parts of a session's name.
 var validName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 // DerivedName is the space folder's name in lower case, with any run of

@@ -22,6 +22,21 @@ const clearSeed = "The user cleared this session to start fresh, and their next 
 // conversationID matches Claude Code's IDs, which are UUIDs, and never a flag.
 var conversationID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 
+// validSession matches a session's name: words as in validName, separated by
+// colons.
+var validSession = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*(:[A-Za-z0-9][A-Za-z0-9._-]*)*$`)
+
+// sessionStem names a session's files in SessionsDir: <name>-chief for
+// <name>:docket:chief. It is the session's name before ADR 0062, so files
+// from before it still count, and it has no colon, which some disks refuse.
+// terminal.sh does the same.
+func sessionStem(session string) (string, error) {
+	if !validSession.MatchString(session) {
+		return "", fmt.Errorf("session name %q: use letters, digits, '.', '_' and '-', in parts separated by ':'", session)
+	}
+	return strings.ReplaceAll(strings.Replace(session, ":docket:", "-", 1), ":", "-"), nil
+}
+
 // SessionArgs returns the claude arguments that open session, or with resume
 // return to its latest conversation. Names repeat, since each fresh Chief has
 // the same one and /clear keeps it, so resume goes by ID. The ID comes from a
@@ -32,8 +47,9 @@ var conversationID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 func SessionArgs(root, session, seed string, resume bool) ([]string, error) {
 	// The name goes into the hook's shell command and a file path. A delegate's
 	// holds an ID from a file that may not have passed docket commit.
-	if !validName.MatchString(session) {
-		return nil, fmt.Errorf("session name %q: use letters, digits, '.', '_' and '-'", session)
+	stem, err := sessionStem(session)
+	if err != nil {
+		return nil, err
 	}
 	dir := filepath.Join(root, SessionsDir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -46,14 +62,14 @@ func SessionArgs(root, session, seed string, resume bool) ([]string, error) {
 	// tee overwrites even under
 	// noclobber, and what a SessionStart hook prints would go to the agent.
 	// The seed goes in a file so the hook's command needs no quoting.
-	seedFile := SessionsDir + "/" + session + ".seed"
+	seedFile := SessionsDir + "/" + stem + ".seed"
 	if err := os.WriteFile(filepath.Join(root, seedFile), []byte(clearSeed+seed+"\n"), 0o644); err != nil {
 		return nil, err
 	}
 	settings, err := json.Marshal(map[string]any{"hooks": map[string]any{"SessionStart": []any{
 		map[string]any{"hooks": []any{map[string]any{
 			"type":    "command",
-			"command": `tee "$CLAUDE_PROJECT_DIR/` + SessionsDir + "/" + session + `.json" >/dev/null`,
+			"command": `tee "$CLAUDE_PROJECT_DIR/` + SessionsDir + "/" + stem + `.json" >/dev/null`,
 		}}},
 		map[string]any{"matcher": "clear", "hooks": []any{map[string]any{
 			"type":    "command",
@@ -65,7 +81,7 @@ func SessionArgs(root, session, seed string, resume bool) ([]string, error) {
 	}
 	args := []string{"--settings", string(settings)}
 	if resume {
-		id, err := lastConversation(filepath.Join(dir, session+".json"))
+		id, err := lastConversation(filepath.Join(dir, stem+".json"))
 		if err != nil {
 			return nil, err
 		}
@@ -103,10 +119,11 @@ func lastConversation(path string) (string, error) {
 // modelFile holds the model a session last opened with, so --resume
 // keeps it (ADR 0042). It sits beside the session's ID, in machine state.
 func modelFile(root, session string) (string, error) {
-	if !validName.MatchString(session) {
-		return "", fmt.Errorf("session name %q: use letters, digits, '.', '_' and '-'", session)
+	stem, err := sessionStem(session)
+	if err != nil {
+		return "", err
 	}
-	return filepath.Join(root, SessionsDir, session+".model"), nil
+	return filepath.Join(root, SessionsDir, stem+".model"), nil
 }
 
 // SaveSessionModel records the model session opens with; "" for none.
