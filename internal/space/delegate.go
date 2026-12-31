@@ -155,12 +155,20 @@ var rulePath = strings.NewReplacer(`\`, `\\`, "*", `\*`, "?", `\?`, "[", `\[`, "
 
 // DelegateAllow returns the permission rules for a delegate that works outside
 // the space: read all of it, edit only the brief (ADR 0067). A rule's path
-// that starts with // is a full path.
+// that starts with // is a full path. When the space was opened through a
+// link, the rules name its real path too: Claude Code wants both allowed.
 func (sp *Space) DelegateAllow(it *Item) []string {
-	return []string{
-		"Read(/" + rulePath.Replace(filepath.ToSlash(sp.Root)) + "/**)",
-		"Edit(/" + rulePath.Replace(filepath.ToSlash(sp.Abs(it))) + ")",
+	roots := []string{sp.Root}
+	if real, err := filepath.EvalSymlinks(sp.Root); err == nil && real != sp.Root {
+		roots = append(roots, real)
 	}
+	var allow []string
+	for _, root := range roots {
+		allow = append(allow,
+			"Read(/"+rulePath.Replace(filepath.ToSlash(root))+"/**)",
+			"Edit(/"+rulePath.Replace(filepath.ToSlash(root)+"/"+it.Path)+")")
+	}
+	return allow
 }
 
 // CheckWorkDir refuses a folder that a delegate cannot write code in: one that
