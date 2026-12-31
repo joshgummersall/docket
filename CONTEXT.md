@@ -8,7 +8,7 @@ A personal commitment tracker that combines GTD's workflow with PARA's structure
 A git folder of markdown files marked by `.docket/`, made by `docket init`. Commands find it by walking up from the working directory, or from `-C <path>`. One device writes a given space.
 
 **Docket skill**:
-An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (the shared rules) and the workflows (`/interview`, `/clarify`, `/review`), each a folder named after it. `docket upgrade` refreshes them.
+An agent skill that `docket init` writes to the Space's `.claude/skills/` and commits: `docket` (Chief's rules) and the workflows (`/interview`, `/clarify`, `/review`), each a folder named after it. `docket upgrade` refreshes them.
 _Avoid_: Plugin
 
 **Upgrade**:
@@ -80,8 +80,12 @@ A plain file `People/<name>.md`: who someone is to the user, how to reach them, 
 _Avoid_: Contact
 
 **Space rules**:
-`.docket/space.md`: rules, tools and skills particular to that Space, which Chief adds to when the user sets one. `AGENTS.md`, the manual, imports it; `docket upgrade` rewrites the manual and never changes it.
+`.docket/space.md`: rules, tools and skills particular to that Space, which Chief adds to when the user sets one. `AGENTS.md`, which every session loads, imports it; `docket upgrade` rewrites `AGENTS.md` and never changes it.
 _Avoid_: Local rules, project-local memory
+
+**Prune**:
+Checking the user's own rules (the Space rules, Scout's sources, `about-me.md`, their skills) for lines that are stale, repeated, contradictory or in the wrong file, with `/prune`. Chief asks about each finding and never rewords a rule to shorten it.
+_Avoid_: Tune, optimize
 
 **Scout**:
 A persistent agent session, `docket:<name>:scout`, started by `docket scout`. It wakes when a Source is due, picks out Findings and messages Chief. It only reads, and so does a subagent it gives a big read to; in the Space it writes only `.docket/scout/`, which git ignores.

@@ -2,6 +2,31 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.36.0
+
+Every session loads less of docket's own text, and `/prune` tidies the user's rules.
+
+### What changed
+
+- **`AGENTS.md` is much shorter.** Every session loads it, and most of it was for Chief alone. Chief's rules are now in the `docket` skill, which `docket chief` has Chief load. Scout and the delegates start about 4,850 tokens smaller, and Chief 2,000 to 3,800. The rules say what they said.
+- **What Chief needs now and then is in its own file**, `.claude/skills/docket/sessions.md`: opening a terminal, delegates and Scout's findings.
+- **`/prune` is new.** It looks through the user's own rules (`.docket/space.md`, `.docket/scout.md`, `about-me.md`, their skills) for lines that are out of date, said twice, in conflict or in the wrong file. It asks about each one and never rewords a rule to make it shorter. Ask for "only a list" to see the findings and change nothing.
+- **Scout reads a time with no time zone as local time.** It sometimes took one as UTC. East of UTC it could then skip new messages; west of it, it read old ones again.
+
+### What to watch for
+
+- After Claude Code compacts a session, Chief must load the `docket` skill again. `AGENTS.md` tells it to. If Chief ever seems to have forgotten its rules, say "load the docket skill".
+- A session you open with plain `claude` in the space gets Chief's rules only by loading that skill.
+- If you have a skill of your own named `prune`, `docket upgrade` stops and asks you to rename it. Nothing changes until you do.
+
+### After upgrading
+
+1. Load the `docket` skill now: this session still has the old text.
+2. Look in `.docket/space.md`, `.docket/scout.md` and the user's own skills for mentions of a section of `AGENTS.md`, such as "`AGENTS.md`, Delegates". Point them to the `docket` skill, or to its `sessions.md` for terminals, delegates and Scout. Commit.
+3. If Scout has sources, look at the markers in `.docket/scout/*.md`. When one holds a time later than now, tell Scout to read that source again from its `checked:` time less a day.
+4. Ask the user to close Scout and open it again with `docket scout`, then to close this session and run `docket chief`. A fresh start, not `--resume`, gives the smaller size; Scout's progress is in its files. An open delegate can finish as it is.
+5. Tell the user in one line that `/prune` exists. Do not run it unless they say so.
+
 ## 0.35.1
 
 Session names have colons between their parts and start with `docket`.

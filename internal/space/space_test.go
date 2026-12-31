@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -648,5 +649,23 @@ func TestSessionStem(t *testing.T) {
 		if got, err := sessionStem(bad); err == nil {
 			t.Errorf("%q: accepted as %q", bad, got)
 		}
+	}
+}
+
+// The prune skill tells the user's skills from docket's by a list, which must name each one docket ships.
+func TestPruneListsDocketsSkills(t *testing.T) {
+	b, err := skills.ReadFile("skills/prune/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, list, _ := strings.Cut(string(b), "docket's skills are ")
+	list, _, _ = strings.Cut(list, ";")
+	got := regexp.MustCompile("`([^`]+)`").FindAllStringSubmatch(list, -1)
+	var names []string
+	for _, m := range got {
+		names = append(names, m[1])
+	}
+	if want := skillNames(); strings.Join(names, " ") != strings.Join(want, " ") {
+		t.Errorf("the prune skill lists %v; docket ships %v", names, want)
 	}
 }

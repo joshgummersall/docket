@@ -61,6 +61,7 @@ Just talk. Claude matches what you say to a workflow, or you can type its comman
 | Files pile up in `Inbox/` | "Clear my inbox" | `/clarify` |
 | The lists feel stale | "Let's do a review" | `/review` |
 | Many open actions to sort | "Triage my open actions" | `/triage` |
+| Your rules for Claude have piled up | "Prune my rules" | `/prune` |
 
 You can also ask about the past: "What am I waiting on?", "Why did we choose Ace?", "Where is my W-2?"
 

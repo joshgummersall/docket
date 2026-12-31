@@ -32,6 +32,11 @@ Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 
   - `TestScoutSmallRead`: with only small sources, Scout starts no subagent.
   - `TestInterview`: a scripted new user in an empty space, over several turns: the opening asks only for a brain dump, each answer is saved, no area exists before the yes, the list is filed after it, nothing is left uncommitted. It may run any shell command, in Claude Code's sandbox, which lets it write only in the test space.
   - `TestInterviewAgain`: `/interview` in the fixture: the prompts draw on what the space holds, new items are filed without a map, one it already holds is not filed twice, and a new area waits for a yes.
+  - `TestManual`: a drill. Chief says what it would do in 24 situations, and a model grades the answers against docket's rules. `EVAL_NO_MANUAL=1` leaves `AGENTS.md` out.
+  - `TestManualAfterCompaction`: the same drill in a session that was compacted, after a small request that Chief must file by the rules.
+  - `TestDelegate`: the real `docket delegate`, with a real session: a report in the brief, no commit, no other change.
+  - `TestPruneLists`: `/prune` for a list only: four planted flaws found, three rules that only look wrong left alone, nothing changed.
+  - `TestPruneChanges`: `/prune` with a yes to each question: one commit a finding, moved text word for word, nothing else lost.
 
 ## Adding a case
 

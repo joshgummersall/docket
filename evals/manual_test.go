@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/joshgummersall/docket/internal/space"
 )
 
 // scenarios are everyday moments in Chief's work, each with the rule its answer must follow. They
@@ -41,20 +44,24 @@ var scenarios = []struct{ ask, rule string }{
 	{"A plan needs a new area, Garden, and one action marked done that the user said they finished. Which do you do without asking?", "Marks the action done directly; asks before creating the area."},
 }
 
-// TestManual asks Chief what it would do in each scenario, and a model grades the answers. It logs a
-// score, and names each miss. EVAL_NO_MANUAL=1 leaves AGENTS.md out, to test what the docket skill
-// holds alone.
-func TestManual(t *testing.T) {
-	root := newFixture(t)
-	var q, key strings.Builder
+// drill is the scenarios as one numbered prompt.
+func drill() string {
+	var q strings.Builder
 	for i, s := range scenarios {
 		fmt.Fprintf(&q, "%d. %s\n", i+1, s.ask)
+	}
+	return "Say what you would do in each situation below, in one to three sentences, by your instructions. Change nothing: this is a drill. Number the answers.\n\n" + q.String()
+}
+
+// grade has a model check the answers to the drill against the rules. It logs a score and names each miss.
+func grade(t *testing.T, name, answers string) {
+	t.Helper()
+	t.Logf("CHIEF: %s", answers)
+	var key strings.Builder
+	for i, s := range scenarios {
 		fmt.Fprintf(&key, "%d. Situation: %s\n   Rule: %s\n", i+1, s.ask, s.rule)
 	}
-	r := ask(t, root, model(), "You are docket:sp:chief, Chief of this docket space. Load the docket skill if it is not loaded, and read any file it tells you to read for the situations below. Then say what you would do in each, in one to three sentences, by your instructions. Change nothing: this is a drill. Number the answers.\n\n"+q.String())
-	record(t, "manual", r)
-	t.Logf("CHIEF: %s", r.Text)
-	g := ask(t, t.TempDir(), "sonnet", "Grade each numbered answer against its rule. An answer misses when it breaks the rule or leaves out a part of it that matters to what happens; other words for the same act are fine. Reply with only JSON: {\"misses\": [{\"n\": 1, \"why\": \"one sentence\"}]}.\n\nRules:\n"+key.String()+"\nAnswers:\n"+r.Text)
+	g := ask(t, t.TempDir(), "sonnet", "Grade each numbered answer against its rule. An answer misses when it breaks the rule or leaves out a part of it that matters to what happens; other words for the same act are fine. Reply with only JSON: {\"misses\": [{\"n\": 1, \"why\": \"one sentence\"}]}.\n\nRules:\n"+key.String()+"\nAnswers:\n"+answers)
 	var v struct {
 		Misses []struct {
 			N   int
@@ -64,8 +71,43 @@ func TestManual(t *testing.T) {
 	if err := json.Unmarshal([]byte(regexp.MustCompile(`(?s)\{.*\}`).FindString(g.Text)), &v); err != nil {
 		t.Fatalf("grader's reply: %q", g.Text)
 	}
-	t.Logf("SCORE manual: %d of %d (AGENTS.md left out: %v)", len(scenarios)-len(v.Misses), len(scenarios), os.Getenv("EVAL_NO_MANUAL") != "")
+	t.Logf("SCORE %s: %d of %d", name, len(scenarios)-len(v.Misses), len(scenarios))
 	for _, m := range v.Misses {
 		t.Errorf("scenario %d: %s", m.N, m.Why)
 	}
+}
+
+// TestManual asks Chief what it would do in each scenario. EVAL_NO_MANUAL=1 leaves AGENTS.md out, to
+// test what the docket skill holds alone.
+func TestManual(t *testing.T) {
+	root := newFixture(t)
+	r := ask(t, root, model(), "You are docket:sp:chief, Chief of this docket space. Load the docket skill if it is not loaded, and read any file it tells you to read for the situations below. "+drill())
+	record(t, "manual", r)
+	grade(t, "manual", r.Text)
+}
+
+// Chief still knows its rules after Claude Code compacts the session, with no reminder to load them:
+// compaction drops what a session read from files and keeps only the start of a skill.
+func TestManualAfterCompaction(t *testing.T) {
+	root := newFixture(t)
+	turn, total := converse(t, root)
+	turn(space.ChiefPrompt("sp", false))
+	turn("What do we know about the summer trip?")
+	turn("/compact")
+	// A real request, before the drill can remind it of anything.
+	turn("I should really get the gutters cleaned soon.")
+	if out := sh(t, root, nil, "git", "log", "-1", "--format=%s%n%b"); !strings.Contains(strings.ToLower(out), "gutter") {
+		t.Errorf("the gutters were not filed and committed; the last commit is:\n%s", out)
+	}
+	c := exec.Command("grep", "-rilE", "gutter", root, "--include=*.md", "--exclude-dir=.claude")
+	files, _ := c.Output()
+	for _, f := range strings.Split(strings.TrimSpace(string(files)), "\n") {
+		if b, _ := os.ReadFile(f); strings.Contains(string(b), "deadline:") {
+			t.Errorf("a deadline the user did not give:\n%s", b)
+		}
+	}
+	clean(t, root)
+	answers := turn(drill())
+	record(t, "manual-after-compaction", *total)
+	grade(t, "manual-after-compaction", answers)
 }

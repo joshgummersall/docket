@@ -1,6 +1,6 @@
 # Smaller context: slim docket's own text, and ship `/prune`
 
-A proposal for Josh, 2026-12-31. Nothing here is released. The branch `prune-skill` holds a working prototype of part 1 and a [draft skill](SKILL.md) for part 2.
+A proposal for Josh, 2026-12-31. Nothing here is released. The branch `prune-skill` holds a working prototype of part 1 and the [skill](../../../internal/space/skills/prune/SKILL.md) of part 2.
 
 ## Recommendation
 
