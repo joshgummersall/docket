@@ -99,7 +99,7 @@ i=0
 while kill -0 $pid 2>/dev/null && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
 check 'docket cards prints each answer, then done' "p1mb cancel (suggested keep) | Call the plumber
 p1mb undo
-p1mb keep | Call the plumber
+p1mb keep (opened context) | Call the plumber
 d3sk follow-up \"Hi Jordan, \\u003c/script\\u003e\\u003cb\\u003eany news\\u003c/b\\u003e? Tuesday?\" | Get the desk quote
 rule-1 adopt | Adopt the rule?
 rule-1 undo

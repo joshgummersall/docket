@@ -142,9 +142,10 @@ card's moves, never discuss.
 
 Output, one line each:
   cards: <n> cards at <url>
-  <id> <move> [<value>] [(suggested <move>)] | <title> [| note: <text>]
+  <id> <move> [<value>] [(suggested <move>)] [(opened context)] | <title> [| note: <text>]
   <id> undo
   overrides: <suggested>-><move> <count> (<ids>), ...
+  opened context: <n> of <m>
   done <n>
   stopped <n> of <m> answered     (idle or interrupted)
 A later answer carries its date: the triage_later_days setting from today. A
@@ -152,6 +153,9 @@ date answer carries its date; a text answer carries the text as a JSON string,
 so a multi-line message stays on one line.
 The overrides line comes just before done or stopped, when an answer differed
 from its suggestion. It leaves out discuss, which has no outcome yet.
+(opened context) means the user opened the card's context before the answer.
+The opened context line comes only when they did so on most of the answered
+cards that have one, and on three or more.
 The page listens on 127.0.0.1 only, with a token in its address. Its
 port is --port, else cards_port in .docket/config.toml, else any free one, a new
 one each run. A set port keeps one address, so a browser rule can name it; a
@@ -295,6 +299,7 @@ type cardsRun struct {
 	host    string
 	answers map[string]string // card id -> its answer line
 	moves   map[string]string // card id -> the move it took
+	opened  map[string]bool   // card id -> its context was open before the answer
 	active  time.Time
 	done    chan struct{}
 	once    sync.Once
@@ -304,7 +309,7 @@ func newCardsRun(out io.Writer, f cardsFile, date, later string, laterDays int) 
 	b := make([]byte, 16)
 	rand.Read(b)
 	return &cardsRun{out: out, file: f, date: date, later: later, laterDays: laterDays, token: hex.EncodeToString(b),
-		answers: map[string]string{}, moves: map[string]string{}, done: make(chan struct{})}
+		answers: map[string]string{}, moves: map[string]string{}, opened: map[string]bool{}, done: make(chan struct{})}
 }
 
 func (t *cardsRun) card(id string) *cardItem {
@@ -321,7 +326,7 @@ func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // line is the answer for a card, as printed. A text value is a JSON string,
 // so it stays on one line whatever it holds.
-func (t *cardsRun) line(c *cardItem, move, value, note string) string {
+func (t *cardsRun) line(c *cardItem, move, value, note string, opened bool) string {
 	s := c.ID + " " + move
 	switch {
 	case move == "later":
@@ -336,6 +341,9 @@ func (t *cardsRun) line(c *cardItem, move, value, note string) string {
 	}
 	if sug := c.Rec.Move; sug != "" && sug != move {
 		s += " (suggested " + sug + ")"
+	}
+	if opened {
+		s += " (opened context)"
 	}
 	s += " | " + oneLine(c.Title)
 	if note = oneLine(note); note != "" {
@@ -424,10 +432,30 @@ func (t *cardsRun) sayOverrides() {
 	t.say("overrides: %s", strings.Join(kinds, ", "))
 }
 
+// sayOpened says when the user opened the context on most of the answered cards
+// that have one: the visible reasons were too thin (ADR 0067). Fewer than three
+// say nothing. Call it with mu held.
+func (t *cardsRun) sayOpened() {
+	n, m := 0, 0
+	for _, c := range t.file.Cards {
+		if t.moves[c.ID] == "" || c.Context == "" {
+			continue
+		}
+		m++
+		if t.opened[c.ID] {
+			n++
+		}
+	}
+	if n >= 3 && 2*n > m {
+		t.say("opened context: %d of %d", n, m)
+	}
+}
+
 func (t *cardsRun) stopped() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.sayOverrides()
+	t.sayOpened()
 	t.say("stopped %d of %d answered", len(t.answers), len(t.file.Cards))
 }
 
@@ -497,7 +525,10 @@ func (t *cardsRun) post(h func(body []byte) (any, int, error)) http.HandlerFunc 
 var dateRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 func (t *cardsRun) answer(body []byte) (any, int, error) {
-	var in struct{ ID, Move, Value, Note string }
+	var in struct {
+		ID, Move, Value, Note string
+		Opened                bool
+	}
 	if err := json.Unmarshal(body, &in); err != nil {
 		return nil, http.StatusBadRequest, err
 	}
@@ -524,9 +555,11 @@ func (t *cardsRun) answer(body []byte) (any, int, error) {
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	line := t.line(c, in.Move, value, in.Note)
+	opened := in.Opened && c.Context != ""
+	line := t.line(c, in.Move, value, in.Note, opened)
 	t.answers[c.ID] = line
 	t.moves[c.ID] = in.Move
+	t.opened[c.ID] = opened
 	t.say("%s", line)
 	return map[string]string{"line": line}, 0, nil
 }
@@ -543,6 +576,7 @@ func (t *cardsRun) undo(body []byte) (any, int, error) {
 	}
 	delete(t.answers, in.ID)
 	delete(t.moves, in.ID)
+	delete(t.opened, in.ID)
 	t.say("%s undo", in.ID)
 	return map[string]bool{"ok": true}, 0, nil
 }
@@ -555,6 +589,7 @@ func (t *cardsRun) finish([]byte) (any, int, error) {
 	}
 	t.once.Do(func() {
 		t.sayOverrides()
+		t.sayOpened()
 		t.say("done %d", len(t.file.Cards))
 		close(t.done)
 	})

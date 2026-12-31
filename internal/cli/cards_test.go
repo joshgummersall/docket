@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -479,6 +480,70 @@ func TestCardsCountsOverrides(t *testing.T) {
 	}
 	if err := <-errc; err != nil {
 		t.Error(err)
+	}
+}
+
+// An answer says when the user opened the context first, and a run says when they
+// did on most cards (ADR 0067).
+func TestCardsSaysContextWasOpened(t *testing.T) {
+	const flag = " (opened context)"
+	for _, tc := range []struct {
+		name   string
+		opened int // of five cards, the first with no context
+		want   string
+	}{
+		{"most", 4, "opened context: 3 of 4"},
+		{"half", 3, "done 5"},
+		{"none", 0, "done 5"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, cards := cardsSpace(t)
+			var items []string
+			for i := 1; i <= 5; i++ {
+				ctx := "Why."
+				if i == 1 {
+					ctx = ""
+				}
+				items = append(items, fmt.Sprintf(`{"kind":"note","id":"n-%d","title":"N","rec":{"move":"keep"},"context":%q}`, i, ctx))
+			}
+			os.WriteFile(cards, []byte(`{"cards":[`+strings.Join(items, ",")+`]}`), 0o644)
+			base, tok, next, errc := runCards(t, root, cards)
+			post := func(path, body string) {
+				res, err := http.Post(base+path+"?t="+tok, "application/json", strings.NewReader(body))
+				if err != nil {
+					t.Fatal(err)
+				}
+				res.Body.Close()
+			}
+			answer := func(i int, opened bool, want string) {
+				t.Helper()
+				post("/answer", fmt.Sprintf(`{"id":"n-%d","move":"cancel","note":"no","opened":%t}`, i, opened))
+				if got := next(); got != want {
+					t.Errorf("answer line:\n got %q\nwant %q", got, want)
+				}
+			}
+			// An undo clears the flag with the answer.
+			answer(5, true, "n-5 cancel (suggested keep)"+flag+" | N | note: no")
+			post("/undo", `{"id":"n-5"}`)
+			next()
+			for i := 1; i <= 5; i++ {
+				f := ""
+				if i <= tc.opened && i > 1 {
+					f = flag
+				}
+				answer(i, i <= tc.opened, fmt.Sprintf("n-%d cancel (suggested keep)%s | N | note: no", i, f))
+			}
+			post("/finish", "{}")
+			if got := next(); got != tc.want {
+				t.Errorf("after the answers: %q, want %q", got, tc.want)
+			}
+			if tc.want != "done 5" {
+				next()
+			}
+			if err := <-errc; err != nil {
+				t.Error(err)
+			}
+		})
 	}
 }
 
