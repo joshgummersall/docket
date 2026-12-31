@@ -1061,3 +1061,148 @@ func TestResumeAfterTheNamesChanged(t *testing.T) {
 		t.Errorf("delegate: %q", got)
 	}
 }
+
+// newRepo makes a git repo with a linked worktree, and returns the worktree.
+func newRepo(t *testing.T) string {
+	t.Helper()
+	repo := filepath.Join(t.TempDir(), "app")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitOut(t, repo, "init", "-q")
+	gitOut(t, repo, "commit", "-q", "--allow-empty", "-m", "start")
+	gitOut(t, repo, "worktree", "add", "-q", "-b", "task", repo+"-task")
+	return repo + "-task"
+}
+
+// A delegate for code starts in the repo's worktree, with the space's rules
+// named in its prompt, and docket remembers where (ADR 0067).
+func TestDelegateInAnotherRepo(t *testing.T) {
+	root := newTestSpace(t, "Josh's space")
+	wt := newRepo(t)
+	rel := "Home/Fix [the] app (again).md"
+	writeFile(t, root, rel, brief)
+	if _, err := run(t, root, "commit", "brief"); err != nil {
+		t.Fatal(err)
+	}
+	var dir string
+	var got []string
+	call := func(args ...string) error {
+		a := NewApp(&bytes.Buffer{})
+		a.getwd = func() (string, error) { return root, nil }
+		a.terminal = func() bool { return true }
+		dir, got = "", nil
+		a.claude = func(d string, args []string) error { dir, got = d, args; return nil }
+		return a.run(args)
+	}
+	if err := call("delegate", "x8w5", "--in", wt); err != nil {
+		t.Fatal(err)
+	}
+	if dir != wt {
+		t.Errorf("claude started in %s, want %s", dir, wt)
+	}
+	prompt := got[len(got)-1]
+	for _, s := range []string{filepath.Join(root, rel), wt, filepath.Join(root, ".docket/delegate.md"), filepath.Join(root, "AGENTS.md"), filepath.Join(root, ".docket/space.md"), "Code in a repo"} {
+		if !strings.Contains(prompt, s) {
+			t.Errorf("prompt lacks %q: %s", s, prompt)
+		}
+	}
+	if !strings.Contains(readFile(t, root, ".docket/delegate.md"), "\n## Code in a repo\n") {
+		t.Error("the rules lack the section the prompt names")
+	}
+	if slices.Contains(got, "--add-dir") {
+		t.Error("--add-dir would load Chief's skills")
+	}
+	var settings struct {
+		Permissions struct{ Allow []string }
+		Hooks       struct {
+			SessionStart []struct{ Hooks []struct{ Command string } }
+		}
+	}
+	if err := json.Unmarshal([]byte(got[slices.Index(got, "--settings")+1]), &settings); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Read(/" + root + "/**)", "Edit(/" + root + `/Home/Fix \[the\] app (again).md)`}
+	if !slices.Equal(settings.Permissions.Allow, want) {
+		t.Errorf("allow %q, want %q", settings.Permissions.Allow, want)
+	}
+	// Claude Code runs the hooks in the worktree.
+	for i, in := range []string{`{"session_id":"in-the-repo"}`, ""} {
+		hook := exec.Command("sh", "-c", settings.Hooks.SessionStart[i].Hooks[0].Command)
+		hook.Dir = wt
+		hook.Env = append(os.Environ(), "CLAUDE_PROJECT_DIR="+wt)
+		hook.Stdin = strings.NewReader(in)
+		out, err := hook.CombinedOutput()
+		if err != nil || (i == 1) != strings.Contains(string(out), prompt) {
+			t.Errorf("hook %d: %v, printed %q", i, err, out)
+		}
+	}
+	if st := gitOut(t, root, "status", "--porcelain") + gitOut(t, wt, "status", "--porcelain"); st != "" {
+		t.Errorf("git sees new files:\n%s", st)
+	}
+
+	// Opening it again or resuming it goes back to the worktree.
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	for _, args := range [][]string{{"--resume"}, {"--resume", "--in", wt}, {}} {
+		if err := call(append([]string{"delegate", "x8w5"}, args...)...); err != nil || dir != wt {
+			t.Errorf("%v: claude in %q, %v", args, dir, err)
+		}
+		if i := slices.Index(got, "--resume"); (len(args) > 0) != (i >= 0) || i >= 0 && got[i+1] != "in-the-repo" {
+			t.Errorf("%v: claude with %q", args, got)
+		}
+	}
+	other := newRepo(t)
+	if err := call("delegate", "x8w5", "--resume", "--in", other); err == nil || !strings.Contains(err.Error(), "last opened in "+wt) || got != nil {
+		t.Errorf("resume in another folder: %v", err)
+	}
+	if err := call("delegate", "x8w5", "--in", other); err != nil || dir != other {
+		t.Errorf("a new session in another worktree: claude in %q, %v", dir, err)
+	}
+	if err := os.RemoveAll(other); err != nil {
+		t.Fatal(err)
+	}
+	if err := call("delegate", "x8w5", "--resume"); err == nil || !strings.Contains(err.Error(), "no folder at "+other) || got != nil {
+		t.Errorf("resume after the worktree is gone: %v", err)
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head {
+		t.Error("opening it again committed")
+	}
+}
+
+func TestDelegateInRefuses(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	writeFile(t, root, "Home/Plan.md", brief)
+	if _, err := run(t, root, "commit", "brief"); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(filepath.Join(root, "Home"), link); err != nil {
+		t.Fatal(err)
+	}
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	for in, msg := range map[string]string{
+		filepath.Join(root, "missing"):   "no folder at",
+		filepath.Join(root, "AGENTS.md"): "no folder at",
+		"Home":                           "is in the space",
+		root:                             "is in the space",
+		link:                             "is in the space",
+		t.TempDir():                      "not in a git worktree",
+		"":                               "--in is empty",
+	} {
+		// run fails the test if claude is launched.
+		if _, err := run(t, root, "delegate", "x8w5", "--in", in); err == nil || !strings.Contains(err.Error(), msg) {
+			t.Errorf("--in %q: %v, want %q", in, err, msg)
+		}
+	}
+	if gitOut(t, root, "rev-parse", "HEAD") != head || readFile(t, root, "Home/Plan.md") != brief {
+		t.Error("a refused --in changed the space")
+	}
+	// A delegate that opened in the space resumes there.
+	open(t, root, "delegate", "x8w5")
+	if _, err := run(t, root, "delegate", "x8w5", "--resume", "--in", newRepo(t)); err == nil || !strings.Contains(err.Error(), "last opened in the space") {
+		t.Errorf("resume elsewhere: %v", err)
+	}
+	if dir, _ := open(t, root, "delegate", "x8w5", "--resume"); dir != root {
+		t.Errorf("resume opened in %s", dir)
+	}
+}

@@ -2,6 +2,30 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.37.0
+
+A delegate can write code in another repo.
+
+### What changed
+
+- **`docket delegate <id> --in <folder>` opens the delegate in a worktree of another repo.** It gets that repo's instructions, skills and settings, which it did not when it started in the space. The brief, `waiting_on`, the report and closing work as for every delegate. Without `--in`, nothing changes.
+- **docket does not create the worktree; Chief does**, as `.docket/space.md` says. The steps are in the `docket` skill's `sessions.md`, under Code.
+- **The session may read all of the space and edit only its brief there.** The user's own Claude Code permissions decide everything else.
+- **`.docket/delegate.md` has a new section, "Code in a repo"**: commit in the worktree, push or open a pull request only on the user's word in that session, put nothing from the space in the repo unless the brief says to.
+- **Before Chief closes a code item, it checks the worktree** for changes that are not committed and commits that are not pushed.
+
+### What to watch for
+
+- The user says yes to a push in the delegate's own terminal. A yes that Chief passes on does not count.
+- Claude Code may ask in the new terminal whether to trust the folder. The user answers it there.
+- docket remembers the folder, so `--resume` needs no `--in`. If the worktree was removed, `--resume` is refused; run the command without `--resume` and with a new `--in`.
+
+### After upgrading
+
+- Load the `docket` skill again, and read its `sessions.md` before you delegate code.
+- If `.docket/space.md` has the user's own way to do code work, show them what is new and ask whether to change it.
+- A code delegate that is already open in the space goes on as before.
+
 ## 0.36.2
 
 Scout's and each delegate's terminal is titled with its session name.

@@ -170,7 +170,7 @@ The one agent session (today, Claude Code) at a time that works in a Space for t
 _Avoid_: Main thread
 
 **Delegate**:
-An agent session, `docket:<name>:delegate:<id>`, that works one Action's Brief and appends a Report. `docket delegate` makes the Action a Waiting for on it (`waiting_on: docket:home:delegate:x8w5`) and opens it. A delegate never commits.
+An agent session, `docket:<name>:delegate:<id>`, that works one Action's Brief and appends a Report. `docket delegate` makes the Action a Waiting for on it (`waiting_on: docket:home:delegate:x8w5`) and opens it, in the Space or, with `--in`, in a git worktree of the repo whose code the Brief changes. A delegate never commits in the Space; in that worktree it commits, and pushes only on the user's word in its own session.
 _Avoid_: Handoff, helper
 
 **Brief**:
