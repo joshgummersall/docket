@@ -50,6 +50,8 @@ try {
   };
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
   await sleep(600);
+  const { result: at } = await send('Runtime.evaluate', { expression: 'location.protocol' });
+  if (at.value === 'chrome-error:') throw new Error(`${url}: cannot be reached`);
   await show('open');
   for (const s of steps) try {
     const i = s.indexOf(':'), kind = s.slice(0, i), arg = s.slice(i + 1);
