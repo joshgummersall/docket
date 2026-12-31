@@ -30,7 +30,7 @@ func TestTerminalScript(t *testing.T) {
 		out, err := c.CombinedOutput()
 		return string(out), err
 	}
-	open := []string{"open", "sp-scout", "Two words", "docket", "scout", "a b"}
+	open := []string{"open", "sp-scout", "docket", "scout", "a b"}
 	if out, err := term("me", "new", open...); err == nil || !strings.Contains(out, "terminals.md") {
 		t.Errorf("no .docket/terminal.sh: %v %s", err, out)
 	}
@@ -38,7 +38,7 @@ func TestTerminalScript(t *testing.T) {
 	note := filepath.Join(root, ".docket/sessions/sp-scout.terminal")
 
 	out, err := term("me", "new", open...)
-	if err != nil || !strings.Contains(out, "Two words\ndocket\nscout\na b\n") {
+	if err != nil || !strings.Contains(out, "Scout\ndocket\nscout\na b\n") {
 		t.Fatalf("open: %v %s", err, out)
 	}
 	if b, _ := os.ReadFile(note); string(b) != "new\n" {
@@ -78,10 +78,49 @@ func TestTerminalScript(t *testing.T) {
 			t.Errorf("ID %q: noted", id)
 		}
 	}
-	for _, args := range [][]string{{}, {"open", "../x", "t", "c"}, {"open", "x", "t"}, {"close"}, {"list", "x"}} {
+	for _, args := range [][]string{{}, {"open", "../x", "c"}, {"open", "x"}, {"close"}, {"list", "x"}} {
 		if out, err := term("me", "new", args...); err == nil || !strings.Contains(out, "usage") {
 			t.Errorf("%v: %v %s", args, err, out)
 		}
+	}
+}
+
+// A delegate's terminal is titled with its session's name, also through a .docket/terminal.sh from
+// before 0.36.2. Scout's title stays Scout, which such a script may look for.
+func TestTerminalTitles(t *testing.T) {
+	root := newTestSpace(t, "sp")
+	branching := "# Scout gets a split.\nif [ \"$1\" = open ] && [ \"$2\" = Scout ]; then echo split >\"$TERMS/split\"; fi\n" + fakeTerminal
+	const scout, delegate = "docket:sp:scout", "docket:sp:delegate:x8w5"
+	for _, tt := range []struct {
+		name, script string
+		args         []string
+		want         string
+		split        bool
+	}{
+		{"scout", fakeTerminal, []string{scout, "docket", "scout"}, "Scout\ndocket\nscout\n", false},
+		{"resumed scout", fakeTerminal, []string{scout, "docket", "scout", "--resume"}, "Scout\ndocket\nscout\n--resume\n", false},
+		{"delegate", fakeTerminal, []string{delegate, "docket", "delegate", "x8w5"}, delegate + "\ndocket\ndelegate\nx8w5\n", false},
+		{"delegate from before 0.35.0", fakeTerminal, []string{"sp-delegate-x8w5", "docket", "delegate", "x8w5"}, "sp-delegate-x8w5\ndocket\ndelegate\nx8w5\n", false},
+		{"the old call with a title", fakeTerminal, []string{delegate, "Weekly digest", "docket", "delegate", "x8w5"}, delegate + "\ndocket\ndelegate\nx8w5\n", false},
+		{"a program that runs docket", fakeTerminal, []string{delegate, "env", "docket", "delegate", "x8w5"}, delegate + "\nenv\ndocket\ndelegate\nx8w5\n", false},
+		{"a script that looks for Scout", branching, []string{scout, "docket", "scout"}, "Scout\ndocket\nscout\n", true},
+		{"its delegates", branching, []string{delegate, "docket", "delegate", "x8w5"}, delegate + "\ndocket\ndelegate\nx8w5\n", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			writeFile(t, root, ".docket/terminal.sh", tt.script)
+			terms := t.TempDir()
+			c := exec.Command("sh", append([]string{filepath.Join(root, ".claude/skills/docket/terminal.sh"), "open"}, tt.args...)...)
+			c.Env = append(os.Environ(), "SELF=me", "FAKE_ID=new", "TERMS="+terms, "DOCKET_TERMINAL_WAIT=0")
+			if out, err := c.CombinedOutput(); err != nil {
+				t.Fatalf("%v %s", err, out)
+			}
+			if got := readFile(t, terms, "new"); got != tt.want {
+				t.Errorf("title and command:\n%swant:\n%s", got, tt.want)
+			}
+			if _, err := os.Stat(filepath.Join(terms, "split")); (err == nil) != tt.split {
+				t.Errorf("split: %v, want %v", err == nil, tt.split)
+			}
+		})
 	}
 }
 
@@ -109,13 +148,13 @@ func TestRexTerminalRecipe(t *testing.T) {
 		}
 		return string(out)
 	}
-	run("open", "docket:sp:scout", "Scout", "docket", "scout")
+	run("open", "docket:sp:scout", "docket", "scout")
 	if got := readFile(t, root, ".docket/sessions/sp-scout.terminal"); got != "block:new\n" {
 		t.Errorf("noted %q", got)
 	}
 	run("close", "docket:sp:scout")
 	log := readFile(t, bin, "rex.log")
-	if !strings.Contains(log, "--focus=false --json -- docket scout\n") || !strings.HasSuffix(log, "block close block:new\n") {
+	if !strings.Contains(log, "window new Scout -c ") || !strings.Contains(log, "--focus=false --json -- docket scout\n") || !strings.HasSuffix(log, "block close block:new\n") {
 		t.Errorf("rex calls:\n%s", log)
 	}
 }
