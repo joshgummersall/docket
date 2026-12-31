@@ -4,23 +4,24 @@ One section per release, newest first, written for Chief: `docket upgrade` print
 
 ## 0.36.2
 
-A delegate's terminal is titled with its session name.
+Scout's and each delegate's terminal is titled with its session name.
 
 ### What changed
 
-- **A delegate's tab or window is now titled `docket:<name>:delegate:<id>`**, the name that docket uses for the session, so the user can match a tab to its item. Before, Chief chose a short title.
+- **A terminal's title is now the name of the session in it**: `docket:<name>:scout` for Scout, `docket:<name>:delegate:<id>` for a delegate. The user can match a tab to its session and item. Before, Chief chose a short title.
 - **`.claude/skills/docket/terminal.sh open` no longer takes a title**: give it the session name, then the command. A title before `docket` is still accepted, and ignored.
 
 ### What to watch for
 
-- `.docket/terminal.sh` is the user's, and it does not change. It still gets a title and a command.
-- Scout's terminal is still titled `Scout`.
+- `.docket/terminal.sh` is the user's, and `docket upgrade` does not change it. It still gets a title and a command.
+- **If that file looks for the title `Scout`**, for example to open Scout in a split, it no longer finds it: Scout opens in a tab until the user edits that line, as below.
 - A terminal that is already open keeps its title.
 
 ### After upgrading
 
 - Load the `docket` skill again, and read its `sessions.md` before you open a terminal.
 - If `.docket/space.md` shows the `open` command with a title, take the title out.
+- Run `grep -n Scout .docket/terminal.sh`. If a line there compares the title with `Scout`, show the user this edit, make it when they agree, and commit. Match a title that ends in `:scout`: `if [ "$title" = Scout ]; then` becomes `if [ "${title%:scout}" != "$title" ]; then`, and in a `case`, `Scout)` becomes `*:scout)`.
 
 ## 0.36.1
 

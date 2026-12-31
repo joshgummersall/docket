@@ -7,7 +7,7 @@ Chief reads this once, to set up how it opens and closes the terminals of Scout 
 `sh .docket/terminal.sh` runs in the space's folder and takes one of four verbs:
 
 - `self` prints the ID of the terminal that this shell runs in.
-- `open <title> <command...>` opens a new terminal in this folder that runs the command, without taking the focus, and prints the new terminal's ID and nothing else. The title is the session name, such as `docket:<name>:delegate:<id>`, or `Scout`: show it whole and unchanged, so the user can match the terminal to its session.
+- `open <title> <command...>` opens a new terminal in this folder that runs the command, without taking the focus, and prints the new terminal's ID and nothing else. The title is the session name, such as `docket:<name>:scout` or `docket:<name>:delegate:<id>`: show it whole and unchanged, so the user can match the terminal to its session.
 - `show <id>` prints what is on that terminal's screen.
 - `close <id>` closes that terminal.
 

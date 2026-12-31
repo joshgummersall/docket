@@ -1,7 +1,7 @@
 #!/bin/sh
 # Opens and closes the terminals of Scout and the delegates (ADR 0057). Chief runs it.
 #   terminal.sh open <session name> <command...>   opens a terminal that runs the command, titled with the
-#     session name (Scout's: Scout), notes its ID in .docket/sessions/ and prints its first screen
+#     session name, notes its ID in .docket/sessions/ and prints its first screen
 #   terminal.sh close <session name>   closes the terminal noted there and deletes the note
 # How to drive the terminal app is in .docket/terminal.sh, which is the user's (see terminals.md).
 # This file holds what must hold in any app: the ID is noted, and this session's own terminal is
@@ -26,8 +26,6 @@ case "$1" in
     # Before 0.36.2 Chief gave a title before the command. Drop one that an old rule still gives, but not
     # a program that runs docket, such as env.
     if [ "$2" = docket ] && ! command -v "$1" >/dev/null; then shift; fi
-    # Scout's title stays Scout: a user's script may look for it, to pick a split, say.
-    case "$title" in *[:-]scout) title=Scout ;; esac
     id=$(sh "$tool" open "$title" "$@") || die "$tool open failed; look for a new terminal before you try again"
     [ -n "$id" ] && [ "$(printf '%s\n' "$id" | wc -l)" -eq 1 ] || die "$tool open must print one ID and nothing else; it printed: $id"
     [ "$id" != "$self" ] || die "$tool open printed this session's own ID, not the new terminal's; fix it. Nothing was noted"
