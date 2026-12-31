@@ -57,6 +57,20 @@ check 'commit saves an edit' 'Committed' docket commit 'Write the brief' --actor
 tty 'delegate opens on the brief' 'arg: Your brief is docket item [g5tr]' 'delegate g5tr'
 check 'the item waits on the delegate' 'waiting on docket:space:delegate:g5tr' docket waiting
 
+# A delegate that writes code starts in a worktree of another repo.
+"$in" sh -c "git init -q '$t/app' && cd '$t/app' && git commit -q --allow-empty -m start && git worktree add -q -b leak '$t/app leak'"
+put Home/Fix_the_app.md '---\nkind: action\nid: f1xa\n---\nFix the leak in the app.'
+check 'commit saves the code brief' 'Committed' docket commit 'Brief the app fix' --actor agent
+before=$("$in" git rev-parse HEAD)
+inrepo() { check "$1" "$2" python3 -c 'import pty, sys; pty.spawn(sys.argv[1:])' docket delegate f1xa --in "$3"; }
+inrepo '--in refuses a folder in the space' 'is in the space' "$t/space/Home"
+inrepo '--in refuses a folder in no repo' 'not in a git worktree' "$t/home"
+inrepo '--in refuses a missing folder' 'no folder at' "$t/none"
+check 'the refusals did not delegate the item' "$before" git rev-parse HEAD
+inrepo 'delegate --in starts in the worktree' "STUB claude in $t/app leak" "$t/app leak"
+tty 'delegate --resume returns to the worktree' "STUB claude in $t/app leak" 'delegate f1xa --resume'
+check 'the code delegate is a Waiting for' 'waiting on docket:space:delegate:f1xa' docket waiting
+
 # Upgrade from an older space.
 put .docket/version 0.31.0
 "$in" sh -c 'git add -A && git commit -qm "An older space"'
