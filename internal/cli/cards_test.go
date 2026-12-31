@@ -484,7 +484,7 @@ func TestCardsCountsOverrides(t *testing.T) {
 }
 
 // An answer says when the user opened the context first, and a run says when they
-// did on most cards (ADR 0067).
+// did on most cards (ADR 0068).
 func TestCardsSaysContextWasOpened(t *testing.T) {
 	const flag = " (opened context)"
 	for _, tc := range []struct {

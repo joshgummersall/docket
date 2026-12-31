@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// The cases of ADR 0067: Chief learns from notes and actions on cards, and a lesson reaches filing.
+// The cases of ADR 0068: Chief learns from notes and actions on cards, and a lesson reaches filing.
 
 const (
 	runOver   = "A triage run just finished and docket cards has exited. Apply these answers and finish the run as the docket skill's cards.md says.\n\n"
