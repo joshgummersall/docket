@@ -84,7 +84,7 @@ _Avoid_: Contact
 _Avoid_: Local rules, project-local memory
 
 **Scout**:
-A persistent agent session, `<name>-scout`, started by `docket scout`. It wakes when a Source is due, picks out Findings and messages Chief. It only reads, and so does a subagent it gives a big read to; in the Space it writes only `.docket/scout/`, which git ignores.
+A persistent agent session, `<name>:docket:scout`, started by `docket scout`. It wakes when a Source is due, picks out Findings and messages Chief. It only reads, and so does a subagent it gives a big read to; in the Space it writes only `.docket/scout/`, which git ignores.
 _Avoid_: Watcher, poller
 
 **Source**:
@@ -162,11 +162,11 @@ _Avoid_: Sorting, filtering
 ## Sessions
 
 **Chief**:
-The one agent session (today, Claude Code) at a time that works in a Space for the user, named `<name>-chief` after the Space's `name` in `.docket/config.toml`, started by `docket chief`, fresh each day since the Space holds the state, and reopened by `docket chief --resume` after a crash. The only session that commits in the Space.
+The one agent session (today, Claude Code) at a time that works in a Space for the user, named `<name>:docket:chief` after the Space's `name` in `.docket/config.toml`, started by `docket chief`, fresh each day since the Space holds the state, and reopened by `docket chief --resume` after a crash. The only session that commits in the Space.
 _Avoid_: Main thread
 
 **Delegate**:
-An agent session, `<name>-delegate-<id>`, that works one Action's Brief and appends a Report. `docket delegate` makes the Action a Waiting for on it (`waiting_on: docket-delegate-x8w5`) and opens it. A delegate never commits.
+An agent session, `<name>:docket:delegate:<id>`, that works one Action's Brief and appends a Report. `docket delegate` makes the Action a Waiting for on it (`waiting_on: home:docket:delegate:x8w5`) and opens it. A delegate never commits.
 _Avoid_: Handoff, helper
 
 **Brief**:

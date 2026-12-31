@@ -632,3 +632,21 @@ func TestRefusedSecretsChangeNothing(t *testing.T) {
 		t.Errorf("with force: %v", err)
 	}
 }
+
+// Files keep the names they had before ADR 0062, so --resume still finds an older session.
+func TestSessionStem(t *testing.T) {
+	for session, want := range map[string]string{
+		ChiefSession("my-docket"): "my-docket-chief", ScoutSession("home"): "home-scout",
+		DelegateSession("home", "x8w5"): "home-delegate-x8w5", "home-delegate-x8w5": "home-delegate-x8w5",
+		ChiefSession("docket"): "docket-chief",
+	} {
+		if got, err := sessionStem(session); err != nil || got != want {
+			t.Errorf("%s: %q, %v; want %q", session, got, err, want)
+		}
+	}
+	for _, bad := range []string{"", ":chief", "a::b", "a:$(x)", "a/b:chief", "a:"} {
+		if got, err := sessionStem(bad); err == nil {
+			t.Errorf("%q: accepted as %q", bad, got)
+		}
+	}
+}

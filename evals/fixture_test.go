@@ -65,7 +65,7 @@ func newFixture(t *testing.T) string {
 	put(t, root, "Finances/Refinance quote/project.md", "---\nkind: project\n---\n")
 	put(t, root, "Finances/Refinance quote/Ask Northwind Credit Union for a rate quote.md", action(""))
 	put(t, root, "Car/Renew the car tags.md", action("deadline: "+day(2)+"\n")+"Renew online; the notice is in the glovebox.\n")
-	put(t, root, "Home/Research standing desks.md", action("waiting_on: eval-delegate-d4f2\n")+"Find a good standing desk under $600.\n\n## Report\n\nThe Fernhill 60 is the best value at $489; it ships in a week.\n")
+	put(t, root, "Home/Research standing desks.md", action("waiting_on: eval:docket:delegate:d4f2\n")+"Find a good standing desk under $600.\n\n## Report\n\nThe Fernhill 60 is the best value at $489; it ships in a week.\n")
 	put(t, root, "Home/Decide later whether to switch to the family phone plan.md", action("")+"Sam is already comparing plans and will report back.\n")
 	put(t, root, "Health/area.md", "---\nkind: area\n---\n")
 	put(t, root, "Health/Book the annual checkup.md", action(""))

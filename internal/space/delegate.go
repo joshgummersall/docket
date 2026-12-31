@@ -11,21 +11,24 @@ import (
 )
 
 // A space's agent sessions are named after the space's name, from
-// config.toml (ADR 0023): Chief is <name>-chief, Scout is <name>-scout and
-// a delegate is <name>-delegate-<id>.
+// config.toml (ADR 0023, ADR 0062): Chief is <name>:docket:chief, Scout is
+// <name>:docket:scout and a delegate is <name>:docket:delegate:<id>.
 
 // ChiefSession names the space's Chief.
-func ChiefSession(name string) string { return name + "-chief" }
+func ChiefSession(name string) string { return name + ":docket:chief" }
 
 // DelegateSession names the session that works a delegated item.
-func DelegateSession(name, id string) string { return name + "-delegate-" + id }
+func DelegateSession(name, id string) string { return name + ":docket:delegate:" + id }
 
-// oldDelegateSession is a delegate's name before ADR 0023; an item that
-// waits on it counts as delegated already.
-func oldDelegateSession(name, id string) string { return name + "-" + id }
+// isDelegateSession tells whether session is the name of id's delegate, now
+// or before ADR 0062 or ADR 0023. An item that waits on an old name counts as
+// delegated already.
+func isDelegateSession(session, name, id string) bool {
+	return session == DelegateSession(name, id) || session == name+"-delegate-"+id || session == name+"-"+id
+}
 
 // ScoutSession names the space's Scout (ADR 0021).
-func ScoutSession(name string) string { return name + "-scout" }
+func ScoutSession(name string) string { return name + ":docket:scout" }
 
 // ChiefPrompt is the first prompt docket chief gives Chief. A
 // resumed Chief resumes Scout too, if the user wants it open.
@@ -80,8 +83,8 @@ func (sp *Space) Delegated(it *Item) string {
 	if it.Kind != KindAction || it.Archived || it.InInbox || it.State != StateActive || it.ID == "" {
 		return ""
 	}
-	// An item delegated before ADR 0023 keeps its session's old name.
-	if it.WaitingOn != DelegateSession(sp.Cfg.Name, it.ID) && it.WaitingOn != oldDelegateSession(sp.Cfg.Name, it.ID) {
+	// An item keeps the name its session opened with.
+	if !isDelegateSession(it.WaitingOn, sp.Cfg.Name, it.ID) {
 		return ""
 	}
 	return it.WaitingOn

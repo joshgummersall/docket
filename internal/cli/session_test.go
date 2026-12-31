@@ -63,13 +63,13 @@ func TestDelegateCommitsAndOpensWithTheSharedRules(t *testing.T) {
 
 	dir, got := open(t, root, "delegate", "x8w5", "--actor", "claude")
 	abs := filepath.Join(root, "Home/Research plumbers.md")
-	want := []string{"--name", "docket-delegate-x8w5", "Your brief is docket item [x8w5] at " + abs +
-		". Before you start, read the delegate rules in " + filepath.Join(root, ".docket/delegate.md") + " and follow them; Chief is docket-chief."}
+	want := []string{"--name", "docket:docket:delegate:x8w5", "Your brief is docket item [x8w5] at " + abs +
+		". Before you start, read the delegate rules in " + filepath.Join(root, ".docket/delegate.md") + " and follow them; Chief is docket:docket:chief."}
 	if dir != root || !slices.Equal(got, want) {
 		t.Errorf("claude in %s with %q, want %q", dir, got, want)
 	}
 	text := readFile(t, root, "Home/Research plumbers.md")
-	for _, s := range []string{"waiting_on: docket-delegate-x8w5", "waiting_since: 2026-12-13"} {
+	for _, s := range []string{"waiting_on: docket:docket:delegate:x8w5", "waiting_since: 2026-12-13"} {
 		if !strings.Contains(text, s) {
 			t.Errorf("file lacks %q:\n%s", s, text)
 		}
@@ -84,7 +84,7 @@ func TestDelegateCommitsAndOpensWithTheSharedRules(t *testing.T) {
 			t.Errorf("rules lack %q:\n%s", s, rules)
 		}
 	}
-	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "delegate: Research plumbers to docket-delegate-x8w5|agent" {
+	if got := gitOut(t, root, "log", "-1", "--format=%s|%(trailers:key=Actor,valueonly)"); got != "delegate: Research plumbers to docket:docket:delegate:x8w5|agent" {
 		t.Errorf("commit: %q", got)
 	}
 	if _, err := run(t, root, "today", "--actor", "robot"); err == nil {
@@ -120,7 +120,7 @@ func TestDelegateCommitsAndOpensWithTheSharedRules(t *testing.T) {
 func TestSessionsRefuseUnsafeNamesAndIDs(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	id := "x$(touch pwned)"
-	writeFile(t, root, "Plan.md", "---\nkind: action\nid: "+id+"\nwaiting_on: sp-delegate-"+id+"\n---\nA plan.\n")
+	writeFile(t, root, "Plan.md", "---\nkind: action\nid: "+id+"\nwaiting_on: sp:docket:delegate:"+id+"\n---\nA plan.\n")
 	// run fails the test if claude is launched.
 	for _, args := range [][]string{{"delegate", "Plan.md"}, {"delegate", "Plan.md", "--resume"}} {
 		if _, err := run(t, root, args...); err == nil {
@@ -156,7 +156,7 @@ func TestDelegateAssignsAMissingID(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	writeFile(t, root, "Ask about the roof.md", "---\nkind: action\n---\nFind out who fixed the roof in 2019.\n")
 	_, got := open(t, root, "delegate", "Ask about the roof.md")
-	if id := strings.TrimPrefix(got[1], "sp-delegate-"); len(id) != 4 || !strings.Contains(got[2], "["+id+"]") || gitOut(t, root, "status", "--porcelain") != "" {
+	if id := strings.TrimPrefix(got[1], "sp:docket:delegate:"); len(id) != 4 || !strings.Contains(got[2], "["+id+"]") || gitOut(t, root, "status", "--porcelain") != "" {
 		t.Errorf("claude with %q", got)
 	}
 }
@@ -278,10 +278,10 @@ func TestChiefOpensChief(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, "Home"), 0o755)
 	for flag, args := range map[string][]string{"--name": {"chief"}, "--resume": {"chief", "--resume"}} {
 		dir, got := open(t, filepath.Join(root, "Home"), args...)
-		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket-chief" {
+		if dir != root || len(got) != 3 || got[0] != flag || got[1] != "docket:docket:chief" {
 			t.Errorf("%v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-chief", "AGENTS.md", ".docket/space.md", "agenda skill", "Do not open Scout unless I say yes"} {
+		for _, s := range []string{"docket:docket:chief", "AGENTS.md", ".docket/space.md", "agenda skill", "Do not open Scout unless I say yes"} {
 			if !strings.Contains(got[2], s) {
 				t.Errorf("prompt lacks %q: %s", s, got[2])
 			}
@@ -297,10 +297,10 @@ func TestScoutOpensScout(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	for flag, args := range map[string][]string{"--name": {"scout"}, "--resume": {"scout", "--resume"}} {
 		dir, got := open(t, root, args...)
-		if dir != root || len(got) != 7 || got[0] != "--tools" || strings.Join(got[2:6], " ") != "--model sonnet "+flag+" docket-scout" {
+		if dir != root || len(got) != 7 || got[0] != "--tools" || strings.Join(got[2:6], " ") != "--model sonnet "+flag+" docket:docket:scout" {
 			t.Fatalf("%v: claude in %s with %q", args, dir, got)
 		}
-		for _, s := range []string{"docket-scout", "docket-chief", ".docket/scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
+		for _, s := range []string{"docket:docket:scout", "docket:docket:chief", ".docket/scout.md", "Read only", ".docket/scout/findings/", "only urgent"} {
 			if !strings.Contains(got[6], s) {
 				t.Errorf("scout prompt lacks %q: %s", s, got[6])
 			}
@@ -312,9 +312,9 @@ func TestScoutSettingsComeFromConfig(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	for cfg, want := range map[string]string{
 		// a config from before the settings
-		"": "--tools " + space.DefaultConfig().ScoutTools + " --model sonnet --name docket-scout",
-		"scout_tools = \"Bash,Read\"\nscout_autocompact = 150000\nscout_model = \"opus\"": "--tools Bash,Read --autocompact 150000 --model opus --name docket-scout",
-		"scout_tools = \"\"\nscout_autocompact = 0\nscout_model = \"\"":                   "--name docket-scout",
+		"": "--tools " + space.DefaultConfig().ScoutTools + " --model sonnet --name docket:docket:scout",
+		"scout_tools = \"Bash,Read\"\nscout_autocompact = 150000\nscout_model = \"opus\"": "--tools Bash,Read --autocompact 150000 --model opus --name docket:docket:scout",
+		"scout_tools = \"\"\nscout_autocompact = 0\nscout_model = \"\"":                   "--name docket:docket:scout",
 	} {
 		writeFile(t, root, ".docket/config.toml", "name = \"docket\"\n"+cfg+"\n")
 		if _, got := open(t, root, "scout"); strings.Join(got[:len(got)-1], " ") != want {
@@ -447,26 +447,26 @@ func TestTheNameComesFromConfig(t *testing.T) {
 	if err := os.Rename(root, moved); err != nil {
 		t.Fatal(err)
 	}
-	if _, got := open(t, moved, "chief", "--resume"); got[1] != "my-docket-chief" {
+	if _, got := open(t, moved, "chief", "--resume"); got[1] != "my-docket:docket:chief" {
 		t.Errorf("after a rename: %q", got)
 	}
 
 	// The user's name wins, in chief and in delegate.
 	writeFile(t, moved, ".docket/config.toml", strings.Replace(cfg, `"my-docket"`, `"home"`, 1))
-	if _, got := open(t, moved, "chief"); got[1] != "home-chief" {
+	if _, got := open(t, moved, "chief"); got[1] != "home:docket:chief" {
 		t.Errorf("edited name: %q", got)
 	}
 	if _, err := run(t, moved, "commit", "rename the space"); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, moved, "Plan.md", brief)
-	if _, got := open(t, moved, "delegate", "x8w5"); got[1] != "home-delegate-x8w5" || !strings.Contains(got[2], "Chief is home-chief.") {
+	if _, got := open(t, moved, "delegate", "x8w5"); got[1] != "home:docket:delegate:x8w5" || !strings.Contains(got[2], "Chief is home:docket:chief.") {
 		t.Errorf("delegate: %q", got)
 	}
 
 	// No name: the folder's. A bad name: refused.
 	writeFile(t, moved, ".docket/config.toml", "waiting_days = 7\n")
-	if _, got := open(t, moved, "chief"); got[1] != "elsewhere-chief" {
+	if _, got := open(t, moved, "chief"); got[1] != "elsewhere:docket:chief" {
 		t.Errorf("no name: %q", got)
 	}
 	writeFile(t, moved, ".docket/config.toml", "name = \"a b\"\n")
@@ -853,7 +853,7 @@ func TestDelegateNeedsTheRulesFileThatUpgradeAdds(t *testing.T) {
 func TestTheTerminalNoteStaysOutOfGit(t *testing.T) {
 	root := newTestSpace(t, "Docket")
 	manual := readFile(t, root, "AGENTS.md")
-	if !strings.Contains(manual, "`.docket/sessions/<session name>.terminal`") || strings.Contains(manual, "note in the brief") {
+	if !strings.Contains(manual, "`.docket/sessions/<name>-scout.terminal`") || strings.Contains(manual, "note in the brief") {
 		t.Error("the manual does not say where to note a terminal")
 	}
 	open(t, root, "chief")
@@ -1041,5 +1041,23 @@ func TestUpgradeCapitalizesFolders(t *testing.T) {
 	head := gitOut(t, root, "rev-parse", "HEAD")
 	if out, err := run(t, root, "upgrade"); err != nil || gitOut(t, root, "rev-parse", "HEAD") != head {
 		t.Errorf("a second upgrade: %v\n%s", err, out)
+	}
+}
+
+// A Chief and a delegate from before ADR 0062 resume: Chief under its new name, the delegate under the one its item has.
+func TestResumeAfterTheNamesChanged(t *testing.T) {
+	root := newTestSpace(t, "Docket")
+	id := "0199aaaa-bbbb-cccc-dddd-eeeeffff0000"
+	writeFile(t, root, ".docket/sessions/docket-chief.json", `{"session_id":"`+id+`"}`)
+	if _, got := open(t, root, "chief", "--resume"); strings.Join(got[:4], " ") != "--resume "+id+" --name docket:docket:chief" {
+		t.Errorf("chief: %q", got)
+	}
+	writeFile(t, root, "Old.md", "---\nkind: action\nid: x8w5\nwaiting_on: docket-delegate-x8w5\nwaiting_since: 2026-12-01\n---\nGoal: a plan.\n")
+	if _, err := run(t, root, "commit", "an old delegate"); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, ".docket/sessions/docket-delegate-x8w5.json", `{"session_id":"`+id+`"}`)
+	if _, got := open(t, root, "delegate", "x8w5", "--resume"); strings.Join(got[:4], " ") != "--resume "+id+" --name docket-delegate-x8w5" {
+		t.Errorf("delegate: %q", got)
 	}
 }
