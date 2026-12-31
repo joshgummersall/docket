@@ -73,7 +73,7 @@ const BOOT=/*BOOT*/{}/*END*/;
 const CARDS=BOOT.cards,GEN=BOOT.scope?BOOT.scope+' · '+BOOT.date:BOOT.date;
 const COL={keep:'--keep',done:'--keep',someday:'--some',later:'--later',cancel:'--cancel',discuss:'--cur'};
 const DEF=['keep','done','later','someday','cancel'];
-const lines={},typed={};let i=0,busy=false,pending=null,sent=false;const $=s=>document.querySelector(s);
+const lines={},typed={},opened={};let i=0,busy=false,pending=null,sent=false;const $=s=>document.querySelector(s);
 $('#gen').textContent=GEN;
 document.querySelectorAll('.ld').forEach(e=>e.textContent=BOOT.laterDays+' days');
 for(const c of CARDS){if(BOOT.answers[c.id]!==undefined)lines[c.id]=BOOT.answers[c.id]}
@@ -116,7 +116,7 @@ function render(){
  const rec=mk('div','rec');
  rec.append(mk('b',null,'Chief suggests: '+(r.move?lbl(c,r.move):'—')));if(r.reason)rec.append(mk('span','why',r.reason));card.append(rec);
  if((c.related||[]).length){const R=mk('div','rel');R.append(mk('b',null,'Related'));c.related.forEach(x=>R.append(mk('div',null,'['+x.id+'] '+x.title)));card.append(R)}
- const cb=mk('div','ctxbox');cb.id='dt';if(c.context){const tg=document.createElement('button');tg.className='tg';const ctx=mk('div','ctx clamp');link(ctx,c.context);const set=on=>{ctx.classList.toggle('clamp',!on);tg.textContent=(on?'− ':'+ ')+'Context (I)'};tg.onclick=()=>set(ctx.classList.contains('clamp'));set(false);cb.append(tg,ctx)}card.append(cb)
+ const cb=mk('div','ctxbox');cb.id='dt';if(c.context){const tg=document.createElement('button');tg.className='tg';const ctx=mk('div','ctx clamp');link(ctx,c.context);const set=on=>{ctx.classList.toggle('clamp',!on);tg.textContent=(on?'− ':'+ ')+'Context (I)'};tg.onclick=()=>{const on=ctx.classList.contains('clamp');if(on)opened[c.id]=true;set(on)};set(false);cb.append(tg,ctx)}card.append(cb)
  if((c.links||[]).length){const L=mk('div','links');c.links.forEach(l=>{const a=mk('a',null,l.label);a.href=l.url;a.target='_blank';a.rel='noopener';L.append(a)});card.append(L)}
  const ta=document.createElement('textarea');ta.placeholder='Note (optional): becomes the reason in the commit';ta.id='note';
  const t=typed[c.id];if(t)ta.value=t.note||'';
@@ -139,7 +139,7 @@ async function pick(m){if(i>=CARDS.length||busy)return;const c=CARDS[i],o=opts(c
  if(o.input){if(pending!==m){pending=m;field(c,o);return}return send()}
  await commit(c,m,'')}
 async function commit(c,m,value){busy=true;const note=$('#note').value.trim();
- try{const res=await post('/answer',{id:c.id,move:m,value:value,note:note});lines[c.id]=res.line;typed[c.id]={move:m,value:value,note:note,input:value!==''};
+ try{const res=await post('/answer',{id:c.id,move:m,value:value,note:note,opened:!!opened[c.id]});lines[c.id]=res.line;typed[c.id]={move:m,value:value,note:note,input:value!==''};
   const card=$('#card');card.style.setProperty('--dx',m==='cancel'?'-40px':m==='discuss'?'0px':'40px');card.classList.add('out');
   await new Promise(r=>setTimeout(r,200));i++;render()}
  catch(e){fail(e)}finally{busy=false}}
