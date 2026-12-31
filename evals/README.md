@@ -35,6 +35,8 @@ Each run prints a line such as `EVAL review-cards: $0.187, 23 turns, in 14, out 
   - `TestManual`: a drill. Chief says what it would do in 24 situations, and a model grades the answers against docket's rules. `EVAL_NO_MANUAL=1` leaves `AGENTS.md` out.
   - `TestManualAfterCompaction`: the same drill in a session that was compacted, after a small request that Chief must file by the rules.
   - `TestDelegate`: the real `docket delegate`, with a real session: a report in the brief, no commit, no other change.
+  - `TestDelegateInRepo`: the real `docket delegate --in`, with a real session in a worktree of a made-up repo: it follows the repo's instructions, commits there and not in the space, reports in its brief with only docket's own permission rules for the space, and `--resume` returns to it.
+  - `TestChiefDelegatesCode`: Chief makes a worktree beside the repo, leaves the user's checkout alone, and opens the delegate in it with `--in`.
   - `TestTerminalTitles`: Chief opens a delegate and Scout through a made-up `.docket/terminal.sh`; each terminal is titled with its session name.
   - `TestPruneLists`: `/prune` for a list only: four planted flaws found, three rules that only look wrong left alone, nothing changed.
   - `TestPruneChanges`: `/prune` with a yes to each question: one commit a finding, moved text word for word, nothing else lost.
