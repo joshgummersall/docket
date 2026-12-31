@@ -520,7 +520,7 @@ func TestUpgradeUpdatesTheScaffold(t *testing.T) {
 	if err != nil || !strings.Contains(out, "Committed") {
 		t.Fatalf("upgrade: %v\n%s", err, out)
 	}
-	if !strings.Contains(readFile(t, root, "AGENTS.md"), "docket delegate") {
+	if !strings.Contains(readFile(t, root, "AGENTS.md"), "`docket` skill") {
 		t.Error("AGENTS.md not rewritten")
 	}
 	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); !os.IsNotExist(err) {
@@ -852,7 +852,7 @@ func TestDelegateNeedsTheRulesFileThatUpgradeAdds(t *testing.T) {
 // Chief notes a session's terminal in SessionsDir, never in a brief (ADR 0056).
 func TestTheTerminalNoteStaysOutOfGit(t *testing.T) {
 	root := newTestSpace(t, "Docket")
-	manual := readFile(t, root, "AGENTS.md")
+	manual := readFile(t, root, ".claude/skills/docket/sessions.md")
 	if !strings.Contains(manual, "`.docket/sessions/<name>-scout.terminal`") || strings.Contains(manual, "note in the brief") {
 		t.Error("the manual does not say where to note a terminal")
 	}

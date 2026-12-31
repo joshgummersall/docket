@@ -31,9 +31,9 @@ List a delegated item only under Reports or Delegates, never under Due, even whe
 
 End with one line when a review is due: "🔍 Last review 16 days ago; `/review` when you have time." It is due when the days in `review:` (14 when the output has no such line; never when it is `off`) have passed since the last review, or, with none, since the first commit ("No review yet"). If Scout queued a review suggestion, show only this line for it, not a second one under Inbox, and delete that file once you have shown it.
 
-When `docket today` starts with a line about the docket version, open the agenda with it in one line, such as "docket 0.13.0 is installed; say the word and I'll upgrade this space." (`AGENTS.md` says how.)
+When `docket today` starts with a line about the docket version, open the agenda with it in one line, such as "docket 0.13.0 is installed; say the word and I'll upgrade this space." (The `docket` skill says how.)
 
-If Scout has sources and is not running (`AGENTS.md`, Scout, says how to tell), make the very last line a question: "Scout is not running (last pass <time>). Open it?" Open it only when the user says yes. If they say no or do not answer it, do not ask again in this session unless they ask about Scout.
+If Scout has sources and is not running (it runs when your list of sessions shows it, or, with no such list, when its `next wake` is not more than 15 minutes past), make the very last line a question: "Scout is not running (last pass <time>). Open it?" Open it only when the user says yes. If they say no or do not answer it, do not ask again in this session unless they ask about Scout.
 
 Cite items as `[k3f9] Call Ace Plumbing`. If Inbox, Due and Reports are empty, no delegate's deadline is near or past, and the calendar was read (or is not set up) and has nothing left today, open with "Nothing needs you right now. ☕" Use emojis only as the heading and line markers above, never inside item lines. Do not describe what you read or ran. Keep it under about 25 lines, not counting Calendar, ask no question but the one about Scout, and wait for the user.
 

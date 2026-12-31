@@ -88,7 +88,7 @@ func (a *App) newChiefCommand() *cobra.Command {
 		`chief replaces docket with claude in the space folder, as a new session
 named docket:<name>:chief, where name is the name in .docket/config.toml (the
 folder name when it has none). Its first prompt has the agent read
-AGENTS.md and .docket/space.md and give the agenda (the agenda skill):
+the docket skill, AGENTS.md and .docket/space.md and give the agenda:
 reports ready, what is due, the inbox, and a line per area. After a
 crash or restart, chief --resume returns to its latest conversation, with the
 same prompt. A hook keeps that conversation's ID in .docket/sessions/, which
