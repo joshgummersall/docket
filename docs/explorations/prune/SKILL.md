@@ -11,9 +11,9 @@ Print the size of each file you may change, then read them all, with `AGENTS.md`
 
 ## 2. Find
 
-A finding is one change the user can answer with yes or no: related lines that would change together are one. Give each the exact line, its file, the evidence, and how sure you are. Without evidence there is no finding; a line that is only long or awkward is not one.
+A finding is one change the user can answer with yes or no: related lines that would change together are one. Give each the exact line, its file, the evidence, and how sure you are. Without evidence there is no finding; a line that is only long or awkward is not one. Raise only what you would change yourself and are fairly sure of; put the rest in one short "kept" list, a few words each, so the user can still pick one.
 
-- **Stale**: names a file, skill, command, person or session that no longer exists. Check with `ls`, `docket --help` or a search. Then search every file above for the same dead name: all its mentions are one finding.
+- **Stale**: names a file, skill, command, person or session that no longer exists. Check with `ls`, `docket --help` or a search. Then search every file above for the same dead name: all its mentions are one finding. A note that records what happened or why is history, not stale.
 - **Contradiction**: two rules cannot both be followed. `git blame` says which is newer. That is evidence, not the answer.
 - **Repeated**: the same rule twice in one file, or in two files that the same session has loaded. Quote both. Suggest removing the user's copy when the other is docket's, else the copy in the file that fewer sessions load. It is not a finding when a session or subagent that needs the rule loads only one of the files.
 - **Wrong place**: text only one job needs, in a file every session loads. It moves whole, word for word, to where that job reads it (a skill, a note, `People/<name>.md`), and one line that says when to read it stays. It is not a finding when two jobs need the text, when its only home is a docket file, or when it is not clearly longer than the line that would stay.

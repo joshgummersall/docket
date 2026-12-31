@@ -5,7 +5,7 @@ A proposal for Josh, 2026-12-31. Nothing here is released. The branch `prune-ski
 ## Recommendation
 
 1. **Ship the slimmer built-in instructions.** They are most of the text, a skill cannot fix them, and the prototype passes the evals.
-2. **Ship `/prune` too, as one file.** In a trial on a real space, Josh accepted 6 of 6 findings. A second space gave 23 findings, not yet answered. The main value is correct rules. Tokens count too where the rules have grown.
+2. **Ship `/prune` too, as one file.** In a trial on a real space, Josh accepted 6 of 6 findings. In a second, larger space the user accepted 16 of 23. The main value is correct rules. Tokens count too where the rules have grown.
 
 ## The problem, measured
 
@@ -107,16 +107,18 @@ Retest on a new made-up space with these cases planted: 3 of 3 runs on Sonnet fo
 
 **Second real space** (run by Chief, list only, Sonnet 5.6, with the draft from before these fixes): 23 findings in 41.9 KB of user files.
 
-| Kind | Findings |
-|---|---|
-| Repeated | 10 |
-| Wrong place | 7 |
-| Stale | 4 |
-| Contradiction | 2 |
+| Kind | Found | Accepted |
+|---|---|---|
+| Repeated | 10 | 8 |
+| Wrong place | 7 | 4 |
+| Stale | 4 | 2 |
+| Contradiction | 2 | 2 |
+| **All** | **23** | **16** |
 
 - About 14 more were considered and kept. Three of the 23 had low or medium-low confidence.
-- Together they are about 3.8 KB, of which 2.1 KB would move, not go. If all of it were in `space.md`, each session would start about 1,300 tokens smaller; the real figure is lower and not known.
-- **How many the user accepts is not known yet**, so this shows that a grown space has more to find, not that the findings are right.
+- The accepted ones save about 2.9 KB: 1.7 KB moved out of a file every session loads (roughly 600 tokens a session, an estimate) and 1.2 KB removed. No file was changed in the trial.
+- **Confidence sorted them.** All 10 findings of high or medium-high confidence were accepted. All 7 rejected ones were medium or lower: two notes kept as history, three moves that saved little or served two jobs, and two repeats worth keeping.
+- **The answers are not an independent check.** Each card showed the model's suggestion, and every answer matched it. In the first trial the user did overrule two suggestions.
 
 It showed more gaps. Already covered by the first fixes: which files to read, and replacing a stale part of a line. Covered now:
 
@@ -128,12 +130,14 @@ It showed more gaps. Already covered by the first fixes: which files to read, an
 | A subagent needs its own copy | Not a finding |
 | Wrong place with no good home, or two jobs, or no real saving | Not a finding |
 | Global instruction files | Never changed, and a rule that repeats one stays |
+| Findings the model itself would not act on | Not asked: they go in a short "kept" list |
+| Notes that record history | Not stale |
 
-Retest with these cases planted: 3 of 3 Sonnet runs found all four flaws and kept the copy a subagent needs, at about $0.18 a run.
+Retest with these cases planted: 3 of 3 Sonnet runs found all four flaws, raised nothing else, and kept the history note and the copy a subagent needs, at about $0.18 a run.
 
-**Is it worth building?** Yes. The bar set before the first trial was three accepted findings, and it got six. A stale or doubled rule misleads every session, which is the main reason to ship. Against it: only one space has accepted counts, the findings may be a backlog that does not return, and in a small space a run uses far more tokens than it soon saves. The simplest version is this one file: no command, setting or schedule.
+**Is it worth building?** Yes. The bar set before the first trial was three accepted findings; the two spaces gave 6 and 16. A stale or doubled rule misleads every session, which is the main reason to ship. Against it: the user agreed with nearly every suggestion, which may be trust in it, the findings may be a backlog that does not return, and in a small space a run uses far more tokens than it soon saves. The simplest version is this one file: no command, setting or schedule.
 
-**Not tested:** the revised steps for asking and changing, the skill on Opus, and the revised draft on a real space. If the user declines most of the 23, tighten what counts as a finding before a release.
+**Not tested:** the revised steps for asking and changing, the skill on Opus, and the revised draft on a real space.
 
 ## To release
 
