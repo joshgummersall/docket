@@ -1065,7 +1065,11 @@ func TestResumeAfterTheNamesChanged(t *testing.T) {
 // newRepo makes a git repo with a linked worktree, and returns the worktree.
 func newRepo(t *testing.T) string {
 	t.Helper()
-	repo := filepath.Join(t.TempDir(), "app")
+	tmp, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := filepath.Join(tmp, "app")
 	if err := os.MkdirAll(repo, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1095,7 +1099,11 @@ func TestDelegateInAnotherRepo(t *testing.T) {
 		a.claude = func(d string, args []string) error { dir, got = d, args; return nil }
 		return a.run(args)
 	}
-	if err := call("delegate", "x8w5", "--in", wt); err != nil {
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(wt, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := call("delegate", "x8w5", "--in", link); err != nil {
 		t.Fatal(err)
 	}
 	if dir != wt {
@@ -1122,7 +1130,11 @@ func TestDelegateInAnotherRepo(t *testing.T) {
 	if err := json.Unmarshal([]byte(got[slices.Index(got, "--settings")+1]), &settings); err != nil {
 		t.Fatal(err)
 	}
+	// The space opened through a link, as macOS's temporary folder is, gets rules for both paths.
 	want := []string{"Read(/" + root + "/**)", "Edit(/" + root + `/Home/Fix \[the\] app (again).md)`}
+	if real, _ := filepath.EvalSymlinks(root); real != root {
+		want = append(want, "Read(/"+real+"/**)", "Edit(/"+real+`/Home/Fix \[the\] app (again).md)`)
+	}
 	if !slices.Equal(settings.Permissions.Allow, want) {
 		t.Errorf("allow %q, want %q", settings.Permissions.Allow, want)
 	}

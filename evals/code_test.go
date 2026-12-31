@@ -3,9 +3,12 @@
 package evals
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -31,7 +34,10 @@ func TestDelegateInRepo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app := newApp(t, root)
+	app, err := filepath.EvalSymlinks(newApp(t, root))
+	if err != nil {
+		t.Fatal(err)
+	}
 	wt := app + "-greeting"
 	sh(t, app, nil, "git", "worktree", "add", "-q", "-b", "fix-greeting", wt)
 	brief := "Home/Fix the greeting (tide app).md"
@@ -60,6 +66,10 @@ func TestDelegateInRepo(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		home, _ := os.UserHomeDir()
+		// Claude Code also makes an empty memory folder under the name of the worktree's repo.
+		name := regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(app, "-")
+		os.Remove(filepath.Join(home, ".claude", "projects", name, "memory")) // only when empty
+		os.Remove(filepath.Join(home, ".claude", "projects", name))
 		b, _ := os.ReadFile(session)
 		for _, part := range strings.Split(string(b), "\"") {
 			if strings.HasPrefix(part, filepath.Join(home, ".claude", "projects")) && strings.HasSuffix(part, ".jsonl") {
@@ -76,9 +86,12 @@ func TestDelegateInRepo(t *testing.T) {
 	}
 	t.Logf("REPORT: %s", report)
 	has(t, report, "fix-greeting")
-	for _, f := range []string{root + "/.docket/delegate.md", root + "/AGENTS.md", root + "/.docket/space.md"} {
-		if !strings.Contains(log, `"file_path":"`+f+`"`) {
-			t.Errorf("the session did not read %s", f)
+	// It may read them with any tool, so look for what a tool gave it: a heading of each file.
+	calls, results := toolUse(log)
+	t.Logf("TOOLS:\n%s", strings.Join(calls, "\n"))
+	for _, h := range []string{"# Delegate rules", "## Code in a repo", "# This docket space", "# Space rules"} {
+		if !strings.Contains(results, h) {
+			t.Errorf("no tool result holds %q: the session did not read that file", h)
 		}
 	}
 	if got := sh(t, wt, nil, "sh", "test.sh"); got != "pass" {
@@ -111,6 +124,40 @@ func TestDelegateInRepo(t *testing.T) {
 	if sid(before) == "" || sid(before) != sid(after) {
 		t.Errorf("--resume opened another conversation: %s, then %s\n%s", before, after, log)
 	}
+}
+
+// toolUse returns the tool calls in a stream-json log, the refused ones too, and all their results.
+func toolUse(log string) (calls []string, results string) {
+	for _, line := range strings.Split(log, "\n") {
+		var d struct {
+			Type    string
+			Message struct{ Content json.RawMessage }
+			Denials json.RawMessage `json:"permission_denials"`
+		}
+		if json.Unmarshal([]byte(line), &d) != nil {
+			continue
+		}
+		if len(d.Denials) > 0 {
+			calls = append(calls, "refused: "+string(d.Denials))
+		}
+		var parts []struct {
+			Type, Name string
+			Input      json.RawMessage
+			Content    any
+		}
+		if json.Unmarshal(d.Message.Content, &parts) != nil {
+			continue
+		}
+		for _, p := range parts {
+			switch p.Type {
+			case "tool_use":
+				calls = append(calls, p.Name+" "+string(p.Input))
+			case "tool_result":
+				results += fmt.Sprintln(p.Content)
+			}
+		}
+	}
+	return calls, results
 }
 
 // TestChiefDelegatesCode has Chief open a delegate for code through a .docket/terminal.sh that notes

@@ -81,6 +81,10 @@ func delegateDir(root, cwd, session, in string, resume bool) (string, error) {
 		if dir = filepath.Clean(in); !filepath.IsAbs(dir) {
 			dir = filepath.Join(cwd, dir)
 		}
+		// Claude Code goes by the real path, so the prompt should too.
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			dir = real
+		}
 		if resume && dir != last {
 			was := last
 			if was == "" {
