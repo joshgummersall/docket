@@ -12,8 +12,8 @@ import (
 
 // Config is .docket/config.toml. A key left out keeps its default.
 type Config struct {
-	// Name names the space's agent sessions: <name>:docket:chief and
-	// <name>:docket:delegate:<id> (ADR 0062). Missing, it is derived from the folder name.
+	// Name names the space's agent sessions: docket:<name>:chief and
+	// docket:<name>:delegate:<id> (ADR 0062). Missing, it is derived from the folder name.
 	Name               string `toml:"name"`
 	DeadlineWindowDays int    `toml:"deadline_window_days"`
 	StaleProjectDays   int    `toml:"stale_project_days"`

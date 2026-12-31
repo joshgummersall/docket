@@ -137,7 +137,7 @@ func scan(path, since string) (string, totals) {
 	return role, t
 }
 
-var roleRe = regexp.MustCompile(`You are [\w.-]+(?:-|:docket:)(chief|scout)\b`)
+var roleRe = regexp.MustCompile(`You are (?:docket:)?[\w.-]+[-:](chief|scout)\b`)
 
 // classify names a session by what its first prompt says docket told it to be.
 func classify(content any) string {

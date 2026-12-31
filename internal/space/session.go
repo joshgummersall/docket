@@ -27,14 +27,14 @@ var conversationID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 var validSession = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*(:[A-Za-z0-9][A-Za-z0-9._-]*)*$`)
 
 // sessionStem names a session's files in SessionsDir: <name>-chief for
-// <name>:docket:chief. It is the session's name before ADR 0062, so files
+// docket:<name>:chief. It is the session's name before ADR 0062, so files
 // from before it still count, and it has no colon, which some disks refuse.
 // terminal.sh does the same.
 func sessionStem(session string) (string, error) {
 	if !validSession.MatchString(session) {
 		return "", fmt.Errorf("session name %q: use letters, digits, '.', '_' and '-', in parts separated by ':'", session)
 	}
-	return strings.ReplaceAll(strings.Replace(session, ":docket:", "-", 1), ":", "-"), nil
+	return strings.ReplaceAll(strings.TrimPrefix(session, "docket:"), ":", "-"), nil
 }
 
 // SessionArgs returns the claude arguments that open session, or with resume

@@ -84,9 +84,9 @@ func (a *App) newSessionCommand(name, short, long string, open func(root string,
 
 func (a *App) newChiefCommand() *cobra.Command {
 	return a.newSessionCommand("chief",
-		"Open Chief (<name>:docket:chief), the session you talk to, in this terminal; --resume returns to it",
+		"Open Chief (docket:<name>:chief), the session you talk to, in this terminal; --resume returns to it",
 		`chief replaces docket with claude in the space folder, as a new session
-named <name>:docket:chief, where name is the name in .docket/config.toml (the
+named docket:<name>:chief, where name is the name in .docket/config.toml (the
 folder name when it has none). Its first prompt has the agent read
 AGENTS.md and .docket/space.md and give the agenda (the agenda skill):
 reports ready, what is due, the inbox, and a line per area. After a
@@ -102,9 +102,9 @@ func (a *App) newScoutCommand() *cobra.Command {
 	var model string
 	var c *cobra.Command
 	c = a.newSessionCommand("scout",
-		"Open Scout (<name>:docket:scout), which watches your sources, in this terminal; --resume returns to it",
+		"Open Scout (docket:<name>:scout), which watches your sources, in this terminal; --resume returns to it",
 		`scout replaces docket with claude in the space folder, as a session named
-<name>:docket:scout that loops over the sources in .docket/scout.md, reads only, and
+docket:<name>:scout that loops over the sources in .docket/scout.md, reads only, and
 messages Chief what needs the user (the scout skill). The agenda asks
 whether to open it when it is not running; scout --resume returns to it. It runs on
 --model, else on scout_model in .docket/config.toml: sonnet unless you change
@@ -135,9 +135,9 @@ func (a *App) newDelegateCommand() *cobra.Command {
 	c := &cobra.Command{
 		Use:     "delegate <id|path>",
 		Aliases: []string{"handoff"},
-		Short:   "Hand an action's brief to a delegate (<name>:docket:delegate:<id>) and open it in this terminal; --resume returns to it",
+		Short:   "Hand an action's brief to a delegate (docket:<name>:delegate:<id>) and open it in this terminal; --resume returns to it",
 		Long: `The action's body is the brief: the goal, the context, what is settled,
-and what done looks like. delegate names the session <name>:docket:delegate:<id>, sets
+and what done looks like. delegate names the session docket:<name>:delegate:<id>, sets
 waiting_on to that name and commits. Then it replaces docket with claude in
 the space folder, as that session, with a first prompt that names the brief
 and the rules every delegate follows, .docket/delegate.md. Without that file

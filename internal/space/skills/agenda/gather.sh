@@ -109,7 +109,7 @@ gather() {
   echo '# Delegated items'
   # A closed delegate keeps waiting_on and sits in its own folder's _archive/, so skip every one.
   find . -path './.*' -prune -o -name _archive -prune -o -name '*.md' \
-    -exec grep -lE '^waiting_on: .*(-delegate-|:docket:delegate:)' {} + | sort | while IFS= read -r f; do
+    -exec grep -lE '^waiting_on: .*(-delegate-|docket:.*:delegate:)' {} + | sort | while IFS= read -r f; do
     echo "== ${f#./}"
     grep -E '^(id|deadline|waiting_on):|Accepted by the user:' "$f"
     sed -n '/^## Report/,$p' "$f" | head -n 30

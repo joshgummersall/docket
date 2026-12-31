@@ -13,8 +13,8 @@ usage() { echo "usage: terminal.sh open <session name> <title> <command...> | cl
 
 tool=.docket/terminal.sh
 case "$2" in ""|-*|*[!A-Za-z0-9._:-]*) usage ;; esac
-# <name>:docket:scout is noted in <name>-scout.terminal, as docket names the session's other files.
-note=.docket/sessions/$(printf '%s' "$2" | sed 's/:docket:/-/; s/:/-/g').terminal
+# docket:<name>:scout is noted in <name>-scout.terminal, as docket names the session's other files.
+note=.docket/sessions/$(printf '%s' "$2" | sed 's/^docket://; s/:/-/g').terminal
 [ -f "$tool" ] || die "no $tool; see .claude/skills/docket/terminals.md"
 # Without its own ID it cannot tell its own terminal from another, so it does nothing.
 self=$(sh "$tool" self) && [ -n "$self" ] || die "$tool self gave no ID, so nothing was done"

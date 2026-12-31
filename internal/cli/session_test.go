@@ -120,7 +120,7 @@ func TestDelegateCommitsAndOpensWithTheSharedRules(t *testing.T) {
 func TestSessionsRefuseUnsafeNamesAndIDs(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	id := "x$(touch pwned)"
-	writeFile(t, root, "Plan.md", "---\nkind: action\nid: "+id+"\nwaiting_on: sp:docket:delegate:"+id+"\n---\nA plan.\n")
+	writeFile(t, root, "Plan.md", "---\nkind: action\nid: "+id+"\nwaiting_on: docket:sp:delegate:"+id+"\n---\nA plan.\n")
 	// run fails the test if claude is launched.
 	for _, args := range [][]string{{"delegate", "Plan.md"}, {"delegate", "Plan.md", "--resume"}} {
 		if _, err := run(t, root, args...); err == nil {
@@ -156,7 +156,7 @@ func TestDelegateAssignsAMissingID(t *testing.T) {
 	root := newTestSpace(t, "sp")
 	writeFile(t, root, "Ask about the roof.md", "---\nkind: action\n---\nFind out who fixed the roof in 2019.\n")
 	_, got := open(t, root, "delegate", "Ask about the roof.md")
-	if id := strings.TrimPrefix(got[1], "sp:docket:delegate:"); len(id) != 4 || !strings.Contains(got[2], "["+id+"]") || gitOut(t, root, "status", "--porcelain") != "" {
+	if id := strings.TrimPrefix(got[1], "docket:sp:delegate:"); len(id) != 4 || !strings.Contains(got[2], "["+id+"]") || gitOut(t, root, "status", "--porcelain") != "" {
 		t.Errorf("claude with %q", got)
 	}
 }
@@ -447,26 +447,26 @@ func TestTheNameComesFromConfig(t *testing.T) {
 	if err := os.Rename(root, moved); err != nil {
 		t.Fatal(err)
 	}
-	if _, got := open(t, moved, "chief", "--resume"); got[1] != "my-docket:docket:chief" {
+	if _, got := open(t, moved, "chief", "--resume"); got[1] != "docket:my-docket:chief" {
 		t.Errorf("after a rename: %q", got)
 	}
 
 	// The user's name wins, in chief and in delegate.
 	writeFile(t, moved, ".docket/config.toml", strings.Replace(cfg, `"my-docket"`, `"home"`, 1))
-	if _, got := open(t, moved, "chief"); got[1] != "home:docket:chief" {
+	if _, got := open(t, moved, "chief"); got[1] != "docket:home:chief" {
 		t.Errorf("edited name: %q", got)
 	}
 	if _, err := run(t, moved, "commit", "rename the space"); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, moved, "Plan.md", brief)
-	if _, got := open(t, moved, "delegate", "x8w5"); got[1] != "home:docket:delegate:x8w5" || !strings.Contains(got[2], "Chief is home:docket:chief.") {
+	if _, got := open(t, moved, "delegate", "x8w5"); got[1] != "docket:home:delegate:x8w5" || !strings.Contains(got[2], "Chief is docket:home:chief.") {
 		t.Errorf("delegate: %q", got)
 	}
 
 	// No name: the folder's. A bad name: refused.
 	writeFile(t, moved, ".docket/config.toml", "waiting_days = 7\n")
-	if _, got := open(t, moved, "chief"); got[1] != "elsewhere:docket:chief" {
+	if _, got := open(t, moved, "chief"); got[1] != "docket:elsewhere:chief" {
 		t.Errorf("no name: %q", got)
 	}
 	writeFile(t, moved, ".docket/config.toml", "name = \"a b\"\n")

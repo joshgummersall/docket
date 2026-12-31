@@ -11,14 +11,14 @@ import (
 )
 
 // A space's agent sessions are named after the space's name, from
-// config.toml (ADR 0023, ADR 0062): Chief is <name>:docket:chief, Scout is
-// <name>:docket:scout and a delegate is <name>:docket:delegate:<id>.
+// config.toml (ADR 0023, ADR 0062): Chief is docket:<name>:chief, Scout is
+// docket:<name>:scout and a delegate is docket:<name>:delegate:<id>.
 
 // ChiefSession names the space's Chief.
-func ChiefSession(name string) string { return name + ":docket:chief" }
+func ChiefSession(name string) string { return "docket:" + name + ":chief" }
 
 // DelegateSession names the session that works a delegated item.
-func DelegateSession(name, id string) string { return name + ":docket:delegate:" + id }
+func DelegateSession(name, id string) string { return "docket:" + name + ":delegate:" + id }
 
 // isDelegateSession tells whether session is the name of id's delegate, now
 // or before ADR 0062 or ADR 0023. An item that waits on an old name counts as
@@ -28,7 +28,7 @@ func isDelegateSession(session, name, id string) bool {
 }
 
 // ScoutSession names the space's Scout (ADR 0021).
-func ScoutSession(name string) string { return name + ":docket:scout" }
+func ScoutSession(name string) string { return "docket:" + name + ":scout" }
 
 // ChiefPrompt is the first prompt docket chief gives Chief. A
 // resumed Chief resumes Scout too, if the user wants it open.
