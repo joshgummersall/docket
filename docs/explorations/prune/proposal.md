@@ -5,13 +5,13 @@ A proposal for Josh, 2026-12-31. Nothing here is released. The branch `prune-ski
 ## Recommendation
 
 1. **Ship the slimmer built-in instructions.** They are most of the text, a skill cannot fix them, and the prototype passes the evals.
-2. **Ship `/prune` too, as one file.** In a trial on a real space, Josh accepted 6 of 6 findings. Its value is correct rules, not tokens: the six saved about 700 bytes.
+2. **Ship `/prune` too, as one file.** In a trial on a real space, Josh accepted 6 of 6 findings. A second space gave 23 findings, not yet answered. The main value is correct rules. Tokens count too where the rules have grown.
 
 ## The problem, measured
 
 All token counts are for a new space on Claude Code 2.1.358 with no user settings, on Sonnet 5.6. Opus 5.6 gave the same differences.
 
-- A new space already holds 104 KB of docket's files: 16.4 KB of `AGENTS.md`, 1.6 KB of delegate rules, the rest skills, recipes and guides. The user's own rules start at under 1 KB. So most of the 90 KB seen in a real space is probably docket's, and a skill that edits the user's files cannot reach it.
+- A new space already holds 104 KB of docket's files: 16.4 KB of `AGENTS.md`, 1.6 KB of delegate rules, the rest skills, recipes and guides. The user's own rules start at under 1 KB, but they grow: in the second trial space they are 41.9 KB, 14.6 KB of it in `space.md`, which every session loads. So docket's text is the larger part in both cases, and in a grown space `space.md` costs nearly as much per session as `AGENTS.md`.
 - Most of it loads only when used. `AGENTS.md` is the exception: every session loads it, and it cost **5,660 of the 25,680 tokens** a session starts with.
 - Nearly all of `AGENTS.md` is for Chief. Scout and the delegates carry it on every call and use little of it.
 
@@ -105,11 +105,37 @@ The trial showed gaps, and the draft now covers them:
 
 Retest on a new made-up space with these cases planted: 3 of 3 runs on Sonnet found all three flaws, joined the dead name across two files and kept both overrides, at about $0.18 a run.
 
-**Is it worth building?** Yes, narrowly. The bar set before the trial was three accepted findings, and it got six. But this is one space and one user, six findings may be a backlog that does not return, and the trial used far more tokens than it saves soon. A stale or doubled rule misleads every session, which is the reason to ship. The simplest version is this one file: no command, setting or schedule.
+**Second real space** (run by Chief, list only, Sonnet 5.6, with the draft from before these fixes): 23 findings in 41.9 KB of user files.
 
-**Not tested:** the revised steps for asking and changing, and the skill on Opus. A second space, if Josh runs one, would show whether the result holds.
+| Kind | Findings |
+|---|---|
+| Repeated | 10 |
+| Wrong place | 7 |
+| Stale | 4 |
+| Contradiction | 2 |
+
+- About 14 more were considered and kept. Three of the 23 had low or medium-low confidence.
+- Together they are about 3.8 KB, of which 2.1 KB would move, not go. If all of it were in `space.md`, each session would start about 1,300 tokens smaller; the real figure is lower and not known.
+- **How many the user accepts is not known yet**, so this shows that a grown space has more to find, not that the findings are right.
+
+It showed more gaps. Already covered by the first fixes: which files to read, and replacing a stale part of a line. Covered now:
+
+| Gap | Now |
+|---|---|
+| Telling the user's skills from docket's | The skill lists docket's |
+| Is a block of related lines one finding? | A finding is one change the user can answer with yes or no |
+| Which copy of a repeat to remove | The user's when the other is docket's, else the one fewer sessions load |
+| A subagent needs its own copy | Not a finding |
+| Wrong place with no good home, or two jobs, or no real saving | Not a finding |
+| Global instruction files | Never changed, and a rule that repeats one stays |
+
+Retest with these cases planted: 3 of 3 Sonnet runs found all four flaws and kept the copy a subagent needs, at about $0.18 a run.
+
+**Is it worth building?** Yes. The bar set before the first trial was three accepted findings, and it got six. A stale or doubled rule misleads every session, which is the main reason to ship. Against it: only one space has accepted counts, the findings may be a backlog that does not return, and in a small space a run uses far more tokens than it soon saves. The simplest version is this one file: no command, setting or schedule.
+
+**Not tested:** the revised steps for asking and changing, the skill on Opus, and the revised draft on a real space. If the user declines most of the 23, tighten what counts as a finding before a release.
 
 ## To release
 
 - **Part 1:** an ADR that revises 0014, 0028 and 0032, a changelog section, and a day of real use, including a compaction.
-- **Part 2:** an ADR, a changelog section, and an eval case from the made-up spaces above. A user's own skill named `prune` would stop the upgrade (ADR 0052), so the changelog must say so.
+- **Part 2:** an ADR, a changelog section, and an eval case from the made-up spaces above. A user's own skill named `prune` would stop the upgrade (ADR 0052), so the changelog must say so. The skill's list of docket's skills needs a Go test that keeps it true.
