@@ -4,7 +4,7 @@ One section per release, newest first, written for Chief: `docket upgrade` print
 
 ## 0.37.0
 
-A delegate can write code in another repo.
+A delegate can write code in another repo. Chief learns from the user's notes and actions on decision cards, and what it learns can change what it files.
 
 ### What changed
 
@@ -13,18 +13,28 @@ A delegate can write code in another repo.
 - **The session may read all of the space and edit only its brief there.** The user's own Claude Code permissions decide everything else.
 - **`.docket/delegate.md` has a new section, "Code in a repo"**: commit in the worktree, push or open a pull request only on the user's word in that session, put nothing from the space in the repo unless the brief says to.
 - **Before Chief closes a code item, it checks the worktree** for changes that are not committed and commits that are not pushed.
+- **Notes count on every card**, also where the user agreed with the suggestion. A note that gives a reason or a preference is logged in the skill's `judgment.md`; one that only says what to do with that item is applied.
+- **One note can lead to a proposed rule**, when its reason reaches past its card ("this comes up naturally, it doesn't need tracking"). A pattern that Chief infers still needs three cases, and older lines in `judgment.md` count.
+- **A rule can cover filing.** With the user's yes, a rule on what to file or how to word an item becomes one line in `.docket/space.md`. Chief then leaves such an item out and says so: `Not filed: <title> (your rule: ...)`.
+- **A wrong rule is easier to see.** A card names the rule in its visible reason. When the user goes against a rule, Chief asks whether to keep, narrow or drop it.
+- **Chief asks at most two such questions after a run**, one at a time, and still adopts no rule without a yes.
+- **`docket cards` says when the user opened a card's context first**: `(opened context)` in the answer line, and `opened context: 6 of 8` before the end when they did so on most cards. Chief uses it only to write better reasons. docket stores nothing.
 
 ### What to watch for
 
 - The user says yes to a push in the delegate's own terminal. A yes that Chief passes on does not count.
 - Claude Code may ask in the new terminal whether to trust the folder. The user answers it there.
 - docket remembers the folder, so `--resume` needs no `--in`. If the worktree was removed, `--resume` is refused; run the command without `--resume` and with a new `--in`.
+- The next run may propose a rule from overrides logged weeks ago. That is intended.
+- A script that reads the answer lines of `docket cards` must allow for `(opened context)` before the `|`.
 
 ### After upgrading
 
-- Load the `docket` skill again, and read its `sessions.md` before you delegate code.
+- Load the `docket` skill again. Read its `sessions.md` before you delegate code, and its `cards.md` before the next `/review` or `/triage`.
 - If `.docket/space.md` has the user's own way to do code work, show them what is new and ask whether to change it.
 - A code delegate that is already open in the space goes on as before.
+- Read "Standing rules" in `.docket/triage/judgment.md` and `.docket/review/judgment.md`. If a rule there is about what to file, show it to the user and ask whether to move it to `.docket/space.md`; one question for each.
+- Tell the user that a note on a card now teaches Chief, and that "drop that rule" removes a rule at any time.
 
 ## 0.36.2
 
