@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -48,6 +49,50 @@ func (a *App) openSession(root, session, prompt string, resume bool, flags ...st
 		return err
 	}
 	return a.claude(root, append(append(flags, args...), prompt))
+}
+
+// openDelegate opens session on its brief: in the space, or in dir, a folder
+// of another repo (ADR 0067).
+func (a *App) openDelegate(sp *space.Space, it *space.Item, session, dir string, resume bool, flags ...string) error {
+	prompt := sp.DelegatePrompt(it, dir)
+	if dir == "" {
+		return a.openSession(sp.Root, session, prompt, resume, flags...)
+	}
+	args, err := space.SessionArgs(sp.Root, session, prompt, resume, sp.DelegateAllow(it)...)
+	if err != nil {
+		return err
+	}
+	return a.claude(dir, append(append(flags, args...), prompt))
+}
+
+// delegateDir returns the folder outside the space that a delegate opens in,
+// or "" for the space: in, from --in, else the one session opened in before.
+// session is "" when the item is not delegated yet.
+func delegateDir(root, cwd, session, in string, resume bool) (string, error) {
+	last := ""
+	if session != "" {
+		var err error
+		if last, err = space.SessionDir(root, session); err != nil {
+			return "", err
+		}
+	}
+	dir := last
+	if in != "" {
+		if dir = filepath.Clean(in); !filepath.IsAbs(dir) {
+			dir = filepath.Join(cwd, dir)
+		}
+		if resume && dir != last {
+			was := last
+			if was == "" {
+				was = "the space"
+			}
+			return "", fmt.Errorf("nothing changed: %s last opened in %s, and its conversation stays there. Leave out --in to return to it, or leave out --resume to start a new session in %s", session, was, dir)
+		}
+	}
+	if dir == "" {
+		return "", nil
+	}
+	return dir, space.CheckWorkDir(root, dir)
 }
 
 // newSessionCommand makes chief or scout: a command that opens one of the
@@ -130,7 +175,7 @@ scout_tools and scout_autocompact there keep its context small.`,
 }
 
 func (a *App) newDelegateCommand() *cobra.Command {
-	var reason, model string
+	var reason, model, in string
 	var resume bool
 	c := &cobra.Command{
 		Use:     "delegate <id|path>",
@@ -143,8 +188,14 @@ the space folder, as that session, with a first prompt that names the brief
 and the rules every delegate follows, .docket/delegate.md. Without that file
 it opens nothing; docket upgrade writes it.
 
+For code in another repo, --in <folder> opens the session in a worktree of that
+repo, so it gets the repo's instructions, skills and settings. Create the
+worktree first; docket does not. The session may read all of the space and edit
+only its brief there; your Claude Code permissions decide the rest.
+
 Run it again on a delegated action to open a new session on the same brief, or
-with --resume to return to the last one; neither changes the space.
+with --resume to return to the last one; neither changes the space. Both open
+in the folder that --in gave before.
 
 The session runs on --model, else on delegate_model in .docket/config.toml,
 else on your default model. --resume keeps the model the session opened with
@@ -169,6 +220,13 @@ unless --model names another.`,
 				return err
 			}
 			session := sp.Delegated(it)
+			if cmd.Flags().Changed("in") && in == "" {
+				return fmt.Errorf("nothing changed: --in is empty; give the worktree's folder")
+			}
+			dir, err := delegateDir(sp.Root, cwd, session, in, resume)
+			if err != nil {
+				return err
+			}
 			if session == "" {
 				if resume {
 					return fmt.Errorf("%s is not an open delegated action: run docket delegate without --resume", it.Path)
@@ -177,14 +235,20 @@ unless --model names another.`,
 					return err
 				}
 			}
+			if dir != "" {
+				if err := space.SaveSessionDir(sp.Root, session, dir); err != nil {
+					return err
+				}
+			}
 			flags, err := chooseModel(sp.Root, session, resume, cmd.Flags().Changed("model"), model, sp.Cfg.DelegateModel)
 			if err != nil {
 				return err
 			}
-			return a.openSession(sp.Root, session, sp.DelegatePrompt(it), resume, flags...)
+			return a.openDelegate(sp, it, session, dir, resume, flags...)
 		},
 	}
 	c.Flags().StringVarP(&reason, "reason", "m", "", "why, for the commit message (default: delegate: <title> to <session>)")
+	c.Flags().StringVar(&in, "in", "", "open in this folder, a worktree of the repo whose code the brief changes (default: the space)")
 	c.Flags().StringVar(&model, "model", "", "the claude --model for this session (default: delegate_model in .docket/config.toml; on --resume, the session's own)")
 	c.Flags().BoolVar(&resume, "resume", false, "return to the delegate's last session instead of starting a new one")
 	return c

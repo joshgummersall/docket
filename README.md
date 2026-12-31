@@ -85,6 +85,8 @@ Claude files, renames, tags, and closes what you say is done. It asks before it 
 
 Ask Chief to delegate research, a decision to prepare, or code: "Have a delegate compare heat pumps for the house." Chief writes a brief. Then run `docket delegate <id>` in another terminal, which opens a Claude session on that brief. It runs on your default model, or on `delegate_model` in `.docket/config.toml`; `--model <name>` picks another for one brief, and `--resume` keeps it. If your terminal can be driven by commands or a skill, tell Chief how to open a new one, and it does that for you; it saves the way in a small script, `.docket/terminal.sh`.
 
+For code, the session opens in the repo it changes: Chief creates a git worktree there and runs `docket delegate <id> --in <worktree>`. The session follows that repo's instructions, commits in the worktree, and pushes only when you tell it to. It can read your space but edits only its brief there without asking. If you have a way you like to make or reuse worktrees, tell Chief once.
+
 The delegate writes its report in the brief and tells you there, without interrupting Chief. When you are satisfied, tell it "done". Chief then files the next steps and closes the item.
 
 ### See your calendar in the agenda
@@ -159,7 +161,7 @@ Claude runs most of these for you. They also work by hand, from anywhere in the 
 | `docket commit "<reason>"` | Checks and saves your edits |
 | `docket chief` | Opens Chief; `--resume` returns to it |
 | `docket scout` | Opens Scout; `--resume` returns to it |
-| `docket delegate <id>` | Hands an action to a new Claude session and opens it; `--resume` returns to it, `--model` picks its model |
+| `docket delegate <id>` | Hands an action to a new Claude session and opens it; `--resume` returns to it, `--model` picks its model, `--in` opens it in another repo's worktree |
 | `docket init [dir]` | Creates a space |
 | `docket upgrade` | Brings a space up to the installed docket and prints what changed |
 

@@ -43,8 +43,9 @@ func sessionStem(session string) (string, error) {
 // hook that saves what Claude Code tells it whenever a conversation starts;
 // /clear starts one with a new ID. After /clear a second hook prints seed, the
 // session's first prompt, so the cleared session still knows what it is
-// (ADR 0050); the user's next message, whatever it is, starts it.
-func SessionArgs(root, session, seed string, resume bool) ([]string, error) {
+// (ADR 0050); the user's next message, whatever it is, starts it. allow holds
+// Claude Code permission rules, for a session that works outside the space.
+func SessionArgs(root, session, seed string, resume bool, allow ...string) ([]string, error) {
 	// The name goes into the hook's shell command and a file path. A delegate's
 	// holds an ID from a file that may not have passed docket commit.
 	stem, err := sessionStem(session)
@@ -66,16 +67,21 @@ func SessionArgs(root, session, seed string, resume bool) ([]string, error) {
 	if err := os.WriteFile(filepath.Join(root, seedFile), []byte(clearSeed+seed+"\n"), 0o644); err != nil {
 		return nil, err
 	}
-	settings, err := json.Marshal(map[string]any{"hooks": map[string]any{"SessionStart": []any{
+	// Full paths, since a delegate may start in another repo (ADR 0067).
+	set := map[string]any{"hooks": map[string]any{"SessionStart": []any{
 		map[string]any{"hooks": []any{map[string]any{
 			"type":    "command",
-			"command": `tee "$CLAUDE_PROJECT_DIR/` + SessionsDir + "/" + stem + `.json" >/dev/null`,
+			"command": "tee " + shellQuote(filepath.Join(dir, stem+".json")) + " >/dev/null",
 		}}},
 		map[string]any{"matcher": "clear", "hooks": []any{map[string]any{
 			"type":    "command",
-			"command": `cat "$CLAUDE_PROJECT_DIR/` + seedFile + `"`,
+			"command": "cat " + shellQuote(filepath.Join(root, seedFile)),
 		}}},
-	}}})
+	}}}
+	if len(allow) > 0 {
+		set["permissions"] = map[string]any{"allow": allow}
+	}
+	settings, err := json.Marshal(set)
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +100,9 @@ func SessionArgs(root, session, seed string, resume bool) ([]string, error) {
 	}
 	return append(args, "--name", session), nil
 }
+
+// shellQuote makes s one word of a shell command.
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // lastConversation reads the ID the hook saved, or "" when there is none.
 func lastConversation(path string) (string, error) {
@@ -157,4 +166,41 @@ func SessionModel(root, session string) (string, bool, error) {
 		return "", false, fmt.Errorf("%s: %q is not a model name; delete the file to use the setting in .docket/config.toml", p, m)
 	}
 	return m, true, nil
+}
+
+// dirFile holds the folder a delegate opened in when that is not the space
+// (ADR 0067). Claude Code keeps conversations by folder, so --resume must
+// start there.
+func dirFile(root, session string) (string, error) {
+	stem, err := sessionStem(session)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, SessionsDir, stem+".dir"), nil
+}
+
+// SaveSessionDir records the folder outside the space that session opens in.
+func SaveSessionDir(root, session, dir string) error {
+	p, err := dirFile(root, session)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(p, []byte(dir+"\n"), 0o644)
+}
+
+// SessionDir returns the folder outside the space that session last opened
+// in, or "" when it opened in the space.
+func SessionDir(root, session string) (string, error) {
+	p, err := dirFile(root, session)
+	if err != nil {
+		return "", err
+	}
+	b, err := os.ReadFile(p)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	return strings.TrimSuffix(string(b), "\n"), err
 }
