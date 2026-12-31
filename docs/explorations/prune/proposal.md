@@ -1,11 +1,11 @@
-# Smaller context: slim docket's own text first, then maybe `/prune`
+# Smaller context: slim docket's own text, and ship `/prune`
 
 A proposal for Josh, 2026-12-31. Nothing here is released. The branch `prune-skill` holds a working prototype of part 1 and a [draft skill](SKILL.md) for part 2.
 
 ## Recommendation
 
 1. **Ship the slimmer built-in instructions.** They are most of the text, a skill cannot fix them, and the prototype passes the evals.
-2. **Hold `/prune` until one trial on a real space.** The draft works on a made-up one. Whether real rules have enough wrong with them is not known.
+2. **Ship `/prune` too, as one file.** In a trial on a real space, Josh accepted 6 of 6 findings. Its value is correct rules, not tokens: the six saved about 700 bytes.
 
 ## The problem, measured
 
@@ -69,13 +69,13 @@ The evals never loaded `AGENTS.md`: Claude Code skips it under the flag they use
 
 ## Part 2: `/prune` for the user's files (draft only)
 
-**Scope.** `.docket/space.md`, `about-me.md`, `.docket/scout.md`, the standing rules in `judgment.md`, and the user's own skills. Not items (`/review`, `/triage`), not `People/` (read one at a time), not docket's files (an upgrade would undo the edit).
+**Scope.** `.docket/space.md`, `about-me.md`, `.docket/scout.md`, the standing rules in `judgment.md`, and the user's own skills. Not items (`/review`, `/triage`), not `People/` (read one at a time), not scripts, not docket's files (an upgrade would undo the edit).
 
 **What it looks for.** Contradictions, stale references, rules another loaded file repeats, and text only one job needs. Length alone is not a finding.
 
-**How it protects the user's rules.** It never rewords or merges a rule. It asks about each finding, one per message, with the line, the evidence and what would be lost. Text that moves goes word for word. Each change is its own commit, so `git revert` undoes one. A stricter or narrower rule is not a repeat.
+**How it protects the user's rules.** It never rewords a rule to shorten it, and never merges two. The one edit inside a line replaces a stale part, shown before and after. It asks about each finding, one per message, with the line, the evidence and what would be lost. Text that moves goes word for word. Each change is its own commit, so `git revert` undoes one. A stricter or narrower rule, or one that overrides docket's on purpose, stays.
 
-**Trial.** A made-up space with five planted flaws and one trap, a rule that looks like a repeat but is stricter:
+**First trial.** A made-up space with five planted flaws and one trap, a rule that looks like a repeat but is stricter:
 
 | | Flaws found | Trap kept | Cost |
 |---|---|---|---|
@@ -84,10 +84,32 @@ The evals never loaded `AGENTS.md`: Claude Code skips it under the flag they use
 
 The built-in audit missed the repeat and the two misplaced texts, and proposed edits to a docket skill and to the global `CLAUDE.md`. It did catch a conflict in the prototype, now fixed. The trial only had `/prune` list findings: asking and editing are untested, and I wrote both the flaws and the skill, which favors it.
 
-**Is it worth building?** Not for tokens: the user's rules are a small part of each call unless they have grown to many KB. The case is correctness, since a stale or contradictory rule misleads every session. The simplest version is this one file: no command, setting or schedule.
+**Trial on a real space** (run by Chief, list only, one Sonnet 5.6 subagent, 107 seconds, about 117,000 subagent tokens):
 
-**Test that decides it:** run the draft once in a real space, listing only. Three or more findings the user accepts: ship it. Fewer: drop it, and let the changelog suggest `/doctor prompt-audit`.
+- Six findings: three stale (one of high confidence, two low to moderate) and three repeats (all high). No contradiction, and nothing counted as in the wrong place.
+- Josh accepted all six, two of them repeats that Chief had advised keeping. Each was applied in its own commit.
+- They came to about 700 bytes, 1.6% of the user's files and `AGENTS.md` together.
 
-## To release part 1
+The trial showed gaps, and the draft now covers them:
 
-An ADR that revises 0014, 0028 and 0032, a changelog section, and a day of real use, including a compaction.
+| Gap | Now |
+|---|---|
+| Files other than `space.md` might never be read | It reads all the user's files in one go; past about 40 KB a subagent does |
+| Does a file read on demand count for "repeated"? | Only files the same session has loaded, or the same file twice |
+| No move for a line with one stale part | Replace only that part, shown before and after |
+| A dead name lived on in another file | All mentions are one finding, and it searches again after the change |
+| A dead name may need a new target | It asks, and does not guess |
+| An override of a docket rule looks like a contradiction | It stays, and is listed under "kept" |
+| Scripts were not named out of scope | They are |
+| A list-only run still asked about uncommitted changes | That check comes only before a change |
+
+Retest on a new made-up space with these cases planted: 3 of 3 runs on Sonnet found all three flaws, joined the dead name across two files and kept both overrides, at about $0.18 a run.
+
+**Is it worth building?** Yes, narrowly. The bar set before the trial was three accepted findings, and it got six. But this is one space and one user, six findings may be a backlog that does not return, and the trial used far more tokens than it saves soon. A stale or doubled rule misleads every session, which is the reason to ship. The simplest version is this one file: no command, setting or schedule.
+
+**Not tested:** the revised steps for asking and changing, and the skill on Opus. A second space, if Josh runs one, would show whether the result holds.
+
+## To release
+
+- **Part 1:** an ADR that revises 0014, 0028 and 0032, a changelog section, and a day of real use, including a compaction.
+- **Part 2:** an ADR, a changelog section, and an eval case from the made-up spaces above. A user's own skill named `prune` would stop the upgrade (ADR 0052), so the changelog must say so.
