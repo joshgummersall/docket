@@ -109,11 +109,11 @@ func TestRexTerminalRecipe(t *testing.T) {
 		}
 		return string(out)
 	}
-	run("open", "sp:docket:scout", "Scout", "docket", "scout")
+	run("open", "docket:sp:scout", "Scout", "docket", "scout")
 	if got := readFile(t, root, ".docket/sessions/sp-scout.terminal"); got != "block:new\n" {
 		t.Errorf("noted %q", got)
 	}
-	run("close", "sp:docket:scout")
+	run("close", "docket:sp:scout")
 	log := readFile(t, bin, "rex.log")
 	if !strings.Contains(log, "--focus=false --json -- docket scout\n") || !strings.HasSuffix(log, "block close block:new\n") {
 		t.Errorf("rex calls:\n%s", log)
