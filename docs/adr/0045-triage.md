@@ -5,7 +5,7 @@ Josh built a `triage` skill in his own space and asked to ship it (2026-12-18). 
 ## Decision
 
 - **A `triage` skill** (`.claude/skills/triage/`) chooses the set (the open actions by default; a project, state, age, deferral count or list when the user names one), writes a card for each with a suggested move and the context to decide, and applies the answers.
-- **`docket triage <cards.json>` serves the cards.** It embeds the page, listens on 127.0.0.1 with a token in the address, opens the browser, and prints one line per answer on stdout: `<id> <move> [<date>] [(suggested <move>)] | <title> [| note: <text>]`, `<id> undo`, then `done <n>`. Chief watches the output (Monitor in Claude Code). The page also copies the lines at the end, for an agent that cannot watch.
+- **`docket triage <cards.json>` serves the cards.** It embeds the page, listens on 127.0.0.1 with a token in the address, opens the browser, and prints one line per answer on stdout: `<id> <move> [<date>] [(suggested <move>)] | <title> [| note: <text>]`, `<id> undo`, then `done <n>`. Chief watches the output (Monitor in Claude Code). The page also copies the lines at the end, for an agent that cannot watch (ADR 0065 removes this).
 - **The command never changes the space.** Chief applies the answers, so every change is still a Chief commit with the user's words as the reason, and a cancel is still asked first (the card is the user's yes).
 - **Moves:** Keep (change nothing), Done (already finished; `docket done`), Later (`docket defer`, `triage_later_days` days, 7 by default, in `.docket/config.toml`), Someday, Cancel, and Discuss (talk it through in chat). Keep and Later differ because Later moves the start date; Keep is the skip. Later counts as a deferral.
 - **Undo (`U`)** steps back a card. Chief applies Done, Later, Someday and Cancel only after `done`, from the last line for each id, because a cancel cannot be taken back. Chief acts on Discuss lines while the user walks.
@@ -23,6 +23,6 @@ Josh built a `triage` skill in his own space and asked to ship it (2026-12-18). 
 
 ## Considered options
 
-- **A skill alone, with the answers pasted back.** Rejected: it costs a paste and lets Chief act only after the whole run. It stays as the fallback.
+- **A skill alone, with the answers pasted back.** Rejected: it costs a paste and lets Chief act only after the whole run. It stays as the fallback (until ADR 0065).
 - **The server applies the answers.** Rejected: it would commit without Chief's reasons and skip the ask-first for a cancel.
 - **A "Decision context" section on every action.** Not decided here: it would be a second copy of facts that goes stale. Revisit if Chief keeps rewriting the same context.

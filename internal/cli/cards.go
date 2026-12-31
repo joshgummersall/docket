@@ -319,8 +319,8 @@ func (t *cardsRun) card(id string) *cardItem {
 // oneLine keeps a value on one stdout line.
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// line is the answer for a card, as printed and as the page copies it. A
-// text value is a JSON string, so it stays on one line whatever it holds.
+// line is the answer for a card, as printed. A text value is a JSON string,
+// so it stays on one line whatever it holds.
 func (t *cardsRun) line(c *cardItem, move, value, note string) string {
 	s := c.ID + " " + move
 	switch {

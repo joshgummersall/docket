@@ -90,7 +90,6 @@ function link(el,text){const re=/(https?:\/\/[^\s)>\]]+)/g;let last=0,m;while((m
 function mk(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
 async function post(path,body){const r=await fetch(path+'?t='+encodeURIComponent(BOOT.token),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error((await r.text()).trim()||r.status);return r.json()}
 function fail(e){let n=$('#err');if(!n){n=mk('div','err');n.id='err';$('#main').append(n)}n.textContent='Not sent: '+e.message+'. Is docket cards still running?'}
-function text(){return 'cards '+GEN+'\n'+CARDS.map(c=>lines[c.id]).filter(Boolean).join('\n')}
 function field(c,o){
  const old=$('#fieldbox');if(old)old.remove();
  if(!o||!o.input)return;
@@ -109,8 +108,8 @@ function render(){
   const d=mk('div','card done');d.append(mk('h1',null,'All '+CARDS.length+' cards answered'));
   const s=mk('div','sum');const n={};CARDS.forEach(x=>{const m=(lines[x.id]||'').split(' ')[1];const k=lbl(x,m);n[k]=(n[k]||0)+1});
   for(const k of Object.keys(n)){s.append(mk('span','pill',k+' '+n[k]))}
-  d.append(s);const b=mk('button','primary',sent?'Copy the answers':'Send to Chief (Enter)');b.onclick=sent?()=>cp(b):finish;d.append(b);
-  d.append(mk('p','meta',sent?'Chief has them. Copy only if Chief is not listening.':'Chief applies nothing until you send. U goes back a card.'));main.append(d);return}
+  d.append(s);if(!sent){const b=mk('button','primary','Send to Chief (Enter)');b.onclick=finish;d.append(b)}
+  d.append(mk('p','meta',sent?'Sent. You can close this tab.':'Chief applies nothing until you send. U goes back a card.'));main.append(d);return}
  const c=CARDS[i],r=c.rec||{};const card=mk('div','card');card.id='card';
  const meta=mk('div','meta');[c.project,c.age,c.deferrals?('deferred '+c.deferrals+'×'):null,c.waiting?('waiting on '+c.waiting):null,'['+c.id+']'].filter(Boolean).forEach(t=>meta.append(mk('span','pill',t)));
  card.append(meta,mk('h1',null,c.title));
@@ -144,13 +143,11 @@ async function commit(c,m,value){busy=true;const note=$('#note').value.trim();
   const card=$('#card');card.style.setProperty('--dx',m==='cancel'?'-40px':m==='discuss'?'0px':'40px');card.classList.add('out');
   await new Promise(r=>setTimeout(r,200));i++;render()}
  catch(e){fail(e)}finally{busy=false}}
+// The tab closes only after docket has the answers. A browser may refuse, so the page says "Sent" first.
 async function finish(){if(busy||sent)return;busy=true;
- try{await post('/finish',{});sent=true;render()}catch(e){fail(e)}finally{busy=false}}
+ try{await post('/finish',{});sent=true;render();window.close()}catch(e){fail(e)}finally{busy=false}}
 async function undo(){if(i<=0||busy||sent)return;busy=true;const c=CARDS[i-1];
  try{await post('/undo',{id:c.id});delete lines[c.id];i--;render()}catch(e){fail(e)}finally{busy=false}}
-function cp(b){const t=text();const ok=()=>{b.textContent='Copied (click to copy again)'};
- const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy');ok()}catch(e){b.textContent='Copy failed'}a.remove()};
- (navigator.clipboard?navigator.clipboard.writeText(t).then(ok,fb):Promise.reject()).catch(fb)}
 function help(on){const h=$('#help');h.hidden=on===undefined?!h.hidden:!on}
 $('#undo').onclick=undo;$('#helpbtn').onclick=()=>help();$('#help').onclick=e=>{if(e.target.id==='help')help(false)};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();

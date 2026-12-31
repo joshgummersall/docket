@@ -37,7 +37,7 @@ For the page, start `"<path>/in" docket cards .docket/triage/cards-verify.json -
 node .claude/skills/verify/page.mjs "<address>" key:x key:u key:f "type: more" shot:<path>/after.png key:ctrl+Enter
 ```
 
-It prints what the page shows after each step, and any script error. Edit the cards file for the case you need. Compare the lines `docket cards` printed with the keys you pressed. When the look of the page changed, read the screenshots.
+It prints what the page shows after each step, any script error, and `tab closed` when the page closes itself. `js:<code>` runs code in the page: `js:history.pushState(1,"")` makes Chrome refuse to close the tab. Edit the cards file for the case you need. Compare the lines `docket cards` printed with the keys you pressed. When the look of the page changed, read the screenshots.
 
 ## 3. Finish
 

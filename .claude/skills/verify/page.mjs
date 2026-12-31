@@ -4,6 +4,8 @@
 //   key:<k>  a letter, Enter, Escape, ArrowRight, ctrl+Enter and so on
 //   type:<text>  text into the focused field, as if pasted
 //   shot:<file.png>  a screenshot
+//   js:<code>  runs in the page, to set up a case such as a browser that refuses to close the tab
+// It says "tab closed" and stops when the page closes its tab.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,28 +31,27 @@ try {
     chrome.stderr.on('data', d => { const m = /127\.0\.0\.1:(\d+)/.exec(err += d); if (m) ok(m[1]); });
     chrome.on('exit', () => no(new Error('Chrome exited: ' + err)));
   });
-  const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+  const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${url}`, { method: 'PUT' })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-  let n = 0; const calls = {};
+  let n = 0, closed = false; const calls = {};
+  ws.onclose = () => { closed = true; for (const c of Object.values(calls)) c.no(new Error('tab closed')); };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.id) return m.error ? calls[m.id].no(new Error(m.error.message)) : calls[m.id].ok(m.result);
     if (m.method === 'Runtime.exceptionThrown') { failed = true; console.log('PAGE ERROR:', m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); }
     if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') console.log('PAGE LOG:', m.params.entry.text);
   };
-  const send = (method, params = {}) => new Promise((ok, no) => { calls[++n] = { ok, no }; ws.send(JSON.stringify({ id: n, method, params })); });
+  const send = (method, params = {}) => new Promise((ok, no) => { if (closed) return no(new Error('tab closed')); calls[++n] = { ok, no }; ws.send(JSON.stringify({ id: n, method, params })); });
   const show = async label => {
     const { result } = await send('Runtime.evaluate', { expression:
       `document.body.innerText.trim().replace(/\\s*\\n\\s*/g, ' / ') + (document.activeElement.value ? '\\n    field: ' + JSON.stringify(document.activeElement.value) : '')` });
     console.log(`${label}\n    ${result.value}`);
   };
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
-  const { errorText } = await send('Page.navigate', { url });
-  if (errorText) throw new Error(`${url}: ${errorText}`);
   await sleep(600);
   await show('open');
-  for (const s of steps) {
+  for (const s of steps) try {
     const i = s.indexOf(':'), kind = s.slice(0, i), arg = s.slice(i + 1);
     if (kind === 'key') {
       const mod = arg.startsWith('ctrl+'), key = mod ? arg.slice(5) : arg;
@@ -65,8 +66,14 @@ try {
     } else if (kind === 'shot') {
       writeFileSync(arg, Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
       console.log(s); continue;
+    } else if (kind === 'js') {
+      const { exceptionDetails: x } = await send('Runtime.evaluate', { expression: arg });
+      if (x) throw new Error(`${s}: ${x.exception?.description ?? x.text}`);
     } else throw new Error(`unknown step ${s}`);
     await show(s);
+  } catch (e) {
+    if (!closed) throw e;
+    console.log(`${s}\n    tab closed`); break;
   }
   ws.close();
 } catch (e) { failed = true; console.error(e.message ?? e); }

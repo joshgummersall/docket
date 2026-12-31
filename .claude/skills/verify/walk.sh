@@ -76,10 +76,11 @@ code() { check "$1" "$2" curl -s -o /dev/null -w '%{http_code}' "$3" ${4:+-H "$4
 code 'the page refuses a wrong token' 403 "${url%\?*}?t=wrong"
 code 'the page refuses another host name' 403 "$url" 'Host: example.com'
 code 'the page refuses a form post' 415 "$(echo "$url" | sed 's|/?|/answer?|')" 'Content-Type: text/plain' '{}'
-node "$here/page.mjs" "$url" key:x key:u key:i "shot:$t/card.png" key:Enter key:f 'type: Tuesday?' "shot:$t/draft.png" key:ctrl+Enter key:o key:Escape key:Enter key:u key:Enter key:Enter >"$t/page" 2>&1
+node "$here/page.mjs" "$url" key:x key:u key:i "shot:$t/card.png" key:Enter key:f 'type: Tuesday?' "shot:$t/draft.png" key:ctrl+Enter key:o key:Escape key:Enter key:u key:Enter 'js:window.realFetch=fetch;fetch=()=>Promise.reject(new Error("offline"))' key:Enter 'js:fetch=realFetch' key:Enter >"$t/page" 2>&1
 check 'the browser ran without errors' 'clean' sh -c "grep -E 'PAGE ERROR|PAGE LOG|timed out|no Chrome' '$t/page' || echo clean"
 check 'the last answer can be undone before it is sent' 'Ready to send' cat "$t/page"
-check 'the page sends the answers' 'Chief has them' cat "$t/page"
+check 'a failed send keeps the page and its answers' 'Not sent: offline' cat "$t/page"
+check 'the page closes its tab after it sends the answers' 'tab closed' cat "$t/page"
 i=0
 while kill -0 $pid 2>/dev/null && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
 check 'docket cards prints each answer, then done' "p1mb cancel (suggested keep) | Call the plumber

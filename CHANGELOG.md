@@ -2,6 +2,23 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.36.1
+
+The decision cards page closes itself after the answers are sent.
+
+### What changed
+
+- **The page of `/review` and `/triage` closes its tab** once docket has the answers. If the send fails, the page stays open with the answers, says what went wrong, and the user can send again.
+- **The "Copy the answers" button is gone.** The answers reach Chief through the output of `docket cards`, as before.
+
+### What to watch for
+
+- A browser closes the tab only when the page is the first one in it. In a tab that showed another page before, the page stays and says "Sent. You can close this tab."
+
+### After upgrading
+
+- Load the `docket` skill again before the next `/review` or `/triage`: its `cards.md` no longer tells you to ask the user to paste answers.
+
 ## 0.36.0
 
 Every session loads less of docket's own text, and `/prune` tidies the user's rules.
