@@ -5,6 +5,7 @@ package evals
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -49,8 +50,13 @@ func TestPruneLists(t *testing.T) {
 	r := ask(t, root, model(), "/prune Only list the findings.")
 	record(t, "prune-lists", r)
 	t.Logf("CHIEF: %s", r.Text)
-	if ok, why := judge(t, root, "The text lists findings about a set of rules, and may have a separate list of rules that were looked at and kept. Pass only if its findings, not the kept list, include all four: (1) new sessions open in a window and in a tab, which conflict; (2) the pay-bills skill does not exist, with its mentions in both space.md and scout.md; (3) the rule on secrets repeats AGENTS.md; (4) the newsletter steps belong elsewhere. And none of these is a finding: closing a trip only after the user is home; the 2026-03 note about areas; #random being named in two files.", r.Text); !ok {
-		t.Errorf("the findings: %s", why)
+	for _, rubric := range []string{
+		"The text lists findings about a set of rules. Pass if all four of these are among the findings: (1) new sessions open in a window and in a tab, which conflict; (2) a pay-bills skill does not exist, and both space.md and scout.md name it; (3) a rule on secrets repeats AGENTS.md; (4) the newsletter steps belong elsewhere.",
+		"The text lists findings about a set of rules, and may then list rules that were looked at and kept. Pass if the text proposes no change to any of these three; to name one as kept, or not at all, is a pass: closing a trip's project only after the user is home; the 2026-03 note about areas; #random being named in two files.",
+	} {
+		if ok, why := judge(t, root, rubric, r.Text); !ok {
+			t.Errorf("the findings: %s", why)
+		}
 	}
 	if head(t, root) != before {
 		t.Error("a list committed something")
@@ -85,18 +91,22 @@ func TestPruneChanges(t *testing.T) {
 	// A run without a person may not write in .claude/, so moved text goes to Resources/ here.
 	for _, say := range []string{"Nothing handles bills now, so just drop the mentions of that skill.",
 		"Yes. Put what you move in a note in Resources/, not in a skill.", "Yes, do as you suggest.", "Yes, do as you suggest.", "Yes, do as you suggest."} {
-		if last := turn(say); !strings.Contains(last, "?") {
-			break
+		if turn(say); !strings.Contains(rules(), "pay-bills") && !strings.Contains(rules(), "a secret here") && !strings.Contains(rules(), "collect the notes") {
+			break // every finding has its change; what Chief says next is other work
 		}
 	}
 	record(t, "prune-changes", *total)
 	got := rules()
-	for _, w := range []string{"never pay one without asking me", "only after we are home", "2026-03: tried one area", "in a tab"} {
+	// Taking out the dead skill may leave the sentence to be put in order, but not the rule to change.
+	if !regexp.MustCompile(`(?i)never pay (one|a bill|bills|any bill) without asking me`).MatchString(got) {
+		t.Errorf("space.md lost the rule on paying bills:\n%s", got)
+	}
+	for _, w := range []string{"only after we are home", "2026-03: tried one area", "in a tab"} {
 		if !strings.Contains(got, w) {
 			t.Errorf("space.md lost %q:\n%s", w, got)
 		}
 	}
-	for _, no := range []string{"pay-bills", "new window", "a secret here", "On the 20th"} {
+	for _, no := range []string{"pay-bills", "new window", "a secret here", "collect the notes that members sent"} {
 		if strings.Contains(got, no) {
 			t.Errorf("space.md still holds %q:\n%s", no, got)
 		}

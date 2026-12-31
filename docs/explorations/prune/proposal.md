@@ -139,7 +139,12 @@ Retest with these cases planted: 3 of 3 Sonnet runs found all four flaws, raised
 
 **Not tested:** the revised steps for asking and changing, the skill on Opus, and the revised draft on a real space.
 
-## To release
+## Release checks (2026-12-31)
 
-- **Part 1:** an ADR that revises 0014, 0028 and 0032, a changelog section, and a day of real use, including a compaction.
-- **Part 2:** an ADR, a changelog section, and an eval case from the made-up spaces above. A user's own skill named `prune` would stop the upgrade (ADR 0052), so the changelog must say so. The skill's list of docket's skills needs a Go test that keeps it true.
+Josh agreed to prepare both parts. They are 0.36.0, in [ADR 0063](../../adr/0063-chiefs-rules-live-in-the-docket-skill.md) and [ADR 0064](../../adr/0064-prune.md), which now hold the decisions. Where they differ from the text above, they win.
+
+- **Compaction drops the `docket` skill's text entirely**, not all but 5,000 tokens as above. Chief loaded it again as its first call in 8 of 8 tries, and scored 23 or 24 of 24 on the drill after it, as with the old text.
+- **A live delegate** opened by `docket delegate` wrote its report, changed only its brief and committed nothing: 4 of 4 times, one on Opus.
+- **`/prune` with changes**: one commit a finding, moved text word for word, no rule lost, on Sonnet and Opus. The first runs failed on checks that were too literal, not on what Chief did.
+- **An upgrade from 0.35.1** keeps the user's rules, and stops when the user has a skill named `prune`.
+- **Not tested:** a day of real use.
