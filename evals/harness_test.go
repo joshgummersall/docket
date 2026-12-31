@@ -142,8 +142,24 @@ func converse(t *testing.T, root string) (say func(prompt string) string, total 
 	}, total
 }
 
+// loadManual makes a session in root load AGENTS.md, as a real one does. Claude Code 2.1.358 does not
+// read AGENTS.md under --setting-sources project, which keeps the user's own settings out of a run, but
+// it does read CLAUDE.md. git does not see the file.
+func loadManual(t *testing.T, root string) {
+	t.Helper()
+	if _, err := os.Stat(filepath.Join(root, "AGENTS.md")); err != nil || os.Getenv("EVAL_NO_MANUAL") != "" {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); err == nil {
+		return
+	}
+	put(t, root, "CLAUDE.md", "@AGENTS.md\n")
+	put(t, root, ".git/info/exclude", "CLAUDE.md\n")
+}
+
 func claude(t *testing.T, root, mdl, prompt string, extra ...string) result {
 	t.Helper()
+	loadManual(t, root)
 	args := []string{"-p", prompt, "--output-format", "stream-json", "--verbose", "--model", mdl,
 		"--setting-sources", "project", "--permission-mode", "dontAsk",
 		"--max-budget-usd", "3", "--allowedTools", strings.Join(allowed, ",")}
