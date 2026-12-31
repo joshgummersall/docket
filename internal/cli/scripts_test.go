@@ -38,7 +38,7 @@ func TestTerminalScript(t *testing.T) {
 	note := filepath.Join(root, ".docket/sessions/sp-scout.terminal")
 
 	out, err := term("me", "new", open...)
-	if err != nil || !strings.Contains(out, "Scout\ndocket\nscout\na b\n") {
+	if err != nil || !strings.Contains(out, "sp-scout\ndocket\nscout\na b\n") {
 		t.Fatalf("open: %v %s", err, out)
 	}
 	if b, _ := os.ReadFile(note); string(b) != "new\n" {
@@ -85,11 +85,11 @@ func TestTerminalScript(t *testing.T) {
 	}
 }
 
-// A delegate's terminal is titled with its session's name, also through a .docket/terminal.sh from
-// before 0.36.2. Scout's title stays Scout, which such a script may look for.
+// A terminal is titled with its session's name, also through a .docket/terminal.sh from before
+// 0.36.2. One that looked for the title Scout can match the end of the name, as the changelog says.
 func TestTerminalTitles(t *testing.T) {
 	root := newTestSpace(t, "sp")
-	branching := "# Scout gets a split.\nif [ \"$1\" = open ] && [ \"$2\" = Scout ]; then echo split >\"$TERMS/split\"; fi\n" + fakeTerminal
+	branching := "case \"$1 $2\" in \"open \"*:scout) echo split >\"$TERMS/split\" ;; esac\n" + fakeTerminal
 	const scout, delegate = "docket:sp:scout", "docket:sp:delegate:x8w5"
 	for _, tt := range []struct {
 		name, script string
@@ -97,13 +97,13 @@ func TestTerminalTitles(t *testing.T) {
 		want         string
 		split        bool
 	}{
-		{"scout", fakeTerminal, []string{scout, "docket", "scout"}, "Scout\ndocket\nscout\n", false},
-		{"resumed scout", fakeTerminal, []string{scout, "docket", "scout", "--resume"}, "Scout\ndocket\nscout\n--resume\n", false},
+		{"scout", fakeTerminal, []string{scout, "docket", "scout"}, scout + "\ndocket\nscout\n", false},
+		{"resumed scout", fakeTerminal, []string{scout, "docket", "scout", "--resume"}, scout + "\ndocket\nscout\n--resume\n", false},
 		{"delegate", fakeTerminal, []string{delegate, "docket", "delegate", "x8w5"}, delegate + "\ndocket\ndelegate\nx8w5\n", false},
 		{"delegate from before 0.35.0", fakeTerminal, []string{"sp-delegate-x8w5", "docket", "delegate", "x8w5"}, "sp-delegate-x8w5\ndocket\ndelegate\nx8w5\n", false},
 		{"the old call with a title", fakeTerminal, []string{delegate, "Weekly digest", "docket", "delegate", "x8w5"}, delegate + "\ndocket\ndelegate\nx8w5\n", false},
 		{"a program that runs docket", fakeTerminal, []string{delegate, "env", "docket", "delegate", "x8w5"}, delegate + "\nenv\ndocket\ndelegate\nx8w5\n", false},
-		{"a script that looks for Scout", branching, []string{scout, "docket", "scout"}, "Scout\ndocket\nscout\n", true},
+		{"a script that splits for Scout", branching, []string{scout, "docket", "scout"}, scout + "\ndocket\nscout\n", true},
 		{"its delegates", branching, []string{delegate, "docket", "delegate", "x8w5"}, delegate + "\ndocket\ndelegate\nx8w5\n", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -154,7 +154,7 @@ func TestRexTerminalRecipe(t *testing.T) {
 	}
 	run("close", "docket:sp:scout")
 	log := readFile(t, bin, "rex.log")
-	if !strings.Contains(log, "window new Scout -c ") || !strings.Contains(log, "--focus=false --json -- docket scout\n") || !strings.HasSuffix(log, "block close block:new\n") {
+	if !strings.Contains(log, "window new docket:sp:scout -c ") || !strings.Contains(log, "--focus=false --json -- docket scout\n") || !strings.HasSuffix(log, "block close block:new\n") {
 		t.Errorf("rex calls:\n%s", log)
 	}
 }
