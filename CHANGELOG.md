@@ -2,6 +2,26 @@
 
 One section per release, newest first, written for Chief: `docket upgrade` prints the sections between a space's version and docket's, and the release page shows the newest.
 
+## 0.36.2
+
+A delegate's terminal is titled with its session name.
+
+### What changed
+
+- **A delegate's tab or window is now titled `docket:<name>:delegate:<id>`**, the name that docket uses for the session, so the user can match a tab to its item. Before, Chief chose a short title.
+- **`.claude/skills/docket/terminal.sh open` no longer takes a title**: give it the session name, then the command. A title before `docket` is still accepted, and ignored.
+
+### What to watch for
+
+- `.docket/terminal.sh` is the user's, and it does not change. It still gets a title and a command.
+- Scout's terminal is still titled `Scout`.
+- A terminal that is already open keeps its title.
+
+### After upgrading
+
+- Load the `docket` skill again, and read its `sessions.md` before you open a terminal.
+- If `.docket/space.md` shows the `open` command with a title, take the title out.
+
 ## 0.36.1
 
 The decision cards page closes itself after the answers are sent.

@@ -7,7 +7,7 @@ Chief reads this once, to set up how it opens and closes the terminals of Scout 
 `sh .docket/terminal.sh` runs in the space's folder and takes one of four verbs:
 
 - `self` prints the ID of the terminal that this shell runs in.
-- `open <title> <command...>` opens a new terminal in this folder that runs the command, without taking the focus, and prints the new terminal's ID and nothing else.
+- `open <title> <command...>` opens a new terminal in this folder that runs the command, without taking the focus, and prints the new terminal's ID and nothing else. The title is the session name, such as `docket:<name>:delegate:<id>`, or `Scout`: show it whole and unchanged, so the user can match the terminal to its session.
 - `show <id>` prints what is on that terminal's screen.
 - `close <id>` closes that terminal.
 
@@ -35,7 +35,7 @@ Read the app's help or its skill for the four verbs, and write the script in the
 
 ## Check it
 
-1. Run `sh .claude/skills/docket/terminal.sh open check "Check" sh -c 'echo ready; sleep 60'`. It must print an ID and a screen that says `ready`.
+1. Run `sh .claude/skills/docket/terminal.sh open check sh -c 'echo ready; sleep 60'`. It must print an ID and a screen that says `ready`.
 2. Run `sh .docket/terminal.sh self`. The ID must differ from the one in step 1.
 3. Run `sh .claude/skills/docket/terminal.sh close check`. The new terminal must close, and yours must stay.
 4. Take out of `.docket/space.md` what the script now does, and commit both.
