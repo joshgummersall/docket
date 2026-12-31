@@ -3,7 +3,7 @@ name: agenda
 description: "Show the docket agenda: what needs the user now, then one line per area. Use when Chief starts and when the user asks for the agenda, what needs their attention, what is on their plate or how their day looks, and a weekly overview when they ask about the week. Also suggests what to work on when the user asks to plan the day or what to do next."
 ---
 
-The agenda needs no other skill; it is read-only, with the same format every run: no edits (except the calendar cache and the one deletion below), no commits, no proposals to plan the day. If the user asked what to work on, go straight to Plan the day; if they asked about the week or the days ahead, go straight to The week.
+The agenda needs no skill but `docket`; it is read-only, with the same format every run: no edits (except the calendar cache and the one deletion below), no commits, no proposals to plan the day. If the user asked what to work on, go straight to Plan the day; if they asked about the week or the days ahead, go straight to The week.
 
 ## The agenda
 
