@@ -17,4 +17,4 @@ One card for each action, with the default moves (no `options`): `keep`, `done`,
 
 ## Run and apply
 
-As `cards.md` says. The moves mean: Keep changes nothing (it is the skip); Done means it is already finished (a repeating action starts its next one); Later moves the start date by `triage_later_days` (7 by default, in `.docket/config.toml`) and counts as a deferral; Someday and Cancel are as named. Learn into `.docket/triage/judgment.md`.
+As `cards.md` says. The moves mean: Keep changes nothing (it is the skip); Done means it is already finished (a repeating action starts its next one); Later moves the start date by `triage_later_days` (7 by default, in `.docket/config.toml`) and counts as a deferral; Someday and Cancel are as named. Learn into `.docket/triage/judgment.md`, as `cards.md` says under Learn.

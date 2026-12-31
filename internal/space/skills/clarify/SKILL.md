@@ -20,6 +20,8 @@ For each file whose outcome you can tell, decide: the outcome, the title (a conc
 
 Filing is routine: make these changes directly and `docket commit "clarify inbox" --actor agent`. Then report them as one list grouped by outcome, do-now items first, one line each: `Inbox/<file> → <outcome> · <path> · tags · dates`, and the commit hash, so the user can name anything to change (`git revert` undoes the lot).
 
+A file that asks only for something the user's rules say not to file gets no item: say so as the `docket` skill does, and leave the file for step 3 as one to delete.
+
 Leave for step 3, not step 2: every deletion, a new area, and anything you are unsure of.
 
 ## 3. Ask about the rest, one at a time

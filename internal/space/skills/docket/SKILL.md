@@ -42,6 +42,8 @@ An action that cannot start until another item is closed has `waiting_on: [m9eg]
 ## What you learn
 
 - How to work here, and corrections that should last: `.docket/space.md`. Never in `AGENTS.md`, `.docket/delegate.md` or a docket skill, which `docket upgrade` rewrites.
+- Before you create an item, from any source, check it against the user's rules in `.docket/space.md` on what to file. When one says not to, do not file it, and say so in one line that names the rule: `Not filed: <title> (your rule: <rule>)`. If the user says to file it anyway, do, then ask once whether to keep the rule, narrow it or drop it.
+- When the user says to drop a rule, remove its line, add one to `.docket/triage/judgment.md` that says not to propose it again, and commit.
 - About the user: `about-me.md`, whose first line is `Name:`. If the name is missing, ask once and add it.
 - About someone else: `People/<name>.md`, as below. Use that exact name everywhere, `waiting_on` included, so one search finds all. Ask first before you record something sensitive (health, money, a conflict).
 - The user's own skills go in `.claude/skills/<name>/`, under a name docket does not use.

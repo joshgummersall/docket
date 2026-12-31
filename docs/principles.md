@@ -9,7 +9,7 @@ What docket is for, how it is built and what it defends against, for deciding wh
 - **The user decides, the agent does the rest.** Routine changes are made directly. Dropping a commitment, creating an area and deleting a file are asked first, one question per message, with the facts and a recommendation. The cards page is the one exception to "one question". ([ADR 0011](adr/0011-a-space-is-a-git-folder-of-markdown.md#authority), [ADR 0017](adr/0017-state-commands-commit-only-their-own-change.md), [ADR 0046](adr/0046-review-on-cards.md))
 - **A deadline is a real date.** The agent never invents or proposes one. ([ADR 0017](adr/0017-state-commands-commit-only-their-own-change.md))
 - **Do not interrupt.** What is not urgent waits for a break in the user's work. ([ADR 0021](adr/0021-scout.md), [ADR 0024](adr/0024-reports-wait-for-a-break.md))
-- **Learn from the user, but adopt no rule without a yes.** ([ADR 0046](adr/0046-review-on-cards.md), [ADR 0053](adr/0053-learn-in-the-same-run.md))
+- **Learn from the user, but adopt no rule without a yes.** ([ADR 0046](adr/0046-review-on-cards.md), [ADR 0053](adr/0053-learn-in-the-same-run.md), [ADR 0067](adr/0067-learn-from-notes-and-actions.md))
 
 ## Design
 

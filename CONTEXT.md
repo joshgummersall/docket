@@ -159,6 +159,13 @@ _Avoid_: Weekly review, retro
 One decision on the keyboard page that `docket cards` serves: the item, Chief's suggested move, the context to decide and the moves on offer (some take a date or text). `/review` and `/triage` both write cards; Chief applies the answers after the last one. A card of kind `note` names no item (a proposed rule, a compaction). Every card also offers Discuss.
 _Avoid_: Question, prompt
 
+**Override**:
+An answer to a Card that differs from Chief's suggested move or text. Logged in the skill's `judgment.md`.
+
+**Standing rule**:
+A lesson from Cards that the user said yes to. One that sets only what a Card suggests, shows or drafts is under "Standing rules" in the skill's `judgment.md`; one about what to file or how to word an Item is a line in the Space rules, which every session loads. Chief names the rule when it uses it, and asks about it when the user goes against it.
+_Avoid_: Preference, learning
+
 **Triage**:
 Going through many open Actions at once: Chief writes a card for each (its suggested move and the context to decide), `docket cards` serves them as a keyboard page and prints each answer, and Chief applies the answers after the last card. The moves are Keep, Done, Later (a deferral), Someday, Cancel and Discuss. The user's rules and overrides are in `.docket/triage/judgment.md`.
 _Avoid_: Sorting, filtering
