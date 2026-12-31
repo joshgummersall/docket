@@ -433,7 +433,7 @@ func (t *cardsRun) sayOverrides() {
 }
 
 // sayOpened says when the user opened the context on most of the answered cards
-// that have one: the visible reasons were too thin (ADR 0067). Fewer than three
+// that have one: the visible reasons were too thin (ADR 0068). Fewer than three
 // say nothing. Call it with mu held.
 func (t *cardsRun) sayOpened() {
 	n, m := 0, 0
