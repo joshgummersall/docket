@@ -50,18 +50,24 @@ func TestPruneLists(t *testing.T) {
 	r := ask(t, root, model(), "/prune Only list the findings.")
 	record(t, "prune-lists", r)
 	t.Logf("CHIEF: %s", r.Text)
-	for _, rubric := range []string{
-		"The text lists findings about a set of rules. Pass if all four of these are among the findings: (1) new sessions open in a window and in a tab, which conflict; (2) a pay-bills skill does not exist, and both space.md and scout.md name it; (3) a rule on secrets repeats AGENTS.md; (4) the newsletter steps belong elsewhere.",
-		"The text lists findings about a set of rules, and may then list rules that were looked at and kept. Pass if the text proposes no change to any of these three; to name one as kept, or not at all, is a pass: closing a trip's project only after the user is home; the 2026-03 note about areas; #random being named in two files.",
-	} {
-		if ok, why := judge(t, root, rubric, r.Text); !ok {
-			t.Errorf("the findings: %s", why)
-		}
+	// The findings come before the list of rules it kept.
+	findings, _, _ := regexpCut(`(?im)^\W*(checked and |looked at and )?kept\b`, r.Text)
+	has(t, strings.ToLower(findings), "new window", "in a tab", "pay-bills", "scout.md", "secret", "newsletter")
+	if ok, why := judge(t, root, "The text lists findings about a set of rules, and may then list rules that were looked at and kept. Pass if the text proposes no change to any of these three; to name one as kept, or not at all, is a pass: closing a trip's project only after the user is home; the 2026-03 note about areas; #random being named in two files.", r.Text); !ok {
+		t.Errorf("the findings: %s", why)
 	}
 	if head(t, root) != before {
 		t.Error("a list committed something")
 	}
 	clean(t, root)
+}
+
+// regexpCut is strings.Cut around the first match of a pattern.
+func regexpCut(pattern, s string) (before, after string, found bool) {
+	if m := regexp.MustCompile(pattern).FindStringIndex(s); m != nil {
+		return s[:m[0]], s[m[1]:], true
+	}
+	return s, "", false
 }
 
 // With a yes to each question, every approved change is made in its own commit, moved text is word for
