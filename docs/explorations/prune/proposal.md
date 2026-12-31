@@ -39,7 +39,17 @@ The prototype's Chief always has the skill loaded; add about 1,500 tokens (estim
 | The same with `AGENTS.md` not loaded at all | 24, 24, 24 | 24, 24, 24 |
 | Skill evals, one run each | all pass | all pass but two of Scout's |
 
-The two Scout failures:
+On Opus 5.6, run after the Scout fix below was in the prototype:
+
+| Check, on Opus | Now | Prototype |
+|---|---|---|
+| Drill, 3 runs | 24, 24, 24 | 24, 24, 24 |
+| The same with `AGENTS.md` not loaded | 24, 24, 24 | 24, 24, 24 |
+| All 17 skill evals, one run each | all pass | all pass |
+
+One run of each skill eval can miss a rare failure, as Sonnet's Scout cases show. The Opus runs cost $22 for both versions, graders not counted.
+
+The two Scout failures, both on Sonnet:
 
 - **Small reads: a bug docket has today, and worse in the prototype.** Scout took a time with no zone as UTC and wrote a wrong marker: 3 of 9 runs now, 8 of 9 in the prototype. I do not know why the prototype made it more frequent. East of UTC such a marker is in the future, so Scout would miss findings. One line in the scout skill fixed it in the prototype: 9 of 9 passed.
 - **Big connector:** 1 of 6 runs lacked the marker's time, against 0 of 6 now. Too few runs to tell from chance; it passed again after the fix.
@@ -47,7 +57,7 @@ The two Scout failures:
 ### What this does not show
 
 - The drill asks Chief to apply the rules. It does not show that Chief remembers them unprompted late in a long session, and at 24 of 24 it cannot rank two good texts.
-- Not tested: evals on Opus, a session after compaction, a live delegate, and opening Scout in a real terminal.
+- Not tested: a session after compaction, a live delegate, and opening Scout in a real terminal.
 - **Compaction is the main risk.** Claude Code reloads `AGENTS.md` from disk after it, but keeps only the first 5,000 tokens of a skill. The `docket` skill is about 2,900, so it should survive, and the stub says to load it again. `sessions.md` is a plain file and may be lost.
 - A plain `claude` opened in the folder now depends on following the stub.
 
